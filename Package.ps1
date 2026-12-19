@@ -3,13 +3,15 @@
 param(
     [ValidateSet('Unsigned','Lab','Production')][string]$Mode='Unsigned',
     [string]$Thumbprint,
-    [uri]$TimestampUrl
+    [uri]$TimestampUrl,
+    [switch]$LabUpgrade
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Push-Location $PSScriptRoot
 $certificate = $null
 try {
+    if ($LabUpgrade -and $Mode -ne 'Lab') { throw 'Upgrade fixture requires Lab mode' }
     . ./Release/Tools.ps1
     $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
     $manifest = [xml](Get-Content Release/AppxManifest.xml -Raw)
@@ -93,7 +95,21 @@ try {
     Confirm-Contents $msix $stage $payload $metadata
     & $makeAppx unpack /p $msix /d (Join-Path $root 'Verified') /no
     if ($LASTEXITCODE) { throw 'MSIX unpack failed' }
-    foreach ($path in $zip,$msix) {
+    $outputs = @($zip,$msix)
+    if ($LabUpgrade) {
+        # Same signed binaries and publisher, only the MSIX revision changes.
+        $manifest.Package.Identity.Version = Get-LabRevision $lab.Version
+        $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
+        $upgrade = Join-Path $root 'Revision-Lab.msix'
+        & $makeAppx pack /d $stage /p $upgrade /h SHA256 /no
+        if ($LASTEXITCODE) { throw 'Upgrade fixture build failed' }
+        Set-PublisherSignature $upgrade
+        Confirm-Contents $upgrade $stage $payload $metadata
+        $next = Confirm-LabPackage $upgrade (Get-FileHash $upgrade).Hash -Revision
+        Confirm-LabPair $lab $next
+        $outputs += $upgrade
+    }
+    foreach ($path in $outputs) {
         $digest = (Get-FileHash -LiteralPath $path).Hash
         "$digest  $(Split-Path -Leaf $path)" | Set-Content -LiteralPath "$path.sha256" -Encoding ascii
         Write-Output "$digest  $path"

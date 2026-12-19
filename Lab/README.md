@@ -61,6 +61,21 @@ WhatIf checks the package and host inventory. Live mode requests confirmation fo
 
 The host tries to restore only the newly created checkpoint in a finally block and verifies the guest baseline again. A failed transfer, app deployment, lost session or failed verification must be investigated. Host termination, power loss and lost checkpoint identity can prevent cleanup. Keep the guest isolated, preserve the checkpoint and host evidence, and have the lab owner verify the exact checkpoint before manual recovery. Discard the VM if recovery is uncertain. No checkpoint is automatically deleted.
 
+## Interactive upgrade and recovery
+
+The default above requires an empty checkpoint inventory. For a follow-up on the same disposable guest, explicitly supply `ParentCheckpoint` with the full chain of prior lab checkpoint GUIDs, newest first. Each link must match its VM, snapshot name, local disk chain and a report showing BaselineVerified. An incomplete exercise can have verified rollback. Never count that as a successful exercise. Branches, unlisted checkpoints and chains longer than eight are refused. Keep the existing checkpoints intact. Each exercise creates and restores a fresh production checkpoint.
+
+After the Release build and checks, run `./Package.ps1 -Mode Lab -LabUpgrade`. Record both MSIX hashes from the build. The revision changes only the package version under the same disposable publisher. Sign in to the guest desktop with the local lab administrator. Use the original package and hash in the parameters above and set these before WhatIf and the live run.
+
+```powershell
+$params.UpgradePackage = Read-Host 'Absolute path to Revision-Lab.msix from this same build'
+$params.UpgradeSha256 = Read-Host 'Pinned revision SHA-256 from the build'
+# Only for an approved follow-up, using independent local records
+$params.ParentCheckpoint = [guid[]]((Read-Host 'Verified checkpoint IDs newest first, comma separated') -split ',')
+```
+
+In the interactive host console, follow the prompts for initial launch, in-place upgrade and restored launch. In the VM open DaDebloater11 TEST ONLY from Start, navigate between pages and confirm OPEN only after observing a responsive UI. Leave it running until the process check completes. Then close it and press Enter. Report any failure instead of confirming success. The lab checks the process path, session and account. After removing the upgrade it verifies absence and reinstalls the exact retained base package before any VM restore. This tests recovery of registration and launch only. No user-data migration, Store app recovery or maintenance enrollment is involved.
+
 ## Evidence and limits
 
 Keep artifacts/lab/*.json private. Record the commit and host configuration alongside the report. Require DesktopCycleVerified, BaselineVerified and independent confirmation of the correct guest. No report, an incomplete result or a script error means no pass. A restored baseline covers the named indicators only. Test interactive launch, runtime absence, UI behavior and upgrades separately. A remote session may lack an interactive user profile for AppX deployment. Record a failure in that case.

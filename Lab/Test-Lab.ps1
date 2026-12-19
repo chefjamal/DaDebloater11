@@ -71,6 +71,44 @@ Assert-LabBlock $vm @() @($disk,$disk)
 Assert-LabBlock $vm @() @(@{Path='\\host\shared\VM.vhdx';SupportPersistentReservations=$false})
 Assert-LabBlock $vm @() @(@{Path=$disk.Path;SupportPersistentReservations=$true})
 Write-Output 'PASS isolated VM policy and 11 unsafe configurations'
+$base=@{Version='0.7.0.0';Thumbprint=('A'*40)}
+$next=@{Version='0.7.0.1';Thumbprint=$base.Thumbprint}
+Confirm-LabPair $base $next
+foreach ($invalid in @($base,@{Version='0.7.0.2';Thumbprint=$base.Thumbprint},@{Version=$next.Version;Thumbprint=('B'*40)})) {
+    Assert-ProvisioningBlock { Confirm-LabPair $base $invalid } 'Upgrade identity mismatch'
+}
+Assert-ProvisioningBlock { Get-LabRevision '0.7.0.1' } 'Expected base revision zero'
+Write-Output 'PASS upgrade revision and publisher gates'
+$parent=[guid]::NewGuid()
+$child=$vm.Clone()
+$child.ParentSnapshotId=$parent
+$delta=@{Path='D:\Labs\Delta.avhdx';SupportPersistentReservations=$false;ParentPath=$disk.Path;VhdType='Differencing'}
+$report=@{Run=('a'*32);Checkpoint=$parent.ToString();Rollback='BaselineVerified';Outcome='DesktopCycleVerified'}
+$snap=@{Id=$parent;VMId=$id;Name="DaDebloater11-$($report.Run)"}
+Confirm-LabMachine $child $id @() @($delta) -ChildDisk
+Assert-LabBlock $vm @() @($delta)
+Confirm-LabParent $child @($snap) $parent $report $delta $disk.Path
+Assert-ProvisioningBlock { Confirm-LabParent $child @($snap,$snap) $parent $report $delta $disk.Path } 'Unverified checkpoint'
+Assert-ProvisioningBlock { Confirm-LabParent $child @($snap) $parent $report $delta 'D:\Other.vhdx' } 'Unverified checkpoint'
+Assert-ProvisioningBlock { Confirm-LabParent $child @($snap) $id $report $delta $disk.Path } 'Unverified checkpoint'
+$report.Outcome='Incomplete'
+$intermediate=$delta.Clone()
+$intermediate.ParentPath=$delta.Path
+Confirm-LabParent $child @($snap) $parent $report $intermediate $delta.Path -Intermediate
+Assert-ProvisioningBlock { Confirm-LabParent $child @($snap) $parent $report $intermediate $delta.Path } 'Unverified checkpoint'
+Assert-ProvisioningBlock { Confirm-LabParent $child @($snap) $parent $report $delta $disk.Path -Intermediate } 'Unverified checkpoint'
+$report.Rollback='Unverified'
+Assert-ProvisioningBlock { Confirm-LabParent $child @($snap) $parent $report $delta $disk.Path } 'Unverified checkpoint'
+Write-Output 'PASS previous checkpoint identity, inventory, rollback and disk gates'
+foreach ($outcome in 'RegisteredRemovedRegistered','RegisteredUpgradedRemovedRecovered') {
+    $record=[ordered]@{UpgradeSHA256=('A'*64);Outcome='Incomplete';Broker='NotRun'}
+    $failed=$false
+    try { Invoke-LabCycle $record {'10.0.26300'} {$id} {$outcome} {'10.0.26300'} }
+    catch { if ($_.Exception.Message -ne 'Guest verification did not complete') { throw }; $failed=$true }
+    if ($record.Rollback -ne 'BaselineVerified' -or $failed -ne ($outcome -eq 'RegisteredRemovedRegistered') -or
+        $record.Contains('AppRecovery') -eq $failed -or $record.Broker -ne 'NotRun') { throw 'Incorrect interactive evidence' }
+}
+Write-Output 'PASS separate interactive evidence and incomplete cycle rejection'
 foreach ($fault in 'None','Baseline','Checkpoint','Transfer','MissingResult','Restore','Drift') {
     $trace=[Collections.Generic.List[string]]::new()
     $evidence=@{Outcome='Incomplete';Rollback='Pending';Broker='NotRun'}

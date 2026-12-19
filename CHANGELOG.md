@@ -1,4 +1,5 @@
 # 0.7.0 preview
+Added optional paired MSIX revisions and an interactive lab workflow with explicit checkpoint chain checks. Initial launch was observed. Both interrupted runs restored the VM baseline. Upgrade and application recovery remain unverified.
 Verified test-signed MSIX installation, removal, reinstall, privileged marker readback and checkpoint rollback in a disconnected Windows 11 guest. The maintenance broker stayed disabled.
 Verified Hyper-V guest creation and isolation on a live host. Added first-boot troubleshooting to the lab guide. The desktop binaries are unchanged.
 Published the unsigned desktop ZIP and checksum on private GitHub Releases. Added a separate, host-side script to provision a new isolated Hyper-V guest from verified Microsoft media.

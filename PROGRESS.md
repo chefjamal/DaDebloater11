@@ -1,8 +1,14 @@
-# Phase 7 · Live desktop cycle verified
+# Phase 7 · Interactive lab paused by owner
+
+Two Windows 11 interactive attempts ended Incomplete. The first lacked the required confirmation. The owner reported that the app opened. The second reached the close prompt after an OPEN response and successful process path, session and SID checks. STOP ended the exercise. Neither report establishes a completed interactive cycle, upgrade or application recovery. Both record BaselineVerified after fresh production checkpoint rollback and Broker NotRun. Raw reports remain local. Preserve the checkpoint chain. Do not resume live testing without a new request.
+
+The optional LabUpgrade fixture produced signed package revisions 0.7.0.0 and 0.7.0.1 with the same publisher and binaries. Confirmed temporary key cleanup. Local non-destructive runs passed 549 Debug and 568 Release checks (scan and PresentMon fixtures, no host UI), 13 lab groups and nine release checks. See Lab/README.md for the explicit parent chain procedure. An expired fixture requires a newly built pair.
+
+# Phase 7 · Earlier noninteractive desktop cycle verified
 
 The private v0.7.0-preview ZIP and checksum at 9e6555b were downloaded and verified. They remain unsigned. The separate lab MSIX passed the desktop cycle under 55dc067 on a Windows 11 Pro x64 Hyper-V host, build 26300.10253. The Generation 2 guest had 8 GiB RAM, four vCPUs, one local VHDX, Secure Boot, virtual TPM, no network adapters or mounted media and manual production-only checkpoints. The owner completed setup. Verified the Microsoft runtime installer digest and signature in the guest and confirmed Desktop Runtime 10.0.16. An initial preflight stopped after DVD ejection. Rechecking inventory confirmed empty media and no pass-through devices before the successful dry run.
 
-Live evidence dated 2026-12-19 UTC in ignored artifacts/lab matches the lab package hash and signer. See QA.md for coverage. Leave the restored guest and checkpoint intact. A new run requires a clean snapshot inventory and a current lab signature. Do not delete checkpoints automatically.
+Live evidence dated 2026-12-19 UTC in ignored artifacts/lab matches the lab package hash and signer. See QA.md for coverage. Do not delete checkpoints automatically.
 
 Separate non-destructive checks passed locally (549 Debug, 569 extended Release, 10 lab groups). CI at 55dc067 passed 549 checks per configuration on Server 2022 and 2025. Remaining work includes interactive MSIX launch, upgrades, production signing, independent review and signed provisioning. Maintenance stays unenrolled. No live broker, servicing or application-data recovery claim.
 

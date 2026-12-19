@@ -10,7 +10,13 @@ function Invoke-LabCycle {
     $Evidence.Checkpoint = $id.ToString()
     try {
         $result = & $Exercise
-        if ($result -isnot [string] -or $result -cne 'RegisteredRemovedRegistered') { throw 'Guest verification did not complete' }
+        $interactive = $Evidence.Contains('UpgradeSHA256')
+        $expected = if ($interactive) { 'RegisteredUpgradedRemovedRecovered' } else { 'RegisteredRemovedRegistered' }
+        if ($result -isnot [string] -or $result -cne $expected) { throw 'Guest verification did not complete' }
+        if ($interactive) {
+            $Evidence.Interactive = 'OperatorConfirmedAndProcessVerifiedThreeTimes'
+            $Evidence.AppRecovery = 'OriginalRegistrationAndLaunchVerified'
+        }
         $Evidence.Lifecycle = $result
         $Evidence.PrivilegedMarker = 'ReadBack'
     } finally {

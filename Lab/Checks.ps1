@@ -4,19 +4,41 @@ function Confirm-LabBootSecurity($firmware,$security) {
     }
 }
 
-function Confirm-LabMachine($machine,[guid]$id,$adapters,$disks) {
+function Confirm-LabMachine($machine,[guid]$id,$adapters,$disks,[switch]$ChildDisk) {
     if ($id -eq [guid]::Empty -or $machine.Id -ne $id -or $machine.Name -cne 'DaDebloater11-Disposable' -or
         $machine.Generation -ne 2 -or $machine.State -ne 'Running' -or
         $machine.CheckpointType -ne 'ProductionOnly' -or $machine.AutomaticCheckpointsEnabled) {
         throw 'Expected a running, explicitly named Generation 2 disposable VM with production-only manual checkpoints'
     }
+    $pattern = if ($ChildDisk) { '^[A-Za-z]:\\.+\.avhdx$' } else { '^[A-Za-z]:\\.+\.vhdx$' }
     if (@($adapters).Count -ne 0 -or @($disks).Count -ne 1 -or
-        $disks[0].Path -notmatch '^[A-Za-z]:\\.+\.vhdx$' -or $disks[0].SupportPersistentReservations) {
+        $disks[0].Path -notmatch $pattern -or $disks[0].SupportPersistentReservations) {
         throw 'Guest must have no network adapters and a single local unshared VHDX'
     }
 }
 
-function Confirm-LabPackage([string]$path,[string]$digest) {
+function Confirm-LabParent($vm,$snapshots,[guid]$approved,$report,$disk,$backing,[switch]$Intermediate) {
+    $pattern = if ($Intermediate) { '^[A-Za-z]:\\.+\.avhdx$' } else { '^[A-Za-z]:\\.+\.vhdx$' }
+    if ($approved -eq [guid]::Empty -or @($snapshots).Count -ne 1 -or
+        $vm.ParentSnapshotId -ne $approved -or $snapshots[0].Id -ne $approved -or
+        $snapshots[0].VMId -ne $vm.Id -or $report.Checkpoint -ne $approved.ToString() -or
+        $report.Run -cnotmatch '^[0-9a-f]{32}$' -or $snapshots[0].Name -cne "DaDebloater11-$($report.Run)" -or
+        $report.Rollback -cne 'BaselineVerified' -or $report.Outcome -cnotin 'DesktopCycleVerified','Incomplete' -or
+        $disk.VhdType -ne 'Differencing' -or $backing -notmatch $pattern -or
+        $disk.ParentPath -ne $backing) { throw 'Unverified checkpoint parent' }
+}
+
+function Get-LabRevision([string]$version) {
+    if ($version -notmatch '^\d+\.\d+\.\d+\.0$') { throw 'Expected base revision zero' }
+    $version -replace '\.0$','.1'
+}
+
+function Confirm-LabPair($base,$next) {
+    if ($base.Thumbprint -notmatch '^[a-fA-F0-9]{40}$' -or $base.Thumbprint -ne $next.Thumbprint -or
+        $next.Version -cne (Get-LabRevision $base.Version)) { throw 'Upgrade identity mismatch' }
+}
+
+function Confirm-LabPackage([string]$path,[string]$digest,[switch]$Revision) {
     if ($digest -notmatch '^[a-fA-F0-9]{64}$' -or $path -notmatch '^[A-Za-z]:\\.+-Lab\.msix$') {
         throw 'Expected an absolute local lab MSIX path and a pinned SHA-256 digest'
     }
@@ -38,8 +60,10 @@ function Confirm-LabPackage([string]$path,[string]$digest) {
         $xml.Load($manifest.Open())
         $identity = $xml.Package.Identity
         $template = [xml](Get-Content -LiteralPath "$PSScriptRoot/../Release/AppxManifest.xml" -Raw)
+        $expected = $template.Package.Identity.Version
+        if ($Revision) { $expected = Get-LabRevision $expected }
         if ($identity.Name -cne 'DaDebloater11.Lab' -or $identity.Publisher -cne $cert.Subject -or
-            $identity.Version -cne $template.Package.Identity.Version -or
+            $identity.Version -cne $expected -or $xml.Package.Applications.Application.Id -cne 'Desktop' -or
             $identity.ProcessorArchitecture -cne 'x64' -or $xml.Package.Applications.ChildNodes.Count -ne 1 -or
             $xml.Package.Applications.Application.Executable -cne 'DaDebloater11.exe' -or
             $xml.Package.Capabilities.ChildNodes.Count -ne 1 -or $xml.Package.Capabilities.Capability.Name -cne 'runFullTrust') {
@@ -56,6 +80,7 @@ $guestCheck = {
     $os = Get-CimInstance Win32_OperatingSystem
     $pc = Get-CimInstance Win32_ComputerSystem
     $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    if ((Get-LocalUser -SID $principal.Identity.User).PrincipalSource -ne 'Local') { throw 'Expected local guest identity' }
     if ($pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
         $os.ProductType -ne 1 -or $os.BuildNumber -notin '26100','26200','26300','28000' -or
         $env:PROCESSOR_ARCHITECTURE -ne 'AMD64' -or !$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -75,7 +100,7 @@ $guestCheck = {
 }
 
 $guestExercise = {
-    param($thumb,$tag,$hash,$version)
+    param($thumb,$tag,$hash,$version,$upgradeHash)
     $ErrorActionPreference='Stop'
     $pc = Get-CimInstance Win32_ComputerSystem
     if ($pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
@@ -93,20 +118,67 @@ $guestExercise = {
     $null = New-Item -Path $marker -ErrorAction Stop
     $null = New-ItemProperty -LiteralPath $marker -Name Digest -Value $hash -PropertyType String
     if ((Get-ItemPropertyValue -LiteralPath $marker -Name Digest) -ne $hash) { throw 'Privileged marker verification failed' }
-    foreach ($cycle in 1,2) {
-        Add-AppxPackage -Path $msix -ErrorAction Stop
+    function Confirm-Launch($package,$phase) {
+        $exe = Join-Path $package.InstallLocation 'DaDebloater11.exe'
+        if (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue) { throw 'Unexpected running instance' }
+        do {
+            $answer = ([string](Read-Host "$phase - In VM Start open DaDebloater11 TEST ONLY. Change pages. Leave it open. Type OPEN here if responsive or STOP to abort")).Trim()
+            if ($answer -eq 'STOP') { throw 'Operator did not confirm interactive UI' }
+            if ($answer -ne 'OPEN') { Write-Host 'Please type OPEN or STOP, then press Enter.' }
+        } until ($answer -eq 'OPEN')
+        $running = @(Get-CimInstance Win32_Process -Filter "Name='DaDebloater11.exe'")
+        if ($running.Count -ne 1 -or $running[0].ExecutablePath -ne $exe -or $running[0].SessionId -le 0) {
+            throw 'Unexpected interactive executable or session'
+        }
+        $owner = Invoke-CimMethod -InputObject $running[0] -MethodName GetOwnerSid
+        if ($owner.ReturnValue -ne 0 -or $owner.Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) {
+            throw 'Wrong interactive account'
+        }
+        do {
+            $answer = Read-Host "$phase verified. Close the app in the VM, then press Enter here (STOP to abort)"
+            if ($answer -eq 'STOP') { throw 'Operator aborted before close verification' }
+        } while (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue)
+    }
+    $phases = if ($upgradeHash) { 'Initial','Upgrade','Recovery' } else { 'Install','Reinstall' }
+    foreach ($phase in $phases) {
+        $source = $msix
+        $expected = $version
+        $digest = $hash
+        if ($phase -eq 'Upgrade') {
+            $source = Join-Path $folder 'revision.msix'
+            $expected = $version -replace '\.0$','.1'
+            $digest = $upgradeHash
+            if ((Get-AppxPackage -Name 'DaDebloater11.Lab').PackageFullName -cne $original) {
+                throw 'Original registration changed before upgrade'
+            }
+        }
+        if ((Get-FileHash -LiteralPath $source).Hash -ne $digest) { throw 'Retained payload mismatch' }
+        $signature = Get-AuthenticodeSignature -LiteralPath $source
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $thumb) {
+            throw 'Unexpected deployment signer'
+        }
+        Add-AppxPackage -Path $source -ErrorAction Stop
         $app = @(Get-AppxPackage -Name 'DaDebloater11.Lab')
-        if ($app.Count -ne 1 -or $app[0].Version.ToString() -ne $version -or $app[0].Status -ne 'Ok' -or
+        if ($app.Count -ne 1 -or $app[0].Version.ToString() -ne $expected -or $app[0].Status -ne 'Ok' -or
             $app[0].Publisher -cne $cert.Subject) { throw 'Unexpected registration' }
         foreach ($file in 'DaDebloater11.exe','DaDebloater11.dll','Windows.dll','Core.dll') {
             $sig = Get-AuthenticodeSignature -LiteralPath (Join-Path $app[0].InstallLocation $file)
             if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $thumb) { throw 'Unexpected installed binary' }
         }
-        if ($cycle -eq 1) {
+        if ($phase -eq 'Initial') {
+            $original = $app[0].PackageFullName
+            $family = $app[0].PackageFamilyName
+        }
+        if ($upgradeHash) {
+            if ($app[0].PackageFamilyName -cne $family -or
+                ($phase -eq 'Recovery' -and $app[0].PackageFullName -cne $original)) { throw 'Package identity drift' }
+            Confirm-Launch $app[0] $phase
+        }
+        if ($phase -in 'Install','Upgrade') {
             Remove-AppxPackage -Package $app[0].PackageFullName -ErrorAction Stop
             if (Get-AppxPackage -Name 'DaDebloater11.Lab') { throw 'Registration survived uninstall' }
         }
     }
-    # Leave the second installation and both markers in place for the rollback check.
-    'RegisteredRemovedRegistered'
+    # Leave the recovered installation and both markers for the separate VM rollback check.
+    if ($upgradeHash) { 'RegisteredUpgradedRemovedRecovered' } else { 'RegisteredRemovedRegistered' }
 }

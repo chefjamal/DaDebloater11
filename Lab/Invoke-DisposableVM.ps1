@@ -4,22 +4,53 @@ param(
     [Parameter(Mandatory)][guid]$VMId,
     [Parameter(Mandatory)][pscredential]$GuestCredential,
     [Parameter(Mandatory)][string]$Package,
-    [Parameter(Mandatory)][string]$Sha256
+    [Parameter(Mandatory)][string]$Sha256,
+    [string]$UpgradePackage,
+    [string]$UpgradeSha256,
+    [guid[]]$ParentCheckpoint = @()
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . "$PSScriptRoot/../Release/Tools.ps1"
 . "$PSScriptRoot/Checks.ps1"
 $signer = Confirm-LabPackage $Package $Sha256
+$interactive = [bool]($UpgradePackage -or $UpgradeSha256)
+if ($interactive) {
+    $next = Confirm-LabPackage $UpgradePackage $UpgradeSha256 -Revision
+    Confirm-LabPair $signer $next
+}
 Import-Module Hyper-V -ErrorAction Stop
 $vm = Get-VM -Id $VMId
 $disks = @(Get-VMHardDiskDrive -VM $vm)
 $adapters = @(Get-VMNetworkAdapter -VM $vm)
-Confirm-LabMachine $vm $VMId $adapters $disks
+$child = $ParentCheckpoint.Count -gt 0
+Confirm-LabMachine $vm $VMId $adapters $disks -ChildDisk:$child
+$existing = @(Get-VMSnapshot -VM $vm)
+if ($child) {
+    if ($existing.Count -ne $ParentCheckpoint.Count -or $existing.Count -gt 8 -or
+        @($ParentCheckpoint | Sort-Object -Unique).Count -ne $existing.Count) {
+        throw 'Expected the complete approved checkpoint chain'
+    }
+    $link = $vm
+    $path = $disks[0].Path
+    foreach ($approved in $ParentCheckpoint) {
+        $selected = @($existing | Where-Object Id -eq $approved)
+        if ($selected.Count -ne 1 -or $selected[0].Name -cnotmatch '^DaDebloater11-([0-9a-f]{32})$') {
+            throw 'Unexpected snapshot identity'
+        }
+        $prior = Get-Content -LiteralPath "$PSScriptRoot/../artifacts/lab/$($Matches[1]).json" -Raw | ConvertFrom-Json
+        $original = @(Get-VMHardDiskDrive -VMSnapshot $selected[0])
+        if ($original.Count -ne 1 -or $original[0].SupportPersistentReservations) { throw 'Unexpected snapshot disk inventory' }
+        $middle = $approved -ne $ParentCheckpoint[-1]
+        Confirm-LabParent $link $selected $approved $prior (Get-VHD -Path $path) $original[0].Path -Intermediate:$middle
+        $path = $original[0].Path
+        $link = @{Id=$VMId; ParentSnapshotId=$selected[0].ParentSnapshotId}
+    }
+} elseif ($existing.Count) { throw 'Unexpected existing checkpoint' }
 Confirm-LabBootSecurity (Get-VMFirmware -VM $vm) (Get-VMSecurity -VM $vm)
-if ((Get-VMSnapshot -VM $vm) -or (Get-VMDvdDrive -VM $vm | Where-Object Path) -or
+if ((Get-VMDvdDrive -VM $vm | Where-Object Path) -or
     (Get-VMAssignableDevice -VMName $vm.Name) -or (Get-VMFibreChannelHba -VM $vm)) {
-    throw 'Existing checkpoints, attached media and pass-through devices are not allowed'
+    throw 'Attached media and pass-through devices are not allowed'
 }
 $tag = [guid]::NewGuid().ToString('N')
 
@@ -29,24 +60,42 @@ $evidence = [ordered]@{
     Version=$signer.Version; GuestBuild=$null; Checkpoint=$null; Lifecycle='Pending'
     PrivilegedMarker='Pending'; Rollback='Pending'; Broker='NotRun'; Outcome='Incomplete'
 }
-function Open-GuestSession {
+if ($interactive) {
+    $evidence.UpgradeSHA256=$UpgradeSha256
+    $evidence.UpgradeVersion=$next.Version
+    $evidence.Interactive='Pending'
+    $evidence.AppRecovery='Pending'
+}
+function Open-GuestSession([switch]$AfterRestore) {
     $deadline = [datetime]::UtcNow.AddMinutes(3)
     do {
         try { return New-PSSession -VMId $VMId -Credential $GuestCredential -ErrorAction Stop }
-        catch { if ([datetime]::UtcNow -ge $deadline) { throw }; Start-Sleep -Seconds 5 }
+        catch { if (!$AfterRestore -or [datetime]::UtcNow -ge $deadline) { throw }; Start-Sleep -Seconds 5 }
     } while ($true)
 }
 function Test-GuestBaseline {
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag
 }
+$steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if (!$PSCmdlet.ShouldProcess("DaDebloater11-Disposable ($VMId)",
-    'Checkpoint, install lab signer and desktop inside the guest, exercise removal and reinstall, then revert ALL guest changes since checkpoint')) { return }
+    "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
 $reports = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '../artifacts/lab')).FullName
 $report = Join-Path $reports "$tag.json"
 try {
     Invoke-LabCycle $evidence {
         $session = Open-GuestSession
-        try { Test-GuestBaseline }
+        try {
+            if ($interactive) {
+                Invoke-Command -Session $session -ScriptBlock {
+                    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+                    $shell = @(Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" | Where-Object {
+                        $_.SessionId -gt 0 -and (Invoke-CimMethod -InputObject $_ -MethodName GetOwnerSid).Sid -eq $sid
+                    })
+                    if (!$shell.Count) { throw 'Sign in to the guest desktop with the local lab administrator first' }
+                }
+            }
+            Test-GuestBaseline
+        }
         finally { Remove-PSSession -Session $session }
     } {
         $snapshot = Checkpoint-VM -VM $vm -SnapshotName "DaDebloater11-$tag" -Passthru
@@ -60,7 +109,10 @@ try {
                 (New-Item -ItemType Directory -Path "$env:ProgramData\DaDebloater11Lab-$tag" -ErrorAction Stop).FullName
             }
             Copy-Item -LiteralPath $Package -Destination "$folder\test.msix" -ToSession $session
-            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version
+            if ($interactive) {
+                Copy-Item -LiteralPath $UpgradePackage -Destination "$folder\revision.msix" -ToSession $session
+            }
+            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256
         } finally { Remove-PSSession -Session $session -ErrorAction SilentlyContinue }
     } {
         param($checkpointId)
@@ -69,7 +121,7 @@ try {
         Restore-VMSnapshot -VMSnapshot $target -Confirm:$false
         $current = Get-VM -Id $VMId
         if ($current.State -eq 'Off') { Start-VM -VM $current -Confirm:$false }
-        $session = Open-GuestSession
+        $session = Open-GuestSession -AfterRestore
         try { Test-GuestBaseline }
         finally { Remove-PSSession -Session $session -ErrorAction SilentlyContinue }
     }

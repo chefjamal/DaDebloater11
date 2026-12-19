@@ -7,7 +7,9 @@
 - [x] Seven injected servicing journal write failures. Rejected altered checkpoints, bad keys, changed receipts, cross-user advancement, replay and invalid terminal states. No real repairs.
 - [x] Checked 11 rejected machine configurations and seven simulated lifecycle paths. Verified lab MSIX identity, signer, checksum, previous version refusal and unsigned path refusal. Confirmed all four private package checksums.
 - [x] Live Windows 11 x64 10.0.26300, 2026-12-19 UTC. Lab/Invoke-DisposableVM.ps1 at 55dc067 recorded DesktopCycleVerified for lab MSIX 0.7.0.0 (SHA-256 CEF702F0E674A988E4F2F519B740C44A1C15E73EC94ED39C7D5E8FC3C7F82A63). Verified guest test certificate trust, HKLM digest readback, registration and project signatures, current-user removal and reinstall. After restoring the production checkpoint the same OS build passed baseline checks including absence of the app, signer, staging folder and registry marker. Broker was NotRun.
-- [ ] Check interactive MSIX launch, upgrade behavior and missing-runtime handling separately.
+- [x] Built and verified the paired lab packages. The upgrade fixture changes only the MSIX revision. Tested wrong publisher, wrong revision, unrelated disk, unverified restore and incomplete evidence rejection with synthetic inputs.
+- [x] Observed initial interactive launch on Windows 11 build 26300. Operator confirmed the UI and the script verified the executable path, interactive session and owner SID before the close prompt. Both interrupted attempts produced Incomplete reports with BaselineVerified after VM restore. The reports do not identify the last completed launch phase.
+- [ ] Complete interactive closure, in-place upgrade, removal, exact original package recovery and relaunch before checkpoint restore. Test missing-runtime handling separately.
 - [ ] Complete the independent maintenance review, signing and provisioning, then run the Phase 3.5 and Phase 5 guest matrices. No synthetic check qualifies as live broker evidence.
 
 ## Phase 6

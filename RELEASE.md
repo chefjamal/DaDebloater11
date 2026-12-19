@@ -4,6 +4,8 @@ Use a clean, trusted Windows x64 checkout, PowerShell 7.2 or newer and the .NET 
 
 ## Packages
 
+For the isolated interactive lab only, use `./Package.ps1 -Mode Lab -LabUpgrade` after the Release checks. The extra Revision-Lab.msix shares the base package’s disposable signer and signed binaries. Only the package revision increases from 0 to 1. Pin both digests before following [the interactive procedure](Lab/README.md). Never publish either test package.
+
 - **Unsigned** is the default. The portable ZIP is for private local testing. The unsigned MSIX is for inspection only.
 - **Lab** signs the four project binaries and MSIX using a fresh non-exportable certificate in CurrentUser/My. It produces a separate test identity and no timestamp. Cleanup removes only that certificate and its private key in a finally block. Check for a leftover test identity after abrupt interruption. Never add it to host trust or any root store. Windows will report the untrusted chain. Only the [disposable lab workflow](Lab/README.md) may use the public leaf in guest TrustedPeople. Keep lab artifacts private.
 - **Production** requires an approved, chain-trusted code signing identity in CurrentUser/My backed by a protected key, plus the publisher's approved HTTPS RFC 3161 endpoint. Sign only on a controlled builder after review of the exact source revision and build outputs. No secrets, certificate files or private keys belong in the repository. This mode has only been tested for refusal on incomplete inputs.
