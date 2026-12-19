@@ -59,13 +59,31 @@ static class Smoke
                 search.SetCurrentValue(TextBox.TextProperty, "ZZZ_no_app_matches_this_search_999");
                 window.UpdateLayout();
                 success &= apps.Items.Count == 0 && vm.Apps.Group == "Desktop";
+                nav.SelectedItem=window.FindName("PerformancePage");
+                window.UpdateLayout();
+                var lab=(PerformancePanel)window.FindName("LabPanel");
+                var results=(ItemsControl)lab.FindName("Results");
+                success &= lab.IsVisible && results.Items.Count==8;
+                await vm.Lab.Measure();
+                window.UpdateLayout();
+                success &= vm.Lab.HasSamples && vm.Lab.CpuTrace.Length==10;
+                nav.SelectedItem=window.FindName("BenchmarksPage");
+                window.UpdateLayout();
+                success &= results.Items.Count==10;
+                await vm.Lab.Import(BenchmarkTests.Fixture());
+                window.UpdateLayout();
+                success &= vm.Lab.HasFrames && vm.Lab.Peaks.Length==120;
+                nav.SelectedItem=window.FindName("GamingPage");
+                while(vm.Lab.Busy) await Task.Delay(50);
+                window.UpdateLayout();
+                success &= vm.Lab.Hardware!=null && vm.Lab.Advice.Any();
                 window.Close();
             }));
             app.Run();
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        return thread.Join(TimeSpan.FromSeconds(60)) && success;
+        return thread.Join(TimeSpan.FromSeconds(130)) && success;
     }
 
     static T? Child<T>(DependencyObject root) where T : DependencyObject

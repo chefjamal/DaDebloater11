@@ -1,5 +1,5 @@
 # DaDebloater11
-Private 0.3.0 preview for Windows 11 x64. Inspect a PC and see why a check warrants attention. No settings are changed. This build is unsigned.
+Private 0.4.0 preview for Windows 11 x64. Inspect a PC and compare measurements. No settings are changed by the app. This build is unsigned.
 
 Phase 3.5 adds a separately compiled, disabled [maintenance client and broker](MAINTENANCE.md). The portable preview excludes them. Signing, protected installation and live Windows 11 VM verification remain pending. No installer is shipped.
 
@@ -7,6 +7,9 @@ Phase 3.5 adds a separately compiled, disabled [maintenance client and broker](M
 Use the [Microsoft .NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) or the .NET 10 SDK. Compare the ZIP with its SHA-256 file using Get-FileHash. Extract all files into a trusted folder and open DaDebloater11.exe as a regular user. Keep the DLLs together. Close and delete the extracted folder to uninstall. No service, scheduled task, account or telemetry.
 
 The initial scan runs automatically. Select Review plan for individual observations and reasons, Diagnostics for more hardware and Windows details, Session log for the last 100 events. Expert mode adds a CPU contention hypothesis and source information. Preferences and logs last only for this process. Scan PC refreshes the snapshot. Cancel keeps the previous results. A pending WMI read may finish on a background thread after cancellation.
+
+## Gaming and performance
+Open Gaming for hardware-aware checks and shortcuts to Windows Settings. Performance samples local system activity on demand. Benchmarks imports existing PresentMon CSVs and lets you select a single game stream. Use Before and After for repeated comparable runs. Export a JSON report to a new local file before closing. The [measurement guide](BENCHMARKS.md) covers formulas, safe comparisons and supported inputs. No capture service is required. The app does not record gameplay, modify drivers or clear shader caches.
 
 ## Review apps
 Open Debloat and choose Optional. Expand an entry to inspect the publisher, identity, version and package relationships. Check only apps you don't use, then choose Review plan to see the current-user impact. Filtering preserves selections. Use Selected to see them all. Clear selection or complete a fresh scan to reset. No uninstall, startup changes, backup or restoration of applications is available. App data may be lost during a real uninstall. No performance gain is assumed.

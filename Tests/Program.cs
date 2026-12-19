@@ -98,6 +98,14 @@ if (args.Contains("--scan"))
         DateOnly.FromDateTime(DateTime.Today)).Length == findings.Count(x => x.Selectable));
     var removable=await DaDebloater11.Maintenance.Platform.Removable(timeout.Token);
     Check("Read-only Appx eligibility",removable.Length>0 && removable.All(id=>id.Contains('_')));
+    using var measurements=new CancellationTokenSource(TimeSpan.FromSeconds(60));
+    var gaming=await scanner.InspectAsync(measurements.Token);
+    Console.WriteLine($"Gaming · display {gaming.Hertz} Hz · CPU classes {gaming.CoreClasses} · driver {gaming.Drivers!=null} · cache {gaming.Caches!=null} · boot {gaming.BootSeconds!=null}");
+    Check("Graphics and CPU probes",gaming.Drivers!=null && gaming.CoreClasses>0);
+    var sample=await scanner.MeasureAsync(3,null,measurements.Token);
+    Console.WriteLine($"Sample · CPU {sample.Mean(x=>x.Cpu):F1} · disk {sample.Mean(x=>x.DiskMiBs):F2} · queue {sample.Mean(x=>x.Queue):F2} · commit {sample.Mean(x=>x.CommitPercent):F1}");
+    Check("Live resource sample",sample.Readings.Length==3 && sample.Readings.All(x=>x.AvailableGiB>0 && x.ProcessCount>0));
+    Check("Live counter validity",sample.Readings.All(x=>x.Cpu is null or >=0 and <=100 && x.CommitPercent is null or >=0 and <=100 && x.DiskMiBs is null or >=0));
 }
 var vm = new Dashboard(new Fake(host));
 await vm.Scan();
@@ -115,6 +123,18 @@ var broken = new Dashboard(new Fake(null));
 await broken.Scan();
 Check("Scanner failure",broken.Ready && broken.Plan.Length==0 && broken.Status.Contains("failed"));
 AppTests.Run(Check,host);
+await BenchmarkTests.Run(Check);
+if(args.Contains("--presentmon-fixtures"))
+{
+    foreach(var (suffix,rows,fps) in new[]{("",197,41.0072214549616),("_v1",199,40.8583614922385),("_v2",197,41.0075005840967)})
+    {
+        var data=ReportFiles.ReadCapture(Path.GetFullPath($"artifacts/pm0{suffix}.csv"),default);
+        var streams=FrameAnalysis.Streams(data);
+        var selection=streams.Single(s=>s.Stream.Pid=="1268");
+        var stats=FrameAnalysis.Import(data,default,selection.Stream);
+        Check($"PresentMon reference {suffix}",streams.Length>1 && stats.Count==rows && Math.Abs(stats.AverageFps-fps)<1e-8);
+    }
+}
 await MaintenanceTests.Run(Check,host);
 TransactionTests.Run(Check);
 if (args.Contains("--ui")) Check("WPF navigation and review",Smoke.Run());

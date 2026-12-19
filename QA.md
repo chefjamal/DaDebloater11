@@ -1,4 +1,10 @@
 # Test matrix
+## Phase 4
+- [x] Local Debug and Release with CPU, memory, disk, queue, GPU, display and cache probes, WPF measurement, frame import and navigation.
+- [x] Check known interval series, spike positions, short tails, mixed captures, malformed CSV, missing data, CPU topology records, cancellation, spread, export privacy and protected file destinations.
+- [x] Compare public PresentMon default, v1 and v2 test data with independent sums for one stream.
+- [ ] Test live laptops on battery, multi-group CPUs, multi-GPU and multi-display PCs, actual event 100 and 101 access, scaled layouts, Settings navigation and restricted permissions. Compare controlled repeated real game captures with an independent analyzer.
+
 ## Phase 3.5
 - [x] Local non-destructive tests cover request framing, unauthorized process rejection, installation ACL policy, review binding, stale nonce rejection, consent, encrypted records, journal mutation, fault injection, verification and interrupted-state reconciliation.
 - [x] Verify read-only Appx eligibility and desktop smoke locally. Confirm package isolation.

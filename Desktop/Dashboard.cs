@@ -17,7 +17,8 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
     public string Status { get; private set; } = "Ready to scan";
     public bool Busy => active != null;
     public bool Ready => !Busy;
-    public bool Expert { get => expert; set { expert = value; risk = "All levels"; UpdatePlan(); } }
+    public bool Expert { get => expert; set { expert = value; Lab.Expert=value; Lab.Notify(); risk = "All levels"; UpdatePlan(); } }
+    public PerformanceLab Lab { get; } = new(scanner as IMeter);
     public string Filter { get => filter; set { filter = value; Refresh(); } }
     public string Category { get => category; set { if (value != null && value != category) { category = value; Refresh(); } } }
     public string Risk { get => risk; set { if (value != null && value != risk) { risk = value; Refresh(); } } }
@@ -40,7 +41,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
         (risk == "All levels" || d.Rule.Risk == risk) &&
         $"{d.Rule.Name} {d.Rule.Description} {d.Reason} {d.Rule.Category}".Contains(filter,StringComparison.OrdinalIgnoreCase))
         .OrderBy(d => d.Status);
-    void Record(string message)
+    internal void Record(string message)
     {
         Log.Insert(0,$"{DateTime.Now:T}    {message}");
         if (Log.Count > 100) Log.RemoveAt(100);
@@ -54,7 +55,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
     public void Cancel() => active?.Cancel();
     public async Task Scan()
     {
-        if (Busy) return;
+        if (Busy || Lab.Busy) return;
         using var request = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         active = request;
         Status = "Reading this PC…";
@@ -65,6 +66,8 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
             var next = await scanner.ScanAsync(request.Token).WaitAsync(request.Token);
             request.Token.ThrowIfCancellationRequested();
             sample = next;
+            Lab.FreePercent=next.FreePercent;
+            Lab.Notify();
             Apps = new(next);
             Record(Apps.Summary);
             Status = $"Last scan at {DateTime.Now:t}";
@@ -74,6 +77,8 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
         catch (Exception ex)
         {
             sample = null;
+            Lab.FreePercent=null;
+            Lab.Notify();
             Apps = new(null);
             Plan = [];
             Status = "Scan failed. Try again.";

@@ -1,3 +1,8 @@
+# Phase 4 · 0.4.0 preview
+Implemented Gaming, Performance and Benchmarks with local diagnostics, guidance, timed samples, PresentMon analysis, before and after comparisons and JSON export. Key paths and formulas are in PROJECT_SPEC.md and BENCHMARKS.md. Desktop remains independent of maintenance. No optimization changes or external capture tools were run.
+
+Local Debug and Release each passed 357 checks including --scan --ui --presentmon-fixtures. The public reference streams agreed with independent counts and average FPS. Portable archive and dependency isolation checks passed. Boot data was unavailable on this host. Thermal telemetry and synchronized live game measurement remain unavailable. No controlled game performance or cross-device validation has been performed. See QA.md for remaining checks. Phase 5 can proceed independently of the outstanding Windows 11 maintenance lab.
+
 # Phase 3.5 · disabled maintenance implementation
 Maintenance contains the gated WPF client, broker protocol, peer verification, protected journal and Windows adapters. Tests/MaintenanceTests.cs covers policy, transport rejection, DPAPI, HMAC, transitions and synthetic faults. Local Debug and Release each built with zero warnings and passed 268 checks including the read-only Appx query and WPF smoke. The portable app remains 0.3.0 and excludes maintenance and simulation code.
 

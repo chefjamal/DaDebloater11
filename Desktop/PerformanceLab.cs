@@ -1,0 +1,161 @@
+using System.ComponentModel;
+using System.IO;
+using System.Text.Json;
+
+namespace DaDebloater11;
+
+public sealed class PerformanceLab(IMeter? meter) : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public event Action<string>? Logged;
+    void Refresh() => PropertyChanged?.Invoke(this, new(null));
+    readonly List<Run<SystemRun>> systems = [];
+    readonly List<Run<FrameRun>> frames = [];
+    CancellationTokenSource? active;
+    public GamingInfo? Hardware { get; private set; }
+    public bool Expert { get; set; }
+    public double? FreePercent { get; set; }
+    public bool Busy => active != null;
+    public bool Ready => !Busy;
+    public bool CanExport => Ready && (systems.Count > 0 || frames.Count > 0);
+    public bool After { get; set; }
+    public string Workload { get; set; } = "";
+    public string[] Caches { get; } = ["Unspecified", "Cold", "Warm"];
+    public string Cache { get; set; } = "Unspecified";
+    public int[] Durations { get; } = [10, 30, 60];
+    public int Duration { get; set; } = 10;
+    public string Status { get; private set; } = "Ready";
+    public int Progress { get; private set; }
+    public FrameRun? LastFrame => frames.LastOrDefault()?.Data;
+    public SystemRun? LastSample => systems.LastOrDefault()?.Data;
+    public Metric[] FrameMetrics => Compare.Frames([.. frames]);
+    public Metric[] SystemMetrics => Compare.SystemLoad([.. systems]);
+    public string FrameCount => Counts(frames);
+    public string SystemCount => Counts(systems);
+    public bool HasFrames => frames.Count > 0;
+    public bool HasSamples => systems.Count > 0;
+    public double[] Peaks => LastFrame?.Peaks.ToArray() ?? [];
+    public double[] CpuTrace => LastSample is { } s && s.Readings.All(x => x.Cpu.HasValue) ?
+        s.Readings.Select(x => x.Cpu!.Value).ToArray() : [];
+    static string Counts<T>(List<Run<T>> runs) => $"{runs.Count(x => !x.After)} before   ·   {runs.Count(x => x.After)} after";
+    static string Format(double? n, string unit) => n is double v ? $"{v:F2} {unit}" : "Unavailable";
+    public IEnumerable<Fact> HardwareFacts
+    {
+        get
+        {
+            if (Hardware is not { } h) yield break;
+            yield return new("Primary display", $"{h.Display ?? "Unavailable"} · {h.Hertz?.ToString() ?? "?"} Hz");
+            yield return new("GPU and driver", h.Drivers ?? "Unavailable");
+            yield return new("Device status codes", h.GpuErrors ?? "Unavailable");
+            yield return new("CPU efficiency classes", h.CoreClasses?.ToString() ?? "Unavailable");
+            yield return new("Power", $"{h.Source ?? "Unavailable"} · {h.PowerPlan ?? "Unavailable"}");
+            yield return new("Cache files · top level", h.Caches ?? "No readable folders found");
+            yield return new("Overlay-capable tools", h.Overlays.IsEmpty ? "No matches observed" : string.Join(", ", h.Overlays));
+            yield return new("Last recorded boot", Format(h.BootSeconds, "s"));
+            yield return new("Post-boot time", Format(h.PostBootSeconds, "s"));
+            yield return new("Startup apps at boot", h.BootApps?.ToString() ?? "Unavailable");
+            if (h.StartupDelays is { Length: > 0 } delays)
+                foreach (var delay in delays) yield return delay;
+            else yield return new("Startup delays", h.StartupDelays == null ? "Event log unavailable" : "No usable event 101 records in seven days.");
+            yield return new("Thermal throttling", "Unavailable without reliable device telemetry.");
+        }
+    }
+    public IEnumerable<Fact> Advice => Hardware is { } h ? GamingAdvice.Review(h, LastSample, LastFrame, FreePercent, Expert) : [];
+    public IEnumerable<Fact> Top => LastSample?.TopCpu.Select(x => new Fact(x.Process, $"{x.CpuPercent:F2}% of one logical CPU")) ?? [];
+    public string SampleSummary => LastSample is { } s ?
+        $"{s.Readings[^1].Seconds:F1} s   ·   {s.Power ?? "Unknown power"}   ·   {s.Plan ?? "Unknown plan"}" +
+        (s.PowerChanged ? "   ·   Power changed during this run" : "") : "";
+    public string FrameSummary => LastFrame is { } f ?
+        $"{f.Application}   ·   {f.Count:N0} intervals   ·   {f.Seconds:F2} s   ·   {f.AverageFps:F1} FPS   ·   {f.Spikes} spikes above {f.Threshold:F1} ms\n{f.Metric}   ·   Frame type {f.FrameType}" : "";
+    public IEnumerable<Fact> Slowest => LastFrame?.WorstIntervals.Select(x => new Fact($"Interval {x.Interval:N0}", $"{x.Milliseconds:F2} ms · ends at {x.EndSeconds:F3} s")) ?? [];
+    public IEnumerable<string> FrameHistory => frames.AsEnumerable().Reverse().Select(r => $"{Label(r)} · {r.Data.Application} · {r.Data.AverageFps:F1} FPS");
+    public IEnumerable<string> SystemHistory => systems.AsEnumerable().Reverse().Select(r => $"{Label(r)} · CPU {Format(r.Data.Mean(x => x.Cpu), "%")} · {r.Data.Plan ?? "Unknown plan"}");
+    static string Label<T>(Run<T> r) => $"{r.Recorded:t} · {(r.After ? "After" : "Before")} · {r.Workload} · {r.Cache}";
+
+    public void Notify() => Refresh();
+    public void Cancel() => active?.Cancel();
+    public void Message(string value) { Status = value; Logged?.Invoke(value); Refresh(); }
+    async Task Work(string label, Func<CancellationToken, Task<string>> action)
+    {
+        if (Busy) return;
+        using var request = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        active = request;
+        Progress = 0;
+        Message(label);
+        try { Message(await action(request.Token)); }
+        catch (OperationCanceledException) { Message("Stopped. Previous results kept."); }
+        catch (InvalidDataException ex) { Message(ex.Message); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        { Message("Operation failed. Check file access and use a new name when exporting."); }
+        finally { active = null; Refresh(); }
+    }
+    public Task Inspect() => Work("Checking gaming hardware…", async token =>
+    {
+        var info = await meter!.InspectAsync(token).WaitAsync(token);
+        token.ThrowIfCancellationRequested();
+        Hardware = info;
+        return "Hardware check complete. Device status code 0 means no reported configuration error.";
+    });
+
+    Run<T> Capture<T>(T data) => new(DateTimeOffset.Now, After, Workload.Trim(), Cache, data);
+    public Task Measure() => Work("Sampling resources…", async token =>
+    {
+        if (systems.Count >= 40) return "40 runs stored. Export and clear to continue.";
+        int seconds = Duration;
+        var progress = new Progress<int>(value =>
+        {
+            if (active?.Token != token) return;
+            Progress = value * 100 / seconds;
+            PropertyChanged?.Invoke(this, new(nameof(Progress)));
+        });
+        var result = await meter!.MeasureAsync(seconds, progress, token).WaitAsync(token);
+        token.ThrowIfCancellationRequested();
+        systems.Add(Capture(result));
+        return "Resource run saved in this session.";
+    });
+    public Task Import(string path, Func<StreamOption[], StreamOption?>? choose = null) => Work("Analyzing frame intervals…", async token =>
+    {
+        if (frames.Count >= 40) return "40 captures stored. Export and clear to continue.";
+        var data = await Task.Run(() => ReportFiles.ReadCapture(path, token), token);
+        var streams = await Task.Run(() => FrameAnalysis.Streams(data, token), token);
+        if (streams.Length == 0) return "No frame intervals found.";
+        var selected = streams.Length == 1 ? streams[0] : choose?.Invoke(streams);
+        if (selected == null) return "No stream selected. Previous results kept.";
+        var result = await Task.Run(() => FrameAnalysis.Import(data, token, selected.Stream), token);
+        token.ThrowIfCancellationRequested();
+        if (frames.Any(x => x.Data.CaptureId == result.CaptureId)) return "This file is already in the session.";
+        frames.Add(Capture(result));
+        return "Capture analyzed. Times are relative to the first valid interval.";
+    });
+
+    public byte[] Report() => JsonSerializer.SerializeToUtf8Bytes(new
+    {
+        Schema = 1,
+        Created = DateTimeOffset.UtcNow,
+        WindowsBuild = Environment.OSVersion.Version.Build,
+        LocalDiagnostics = Hardware is { } h ? h with { Overlays = [], StartupDelays = null } : null,
+        Note = "Local diagnostics describe this PC only. The imported capture environment is unverified. Deltas are after minus before. MAD is median absolute deviation.",
+        SystemRuns = systems.Select(r => r with { Data = r.Data with { TopCpu = [] } }),
+        FrameRuns = frames,
+        SystemMetrics,
+        FrameMetrics
+    }, new JsonSerializerOptions { WriteIndented = true });
+    public Task Export(string path) => Work("Saving local JSON…", async token =>
+    {
+        var bytes = Report();
+        await Task.Run(() => ReportFiles.Export(path, bytes), token);
+        return "Report saved locally.";
+    });
+
+    public void RemoveLast(bool benchmark, bool all)
+    {
+        if (Busy) return;
+        static void Remove<T>(List<T> list, bool clear)
+        {
+            if (clear) list.Clear();
+            else if (list.Count > 0) list.RemoveAt(list.Count - 1);
+        }
+        if (benchmark) Remove(frames, all); else Remove(systems, all);
+        Message(all ? "Run set cleared." : "Last run removed.");
+    }
+}

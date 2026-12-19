@@ -1,3 +1,6 @@
+# 0.4.0 preview
+Added Gaming, Performance and Benchmarks pages. Compare repeated system samples, select one PresentMon stream, inspect frame spikes and export local JSON. Added boot-event and cache diagnostics, hardware-aware guidance and Windows Settings shortcuts. No automated changes or live game capture.
+
 # Unreleased · Phase 3.5
 Added an unenrolled maintenance client and one-shot broker, constrained IPC, protected registration journal, conditional current-user removal and re-registration adapters, failure tests and two Windows Server CI jobs. Production activation and Windows 11 VM tests remain pending.
 

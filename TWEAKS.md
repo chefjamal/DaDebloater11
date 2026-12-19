@@ -1,4 +1,11 @@
 # Observation catalog
+## Phase 4 gaming review
+The [measurement guide](BENCHMARKS.md) defines the diagnostics and limits. Settings buttons navigate only. Compare AC and battery separately. Check rates at or below 60 Hz against display support. Multiple CPU efficiency classes justify leaving placement to Windows. Known overlay process names only indicate that a tool is running.
+
+Review thresholds are average CPU at least 80%, commit at least 90%, available RAM below 1 GiB, mean disk queue at least two requests and system volume below 10% available. They trigger manual investigation only. Expert graphics guidance uses reported GPU busy time at least 90% of average interval as a prompt to test lower resolution. No automated repairs, tuning or inferred FPS gains.
+
+Cache inspection checks D3DSCache and selected NVIDIA, AMD and Intel folders under local app data. Count top-level regular file sizes up to 2,000 files per folder. Folder presence and size do not prove cache validity. Preserve caches.
+
 Phase 3.5 retains the five-family review list. Its separate maintenance path is disabled. A candidate would additionally require a removable Store registration, verified dependencies and an independently retained exact copy. Re-registration is conditional and local app data may be permanently lost. Never include these removals in automatic profiles.
 ## Phase 3 manual review
 The five reviewed package families below were matched to Store package registrations on a Windows 11 26H2 PC. Inclusion only identifies a user-facing feature to consider. Removability, Store availability and recovery of local data remain unverified. No automatic profile includes these entries.

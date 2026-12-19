@@ -3,7 +3,7 @@
 2. Simulation implemented for verified backup, journal, drift checks and crash recovery. Broker design documented. Before real writes, review broker isolation, production storage, restore points, reboot handling and authorized snapshot VM tests.
 3. Implemented current-user package inventory, dependency-aware review, desktop and startup registrations. Pending optional app and startup changes, promotion controls and profile selection. Safe, Gaming, Maximum Performance and granular Expert plans require review. Keep irreversible removals manual.
    - Phase 3.5 implements an unenrolled maintenance executable and non-destructive tests. Remaining gates include independent security review, trusted installer provisioning, signing, protected lab deployment and disposable Windows 11 validation. See MAINTENANCE.md and QA.md.
-4. Gaming and measurements. Add driver, display, hybrid topology, power and cache diagnostics, startup impact, frame imports, local reports.
+4. Implemented gaming review, driver and display checks, CPU efficiency classes, power, cache and boot diagnostics, timed samples, frame imports and reports. Remaining work includes hardware matrix validation, reliable thermal telemetry and synchronized game and system traces. Any real tuning stays behind the execution gates.
 5. Privacy controls, opt-in latency/loss/jitter, event and health diagnostics, optional confirmed SFC/DISM. No implicit external connections.
 6. Threat review, QA matrix, signed portable and optional installer, release hashes and clean uninstall.
 ## Feature priorities

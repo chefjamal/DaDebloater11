@@ -5,7 +5,7 @@ using Microsoft.Win32;
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 namespace DaDebloater11;
 
-public sealed class WindowsScanner : IScanner
+public sealed partial class WindowsScanner : IScanner, IMeter
 {
     [StructLayout(LayoutKind.Sequential)]
     struct Memory

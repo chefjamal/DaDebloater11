@@ -26,5 +26,5 @@ jobs:
       - name: Confirm the portable desktop excludes maintenance code
         shell: pwsh
         run: |
-          $manifest = Get-Content -Raw artifacts/DaDebloater11-0.3.0-preview/DaDebloater11.deps.json
+          $manifest = Get-Content -Raw artifacts/DaDebloater11-0.4.0-preview/DaDebloater11.deps.json
           if ($manifest -match 'Maintenance|Transactions') { throw 'Unexpected privileged or test dependency' }
