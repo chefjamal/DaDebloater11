@@ -3,9 +3,47 @@ $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 . "$PSScriptRoot/Checks.ps1"
 . "$PSScriptRoot/Cycle.ps1"
+. "$PSScriptRoot/Provisioning.ps1"
 $errors=$null
-$null=[Management.Automation.Language.Parser]::ParseFile("$PSScriptRoot/Invoke-DisposableVM.ps1",[ref]$null,[ref]$errors)
-if ($errors.Count) { throw $errors[0] }
+foreach ($script in 'New-DisposableVM.ps1','Invoke-DisposableVM.ps1') {
+    $null=[Management.Automation.Language.Parser]::ParseFile("$PSScriptRoot/$script",[ref]$null,[ref]$errors)
+    if ($errors.Count) { throw $errors[0] }
+}
+function Assert-ProvisioningBlock([scriptblock]$action,[string]$reason) {
+    try { & $action } catch {
+        if ($_.Exception.Message.StartsWith($reason)) { return }
+        throw
+    }
+    throw "Expected refusal for $reason"
+}
+$storage=@{FullName='C:\Lab';Attributes=0;Parent=$null}
+$drive=@{DriveType='Fixed';DriveFormat='NTFS';AvailableFreeSpace=128GB}
+$labName='DaDebloater11-Disposable'
+Confirm-ProvisioningTarget $storage $drive @() $labName $false
+Assert-ProvisioningBlock { Confirm-ProvisioningTarget $storage $drive @() $labName $true } 'Existing VM'
+Assert-ProvisioningBlock { Confirm-ProvisioningTarget $storage $drive @(@{Name=$labName}) $labName $false } 'Existing VM'
+Assert-ProvisioningBlock { Confirm-ProvisioningTarget $storage $drive @() 'Other' $false } 'Existing VM'
+foreach ($change in @(@{DriveType='Network'},@{DriveFormat='FAT32'},@{AvailableFreeSpace=127GB})) {
+    $bad=$drive.Clone()
+    foreach ($key in $change.Keys) { $bad[$key]=$change[$key] }
+    Assert-ProvisioningBlock { Confirm-ProvisioningTarget $storage $bad @() $labName $false } 'The default Hyper-V'
+}
+$storage.Parent=@{Attributes=[IO.FileAttributes]::ReparsePoint;Parent=$null}
+Assert-ProvisioningBlock { Confirm-ProvisioningTarget $storage $drive @() $labName $false } 'Redirected VM'
+$folder=[IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '../artifacts/lab-fixtures')).FullName
+$fixture=Join-Path $folder ("test-"+[guid]::NewGuid()+'.iso')
+[IO.File]::WriteAllText($fixture,'digest test only')
+$digest=(Get-FileHash $fixture).Hash
+if ((Get-VerifiedLabMedia $fixture $digest) -cne $fixture) { throw 'Incorrect media path' }
+Assert-ProvisioningBlock { Get-VerifiedLabMedia $fixture ('0'*64) } 'Unexpected ISO digest'
+foreach ($unsafe in 'relative.iso','C:\image.exe','\\server\media\Windows.iso','C:\media\..\Windows.iso','C:\image.iso:extra.iso') {
+    Assert-ProvisioningBlock { Get-VerifiedLabMedia $unsafe $digest } 'Use an absolute local ISO'
+}
+Write-Output 'PASS provisioning checks and 13 unsafe storage and media cases'
+Confirm-LabBootSecurity @{SecureBoot='On'} @{TpmEnabled=$true}
+Assert-ProvisioningBlock { Confirm-LabBootSecurity @{SecureBoot='Off'} @{TpmEnabled=$true} } 'Secure Boot'
+Assert-ProvisioningBlock { Confirm-LabBootSecurity @{SecureBoot='On'} @{TpmEnabled=$false} } 'Secure Boot'
+Write-Output 'PASS firmware and virtual TPM requirements'
 $id = [guid]::NewGuid()
 $vm = @{Id=$id;Name='DaDebloater11-Disposable';Generation=2;State='Running';CheckpointType='ProductionOnly';AutomaticCheckpointsEnabled=$false}
 $disk = @{Path='D:\Labs\Isolated.vhdx';SupportPersistentReservations=$false}

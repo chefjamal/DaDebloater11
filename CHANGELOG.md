@@ -1,4 +1,6 @@
 # 0.7.0 preview
+Published the unsigned desktop ZIP and checksum on private GitHub Releases. Added a separate, host-side script to provision a new isolated Hyper-V guest from verified Microsoft media.
+
 Delayed package completion until System Restore closes and registration is checked. Added authenticated servicing checkpoints, restart and interruption tests, and an isolated Hyper-V desktop test workflow. A lab signature grants no maintenance authority. No live VM deployment has been validated.
 
 # 0.6.0 preview

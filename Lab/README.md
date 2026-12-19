@@ -8,6 +8,26 @@ Use an authorized Hyper-V lab host and a disposable, licensed Windows 11 x64 gue
 
 The host needs PowerShell 7, Hyper-V management rights and [PowerShell Direct](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/powershell-direct). The script does not install Hyper-V, download Windows, activate a guest, change networking or create accounts. Ensure exclusive control until rollback completes. Do not pass guest credentials on a command line or store them in files.
 
+## Prepare a fresh VM
+
+After enabling Hyper-V and restarting the host, verify the VM management service is running. Use a fresh x64 ISO from [Microsoft's Windows 11 download page](https://www.microsoft.com/en-us/software-download/windows11). Record its exact language, build and SHA-256 from the page. Store the ISO on a local fixed drive in a trusted folder. Keep media, virtual disks, host details and credentials out of Git.
+
+Run the following on the authorized Hyper-V host from a trusted checkout. Review the proposed path before confirming creation.
+
+```powershell
+./Lab/Test-Lab.ps1
+$media = @{
+    Iso = Read-Host 'Absolute path to the Microsoft x64 ISO'
+    Sha256 = Read-Host 'Microsoft SHA-256 for this language and build'
+}
+./Lab/New-DisposableVM.ps1 @media -WhatIf
+./Lab/New-DisposableVM.ps1 @media
+```
+
+The script requires at least 128 GiB free in the default Hyper-V disk location. It refuses to reuse an existing VM or disk. It creates a powered-off Generation 2 machine with 8 GiB RAM, four virtual processors, a 100 GiB dynamic VHDX, Secure Boot, a virtual TPM and no virtual network adapter. It sets DVD boot first and uses manual production-only checkpoints. If provisioning fails, inspect the partial VM before taking further action. There is no automatic deletion.
+
+Record the returned VM ID. Use Hyper-V Manager to connect to the new VM and boot the installer. Only the owner should handle licensing, edition selection and account steps. Stop if Windows requires an online setup flow. Keep the guest isolated and avoid account or setup workarounds. Prepare the guest's x64 .NET 10 Desktop Runtime from a verified Microsoft offline installer. Eject installation media and confirm the clean baseline before the desktop cycle.
+
 ## Desktop cycle
 
 Build the Lab package following RELEASE.md. Use a freshly built MSIX within its two-day validity. Independently confirm the expected SHA-256 from the successful build, package identity and intended VM ID. From the repository root on the lab host run

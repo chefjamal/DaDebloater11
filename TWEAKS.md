@@ -1,5 +1,7 @@
 # Observation catalog
 ## Phase 7 recovery review
+Hyper-V provisioning is a separate developer lab operation. It is never invoked by the desktop and carries no performance recommendation.
+
 No new tuning or deployment operations in the desktop. Package restoration still requires the retained exact Store payload. A VM checkpoint can revert a guest disk but cannot demonstrate preservation of application data by re-registration.
 
 ## Phase 6 release review

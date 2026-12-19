@@ -16,6 +16,7 @@ $vm = Get-VM -Id $VMId
 $disks = @(Get-VMHardDiskDrive -VM $vm)
 $adapters = @(Get-VMNetworkAdapter -VM $vm)
 Confirm-LabMachine $vm $VMId $adapters $disks
+Confirm-LabBootSecurity (Get-VMFirmware -VM $vm) (Get-VMSecurity -VM $vm)
 if ((Get-VMSnapshot -VM $vm) -or (Get-VMDvdDrive -VM $vm | Where-Object Path) -or
     (Get-VMAssignableDevice -VMName $vm.Name) -or (Get-VMFibreChannelHba -VM $vm)) {
     throw 'Existing checkpoints, attached media and pass-through devices are not allowed'

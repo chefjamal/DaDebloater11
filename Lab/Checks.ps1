@@ -1,3 +1,9 @@
+function Confirm-LabBootSecurity($firmware,$security) {
+    if ($firmware.SecureBoot -ne 'On' -or $security.TpmEnabled -ne $true) {
+        throw 'Secure Boot and virtual TPM must be enabled'
+    }
+}
+
 function Confirm-LabMachine($machine,[guid]$id,$adapters,$disks) {
     if ($id -eq [guid]::Empty -or $machine.Id -ne $id -or $machine.Name -cne 'DaDebloater11-Disposable' -or
         $machine.Generation -ne 2 -or $machine.State -ne 'Running' -or
