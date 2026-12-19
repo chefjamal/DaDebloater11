@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+artifacts/
+*.user
+*.log
+*.pfx
+*.snk
+.env

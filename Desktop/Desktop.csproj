@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>DaDebloater11</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Windows/Windows.csproj"/></ItemGroup>
+</Project>
