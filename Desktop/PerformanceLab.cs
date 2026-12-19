@@ -17,6 +17,15 @@ public sealed class PerformanceLab(IMeter? meter) : INotifyPropertyChanged
     public double? FreePercent { get; set; }
     public bool Busy => active != null;
     public bool Ready => !Busy;
+    Snapshot? device;
+    public bool CanOpenSettings => Ready && device is { Managed: false } &&
+        Planner.Supported(device, DateOnly.FromDateTime(DateTime.Today));
+    internal void SetSnapshot(Snapshot? snapshot)
+    {
+        device = snapshot;
+        Hardware = null;
+        Refresh();
+    }
     public bool CanExport => Ready && (systems.Count > 0 || frames.Count > 0);
     public bool After { get; set; }
     public string Workload { get; set; } = "";

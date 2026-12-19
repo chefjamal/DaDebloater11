@@ -1,4 +1,7 @@
 # Observation catalog
+## Phase 6 release review
+No new tuning operations. Gaming and Privacy shortcuts require a supported, unmanaged device and a completed scan. Repeating a scan invalidates prior gaming hardware findings. The broker remains disabled in all packaging modes.
+
 ## Phase 4 gaming review
 The [measurement guide](BENCHMARKS.md) defines the diagnostics and limits. Settings buttons navigate only. Compare AC and battery separately. Check rates at or below 60 Hz against display support. Multiple CPU efficiency classes justify leaving placement to Windows. Known overlay process names only indicate that a tool is running.
 

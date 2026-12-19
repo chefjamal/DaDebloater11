@@ -1,4 +1,11 @@
 # Test matrix
+## Phase 6
+- [x] Local Windows 11 Pro x64 26H2 build 26300.10253, .NET Desktop 10.0.16 and SDK 10.0.405. Debug and Release each passed 529 tests. UI automation exercised light/dark switches, 840×560 and 1280×820 windows, navigation and rescan invalidation. The extracted unsigned ZIP launched and closed with exit code zero.
+- [x] Simulated all 44 release and edition pairs in the product allowlist at and after expiry, plus server, unsupported architecture, unknown build and management restrictions. These are policy tests.
+- [x] Verified ZIP and MSIX contents, unpacked MSIX, checked lab signature, and confirmed rejection of changed, missing and duplicate files, missing signatures and incomplete production signing inputs. No trust anchors added.
+- [ ] With trusted signing in authorized snapshot VMs, test fresh install, launch, repair, upgrade, same version, downgrade refusal, removal, missing desktop runtime, multiple users, interrupted installation, invalid signatures and protected policy. Compare file system, registry, Start entries, tasks and services before and after uninstall. Keep user exports intact.
+- [ ] Validate actual Home, Pro, Education and Enterprise across supported releases, non-English profiles, keyboard navigation, high contrast, multiple monitors and real per-monitor scaling. Complete the hardware and recovery matrix below.
+
 ## Phase 5
 - [x] Local Debug and Release with eleven Settings destinations, stored preference mapping, adapter queries, local health findings, offline update metadata, ten loopback echoes and WPF navigation. No Settings changes or public probes.
 - [x] Synthetic consent refusal, expiry, cancellation, overlap, malformed replies, loss and jitter gaps, repair frames, nonce replay, health gates, interruption, restore point failure, backup refusal, verification order and restart outcomes.

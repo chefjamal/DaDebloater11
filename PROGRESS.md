@@ -1,3 +1,6 @@
+# Phase 6 · 0.6.0 preview
+See AUDIT.md and RELEASE.md. Debug and Release each passed 529 local checks on Windows 11 Pro 26H2, with both themes, repeat scans, loopback and PresentMon fixtures. Security analyzer build and packaging regression checks passed. Extracted portable app opened and exited normally. Verified unsigned and disposable test-signed ZIP/MSIX payloads and removed the lab key. No trust changes, installation, real maintenance or public probes. Production identity, lab deployment, broader hardware validation and independent review remain open.
+
 # Phase 5 · 0.5.0 preview
 Privacy, Network, Windows health and Repairs pages are in Desktop/ToolsPanel. Core owns the allowlists, measurements and repair prerequisites. Windows supplies local checks and the optional ICMP transport. Maintenance/Servicing.cs implements the gated broker workflow. The portable app never initiates servicing.
 

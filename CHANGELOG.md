@@ -1,3 +1,6 @@
+# 0.6.0 preview
+Added explicit desktop privilege and DPI settings, a device policy gate for Gaming shortcuts, dependency locks and repeat-scan invalidation of hardware evidence. Added ZIP and MSIX verification, signing modes, runtime hash checks, release regression tests and an internal security review. Trusted publisher signing and Windows installer deployment remain pending.
+
 # 0.5.0 preview
 Added Privacy, Network, Windows health and Repairs. Review Windows preferences, inspect adapters, measure echo latency, loss and jitter with consent, and review local health and cached updates. Added gated SFC and DISM workflows to the separate disabled maintenance build.
 

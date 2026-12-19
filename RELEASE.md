@@ -1,0 +1,30 @@
+# Building and validating 0.6.0
+
+Use a clean, trusted Windows x64 checkout, PowerShell 7.2 or newer and the .NET 10 SDK. The tested SDK was 10.0.405. The desktop requires the .NET 10 Desktop Runtime x64. Keep the repo private. Use README.md for locked restore, builds and tests. Run Package.ps1 only after the Release tests pass. It consumes the existing Release build. Discard the entire run if any command fails.
+
+## Packages
+
+- **Unsigned** is the default. The portable ZIP is for private local testing. The unsigned MSIX is for inspection only.
+- **Lab** signs the four project binaries and MSIX using a fresh non-exportable certificate in CurrentUser/My. It produces a separate test identity and no timestamp. Cleanup removes only that certificate and its private key in a finally block. Check for a leftover test identity after abrupt interruption. Never add it to Trusted People or a root store. Windows will report the untrusted chain. No lab file should be distributed or installed.
+- **Production** requires an approved, chain-trusted code signing identity in CurrentUser/My backed by a protected key, plus the publisher's approved HTTPS RFC 3161 endpoint. Sign only on a controlled builder after review of the exact source revision and build outputs. No secrets, certificate files or private keys belong in the repository. This mode has only been tested for refusal on incomplete inputs.
+
+```powershell
+./Release/Test-Release.ps1
+./Package.ps1 -Mode Unsigned
+# Optional signing rehearsal
+./Package.ps1 -Mode Lab
+# On an approved signing host only
+./Package.ps1 -Mode Production -Thumbprint $approvedThumbprint -TimestampUrl $approvedTimestampUrl
+```
+
+The build downloads Microsoft.Windows.SDK.BuildTools 10.0.26100.9457 from NuGet on first use and verifies the archive hash, Microsoft author fingerprint and tool signatures before use. The runtime projections come from Microsoft.Windows.SDK.NET.Ref 10.0.19041.57. Review future dependency revisions against signed upstream packages. No code signing occurs in pull request jobs.
+
+[MakeAppx](https://learn.microsoft.com/en-us/windows/msix/package/create-app-package-with-makeappx-tool) validates the manifest, constructs the package and unpacks it. [SignTool](https://learn.microsoft.com/en-us/windows/msix/package/sign-app-package-using-signtool) uses SHA-256 and the supplied certificate subject as MSIX publisher. Its /sha1 option identifies the certificate by thumbprint. Production requires signature, signer and timestamp checks on project binaries and the MSIX. A separate CMS check verifies the embedded MSIX signature math. It does not establish trust. The ZIP container has a checksum, with signatures on its project binaries in signing modes.
+
+Each successful run prints a unique artifacts directory and creates a .sha256 file beside each package. Compare Get-FileHash against a separately authenticated release record before use. Publish only verified package files and checksums from a successful run. Keep intermediate folders, test builds and signing logs private. Rebuilt archives may differ due to timestamps and signing.
+
+## Install and remove
+
+For the portable preview, verify and extract the ZIP, run DaDebloater11.exe as a regular user and remove the extracted directory after closing. User-exported reports are separate.
+
+For a future trusted MSIX, verify the expected publisher and checksum, confirm the x64 desktop runtime is present, then open the package with Windows App Installer and review its permissions. Uninstall through Settings → Apps → Installed apps. The desktop application declares runFullTrust for classic desktop APIs and requests no administrator elevation. No service, scheduled task, update agent or maintenance provisioning is included. Check the QA.md installation matrix before distribution. Keep the same publisher and identity across upgrades and increment the package version. Never bypass Windows trust warnings.

@@ -1,30 +1,102 @@
+#requires -Version 7.2
+[CmdletBinding()]
+param(
+    [ValidateSet('Unsigned','Lab','Production')][string]$Mode='Unsigned',
+    [string]$Thumbprint,
+    [uri]$TimestampUrl
+)
 $ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
 Push-Location $PSScriptRoot
+$certificate = $null
 try {
-    $out = Join-Path $PSScriptRoot 'artifacts\DaDebloater11-0.5.0-preview'
-    dotnet publish Desktop -m:1 -c Release --no-restore --no-build -o $out
-    if ($LASTEXITCODE) { throw 'Release publish failed' }
-    $files = 'DaDebloater11.exe','DaDebloater11.dll','DaDebloater11.deps.json','DaDebloater11.runtimeconfig.json','Core.dll','Windows.dll','Microsoft.Windows.SDK.NET.dll','WinRT.Runtime.dll' |
-        ForEach-Object { Join-Path $out $_ }
-    $zip = Join-Path $PSScriptRoot 'artifacts\DaDebloater11-0.5.0-preview-x64.zip'
-    Compress-Archive -LiteralPath $files -DestinationPath $zip -Force
-    $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
-    try {
-        if ($archive.Entries.Count -ne $files.Count) { throw 'Unexpected ZIP contents' }
-        foreach ($file in $files) {
-            $entry = $archive.GetEntry([System.IO.Path]::GetFileName($file))
-            if ($null -eq $entry) { throw "Missing $file" }
-            $stream = $entry.Open()
-            try {
-                if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath $file).Hash) {
-                    throw "Archive mismatch for $file"
-                }
-            } finally { $stream.Dispose() }
+    . ./Release/Tools.ps1
+    $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+    $manifest = [xml](Get-Content Release/AppxManifest.xml -Raw)
+    if ($version -notmatch '^\d+\.\d+\.\d+-preview$' -or
+        $manifest.Package.Identity.Version -ne ($version.Split('-')[0]+'.0')) { throw 'Version disagreement' }
+    if ($Mode -eq 'Production') {
+        if ($Thumbprint -notmatch '^[a-fA-F0-9]{40}$' -or !$TimestampUrl -or $TimestampUrl.Scheme -ne 'https' -or $TimestampUrl.UserInfo) {
+            throw 'Supply a CurrentUser signing certificate thumbprint and an HTTPS RFC 3161 timestamp service'
         }
-    } finally { $archive.Dispose() }
-    $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
-    "$digest  $(Split-Path -Leaf $zip)" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
-    Write-Output $digest
+        $certificate = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object Thumbprint -eq $Thumbprint
+        if (!$certificate -or !$certificate.HasPrivateKey -or !$certificate.Verify() -or $certificate.Subject -eq $certificate.Issuer) {
+            throw 'Trusted signing identity unavailable'
+        }
+    }
+    $artifacts = [IO.Directory]::CreateDirectory((Join-Path $PWD 'artifacts')).FullName
+    if ((Get-Item -LiteralPath $artifacts).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Redirected artifacts directory' }
+    $bin = Get-PackagingTools
+    $signTool = Join-Path $bin signtool.exe
+    $makeAppx = Join-Path $bin makeappx.exe
+    $label = "DaDebloater11-$version-x64-$Mode"
+    $root = (New-Item -ItemType Directory -Path (Join-Path $artifacts ($label+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)))).FullName
+    $out = Join-Path $root 'Desktop'
+    $stage = Join-Path $root 'Layout'
+    $null = New-Item -ItemType Directory -Path $out,$stage
+    $publish = Join-Path $root 'Publish'
+    dotnet publish Desktop -m:1 -c Release --no-restore --no-build -o $publish
+    if ($LASTEXITCODE) { throw 'Release publish failed' }
+    $files = @('DaDebloater11.exe','DaDebloater11.dll','DaDebloater11.deps.json','DaDebloater11.runtimeconfig.json','Core.dll','Windows.dll','Microsoft.Windows.SDK.NET.dll','WinRT.Runtime.dll')
+    $owned = @('DaDebloater11.exe','DaDebloater11.dll','Core.dll','Windows.dll')
+    $runtimeHashes = @{
+        'Microsoft.Windows.SDK.NET.dll'='0EC371D93798852E36461C8ADDDBEADCE0F963A04752F0B64E54FE19C1C834A7'
+        'WinRT.Runtime.dll'='BCF3A14E8712A90837FC5C0D8C8A24696AF2BD7F74E9767597EC81EDEDFB23DB'
+    }
+    $deps = Get-Content "$publish/DaDebloater11.deps.json" -Raw | ConvertFrom-Json
+    $libraries = @("DaDebloater11/$version","Core/$version","Windows/$version",'runtimepack.Microsoft.Windows.SDK.NET.Ref/10.0.19041.57')
+    if (Compare-Object -CaseSensitive $libraries $deps.libraries.PSObject.Properties.Name) { throw 'Unexpected release dependencies or stale restore' }
+    $runtime = Get-Content "$publish/DaDebloater11.runtimeconfig.json" -Raw | ConvertFrom-Json
+    if ($runtime.runtimeOptions.configProperties.'System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization' -ne $false) { throw 'Unsafe runtime configuration' }
+    foreach ($name in $files) {
+        $item = Get-Item -LiteralPath (Join-Path $publish $name)
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Redirected publish entry' }
+        if ($runtimeHashes.ContainsKey($name) -and (Get-FileHash -LiteralPath $item.FullName).Hash -ne $runtimeHashes[$name]) {
+            throw "Unexpected SDK component $name"
+        }
+        if ($name -in $owned -and $item.VersionInfo.FileVersion -ne $manifest.Package.Identity.Version) { throw "Stale file $name" }
+        Copy-Item -LiteralPath $item.FullName -Destination $out
+    }
+    if ($Mode -eq 'Lab') {
+        $manifest.Package.Identity.Name = 'DaDebloater11.Lab'
+        $manifest.Package.Properties.DisplayName = 'DaDebloater11 TEST ONLY'
+        $manifest.Package.Applications.Application.VisualElements.DisplayName = 'DaDebloater11 TEST ONLY'
+        $certificate = New-SelfSignedCertificate -Subject "CN=DaDebloater11 Lab $([guid]::NewGuid())" -Type CodeSigningCert -KeyExportPolicy NonExportable -HashAlgorithm SHA256 -KeyLength 3072 -NotAfter (Get-Date).AddDays(2) -CertStoreLocation Cert:\CurrentUser\My
+    }
+    if ($certificate) {
+        $manifest.Package.Identity.Publisher = $certificate.Subject
+        foreach ($name in $owned) { Set-PublisherSignature (Join-Path $out $name) }
+    }
+    $zip = Join-Path $root "$label.zip"
+    [IO.Compression.ZipFile]::CreateFromDirectory($out,$zip)
+    Confirm-Contents $zip $out $files
+    foreach ($name in $files) { Copy-Item -LiteralPath (Join-Path $out $name) -Destination $stage }
+    $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
+    New-TileAssets (Join-Path $stage 'Assets')
+    $msix = Join-Path $root "$label.msix"
+    & $makeAppx pack /d $stage /p $msix /h SHA256 /no
+    if ($LASTEXITCODE) { throw 'MSIX build failed' }
+    $metadata = @('AppxBlockMap.xml','[Content_Types].xml')
+    if ($certificate) {
+        Set-PublisherSignature $msix
+        $metadata += @('AppxSignature.p7x','AppxMetadata/CodeIntegrity.cat')
+        Confirm-PackageSignature $msix $certificate.Thumbprint
+    }
+    $payload = $files + @('AppxManifest.xml','Assets/App.png','Assets/StoreLogo.png','Assets/Tile.png')
+    Confirm-Contents $msix $stage $payload $metadata
+    & $makeAppx unpack /p $msix /d (Join-Path $root 'Verified') /no
+    if ($LASTEXITCODE) { throw 'MSIX unpack failed' }
+    foreach ($path in $zip,$msix) {
+        $digest = (Get-FileHash -LiteralPath $path).Hash
+        "$digest  $(Split-Path -Leaf $path)" | Set-Content -LiteralPath "$path.sha256" -Encoding ascii
+        Write-Output "$digest  $path"
+    }
+    Write-Output "Validated $Mode package set at $root"
 } finally {
+    if ($Mode -eq 'Lab' -and $certificate) {
+        $path = "Cert:\CurrentUser\My\$($certificate.Thumbprint)"
+        Remove-Item -LiteralPath $path -DeleteKey -Force
+        if (Test-Path -LiteralPath $path) { throw 'Lab certificate cleanup failed' }
+    }
     Pop-Location
 }

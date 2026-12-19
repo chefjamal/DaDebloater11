@@ -37,7 +37,7 @@
    </StackPanel>
    <StackPanel DockPanel.Dock="Bottom" Margin="20,12,8,24">
     <CheckBox x:Name="Advanced" Content="Expert mode" IsChecked="{Binding Expert}" ToolTip="Includes experimental CPU analysis and technical details. Read-only."/>
-    <CheckBox Content="Light theme" Click="ThemeClick"/>
+    <CheckBox x:Name="ThemeSwitch" Content="Light theme" Click="ThemeClick"/>
     <TextBlock Text="Read-only  ·  Probes opt-in" Margin="0,16,0,0" Style="{StaticResource Hint}"/>
    </StackPanel>
    <ListBox x:Name="Nav" SelectedIndex="0" Background="Transparent" BorderThickness="0" Margin="10,0" SelectionChanged="Navigate">

@@ -1,4 +1,5 @@
 # Security boundaries
+Phase 6 review findings and remaining release blockers are in [AUDIT.md](AUDIT.md). Only the desktop is a packaging target. Test signatures use disposable keys and never authorize maintenance. Production signing requires an external trusted identity, timestamp, verified chain and controlled build environment. See [RELEASE.md](RELEASE.md).
 Phase 5 permits optional ICMP only to three compiled IPs after per-run confirmation. External tests expose source IP and timing. Adapter metadata, registry values and network replies never choose a target or executable. No raw addresses enter the session log. Privacy buttons use fixed Windows Settings URIs. The local update search requests offline mode and disables service upgrades. No installation or download request is made.
 
 Phase 5 extends the disabled broker to machine-wide servicing. See MAINTENANCE.md for consent, evidence and recovery limitations. Validate native loading, inherited environment, servicing policy, source selection, protected journal reconciliation, interruption behavior and backup recovery independently before enrollment.

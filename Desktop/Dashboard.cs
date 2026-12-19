@@ -68,6 +68,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
             request.Token.ThrowIfCancellationRequested();
             sample = next;
             Tools.SetSnapshot(sample);
+            Lab.SetSnapshot(sample);
             Lab.FreePercent=next.FreePercent;
             Lab.Notify();
             Apps = new(next);
@@ -80,6 +81,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
         {
             sample = null;
             Tools.SetSnapshot(null);
+            Lab.SetSnapshot(null);
             Lab.FreePercent=null;
             Lab.Notify();
             Apps = new(null);

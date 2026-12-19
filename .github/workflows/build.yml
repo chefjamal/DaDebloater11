@@ -16,15 +16,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
         with:
-          dotnet-version: '10.0.x'
-      - run: dotnet restore
+          dotnet-version: '10.0.405'
+      - run: dotnet restore --locked-mode
+      - run: ./Release/Test-Release.ps1
       - run: dotnet build -c Debug --no-restore
       - run: dotnet run --project Tests -c Debug --no-build
-      - run: dotnet build -c Release --no-restore
+      - run: dotnet build -c Release --no-restore -p:AnalysisLevelSecurity=latest-all
       - run: dotnet run --project Tests -c Release --no-build
-      - run: ./Package.ps1
-      - name: Confirm the portable desktop excludes maintenance code
-        shell: pwsh
-        run: |
-          $manifest = Get-Content -Raw artifacts/DaDebloater11-0.5.0-preview/DaDebloater11.deps.json
-          if ($manifest -match 'Maintenance|Transactions') { throw 'Unexpected privileged or test dependency' }
+      - name: Build and verify unsigned desktop ZIP and MSIX
+        run: ./Package.ps1 -Mode Unsigned

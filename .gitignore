@@ -5,5 +5,9 @@ artifacts/
 *.user
 *.log
 *.pfx
+*.p12
+*.pem
+*.key
+*.pvk
 *.snk
 .env

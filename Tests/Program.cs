@@ -123,6 +123,7 @@ var broken = new Dashboard(new Fake(null));
 await broken.Scan();
 Check("Scanner failure",broken.Ready && broken.Plan.Length==0 && broken.Status.Contains("failed"));
 AppTests.Run(Check,host);
+await CompatibilityTests.Run(Check,host);
 await BenchmarkTests.Run(Check);
 if(args.Contains("--presentmon-fixtures"))
 {

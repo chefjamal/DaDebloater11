@@ -94,6 +94,18 @@ static class Smoke
                         targets.SelectedIndex=0;
                     }
                 }
+                var theme=(CheckBox)window.FindName("ThemeSwitch");
+                foreach(var light in new[]{true,false})
+                {
+                    theme.IsChecked=light;
+                    theme.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    window.Width=light?840:1280;
+                    window.Height=light?560:820;
+                    window.UpdateLayout();
+                    success &= panel.IsVisible && panel.ActualWidth>400 && panel.ActualHeight>200;
+                }
+                await vm.Scan();
+                success &= vm.Ready && vm.Tools.Health==null && vm.Lab.Hardware==null && vm.Plan.Length>0;
                 window.Close();
             }));
             app.Run();

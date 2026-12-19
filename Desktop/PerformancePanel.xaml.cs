@@ -84,6 +84,7 @@ public partial class PerformancePanel : UserControl
     }
     void SettingsClick(object sender, RoutedEventArgs e)
     {
+        if (!Model.CanOpenSettings) return;
         var uri = ((Button)sender).Tag switch
         {
             "Mode" => "ms-settings:gaming-gamemode",

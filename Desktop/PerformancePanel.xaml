@@ -58,7 +58,7 @@
       <TextBlock Text="Gaming setup" Style="{StaticResource Heading}"/>
      </DockPanel>
      <TextBlock Text="These shortcuts open Windows Settings. Record your original values and compare one change at a time." Style="{StaticResource Hint}"/>
-     <WrapPanel Margin="0,3,0,10" IsEnabled="{Binding Ready}">
+     <WrapPanel Margin="0,3,0,10" IsEnabled="{Binding CanOpenSettings}">
       <Button Margin="0,0,6,6" Content="Game Mode" Click="SettingsClick" Tag="Mode"/>
       <Button Margin="0,0,6,6" Content="Captures" Click="SettingsClick" Tag="Capture"/>
       <Button Margin="0,0,6,6" Content="Graphics" Click="SettingsClick" Tag="Graphics"/>

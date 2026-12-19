@@ -1,7 +1,7 @@
 # DaDebloater11
-Private 0.5.0 preview for Windows 11 x64. Inspect a PC and compare measurements. No settings are changed by the app. This build is unsigned.
+Private 0.6.0 preview for Windows 11 x64. Inspect a PC and compare measurements. No settings are changed by the app. Use the locally built unsigned portable ZIP. Test signatures have no publisher trust.
 
-Phase 3.5 adds a separately compiled, disabled [maintenance client and broker](MAINTENANCE.md). The portable preview excludes them. Signing, protected installation and live Windows 11 VM verification remain pending. No installer is shipped.
+The portable ZIP and MSIX exclude the separate disabled [maintenance client and broker](MAINTENANCE.md). The MSIX is a validation artifact. Trusted signing and real installation tests remain pending. See the [release guide](RELEASE.md) and [security review](AUDIT.md).
 
 ## Run
 Use the [Microsoft .NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) or the .NET 10 SDK. Compare the ZIP with its SHA-256 file using Get-FileHash. Extract all files into a trusted folder and open DaDebloater11.exe as a regular user. Keep the DLLs together. Close and delete the extracted folder to uninstall. No service, scheduled task, account or telemetry.
@@ -29,13 +29,14 @@ CPU represents a short whole-system sample. Memory is OS-visible physical RAM. R
 Use Windows x64, PowerShell 7 and the .NET 10 SDK (tested with 10.0.405). The first restore needs Microsoft's Windows SDK reference pack via NuGet or a populated cache. Keep Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll with the portable application. From the project root run
 
 ```powershell
-dotnet restore
+dotnet restore --locked-mode
 dotnet build -m:1 -c Debug --no-restore
 dotnet run --project Tests --no-build
 dotnet run --project Desktop --no-build
 dotnet build -m:1 -c Release --no-restore
 dotnet run --project Tests -c Release --no-build -- --scan --ui
-./Package.ps1
+./Release/Test-Release.ps1
+./Package.ps1 -Mode Unsigned
 ```
 
 Tests is a console harness that exits nonzero on failure. The optional --scan reads the local PC and cached update catalog and tests loopback. The --ui switch opens the desktop briefly. CI uses synthetic operations and non-destructive local checks. Package.ps1 creates a framework-dependent ZIP and checksum in artifacts after the Release build. The ZIP is generated locally. See PROJECT_SPEC.md, SECURITY.md, TWEAKS.md, ROADMAP.md and QA.md for design, evidence and release gates.
