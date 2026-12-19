@@ -1,5 +1,6 @@
 # Observation catalog
 ## Phase 7 recovery review
+The optional lab probe navigates between Gaming and Overview without applying settings or starting benchmarks. Its limited interactive tasks exist only in the disposable guest. It adds no desktop privilege or performance recommendation.
 The lab upgrade fixture changes only the package revision. Recovery checks the original registration and interactive launch from a retained test MSIX. It cannot establish data migration or recovery of unrelated Store applications. No desktop tuning actions were added.
 The VM's DVD boot order applies only to initial Windows setup. Preserve Secure Boot and virtual TPM during troubleshooting. The setup network adapter must be absent during lab validation. Offline runtime media is a guest prerequisite only. Eject it before checkpoint validation.
 Hyper-V provisioning is a separate developer lab operation. It is never invoked by the desktop and carries no performance recommendation.

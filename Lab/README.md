@@ -1,6 +1,6 @@
 # Windows 11 isolated validation
 
-**Status** — Guest creation and the pre-boot configuration checks have run on Hyper-V. One live Windows 11 build 26300 desktop deployment and rollback cycle passed. See [QA](../QA.md) for the scope. The lab is separate from GitHub Actions and excluded from both desktop packages. No code here enrolls the maintenance signer.
+**Status** — The initial deployment cycle and the automated upgrade and recovery cycle passed on Windows 11 build 26300. See [QA](../QA.md) for the scope. GitHub Actions only builds the helper and runs non-destructive tests. Both desktop packages exclude the helper. No code here enrolls the maintenance signer.
 
 ## Before running
 
@@ -75,6 +75,22 @@ $params.ParentCheckpoint = [guid[]]((Read-Host 'Verified checkpoint IDs newest f
 ```
 
 In the interactive host console, follow the prompts for initial launch, in-place upgrade and restored launch. In the VM open DaDebloater11 TEST ONLY from Start, navigate between pages and confirm OPEN only after observing a responsive UI. Leave it running until the process check completes. Then close it and press Enter. Report any failure instead of confirming success. The lab checks the process path, session and account. After removing the upgrade it verifies absence and reinstalls the exact retained base package before any VM restore. This tests recovery of registration and launch only. No user-data migration, Store app recovery or maintenance enrollment is involved.
+
+## Automated upgrade and recovery
+
+Build the Release solution and run the release checks. Use `./Package.ps1 -Mode Lab -LabUpgrade -LabAutomation`. Record the two MSIX hashes and the separate LabProbe.zip hash from the trusted build. Keep all three files together. Use the same upgrade parameters above and set the probe digest **before** the dry run and live confirmation.
+
+```powershell
+$params.ProbeSha256 = Read-Host 'Pinned LabProbe.zip SHA-256 from the same build'
+./Lab/Invoke-DisposableVM.ps1 @params -WhatIf
+./Lab/Invoke-DisposableVM.ps1 @params
+```
+
+Sign in to the guest desktop with the local lab administrator first. Leave the session available and idle. The owner provides the guest password once through the host credential prompt and confirms the checkpoint cycle. No operator launch prompts are used in automated mode.
+
+The host verifies the helper archive digest and file inventory. After the checkpoint the guest verifies the copy and both executable signatures, then uses a unique, on-demand, limited interactive task for each phase. The task has no trigger or saved password. Each helper checks its own account and rejects elevation. It activates the lab package by application ID, verifies the exact package full name and interactive session, finds the WPF window, selects Gaming and Overview through UI Automation, closes the window and checks the exit code. The task is unregistered in a finally block. The independent checkpoint restore must remove the helper directory, test signer, package, marker and staging files. Check the report for the ordered Initial, Upgrade and Recovery phases as well as verified rollback.
+
+Probe results 1–7 identify account or arguments, activation, process identity, window, Gaming selection, Overview selection and clean exit respectively. Only 7100 means success. A timeout, missing phase, task failure or failed restore is incomplete. Keep failed reports and inspect them before retrying. This exercise cannot validate visual quality, user-data migration or recovery of other apps.
 
 ## Evidence and limits
 

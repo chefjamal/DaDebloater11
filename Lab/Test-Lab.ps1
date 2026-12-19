@@ -109,6 +109,39 @@ foreach ($outcome in 'RegisteredRemovedRegistered','RegisteredUpgradedRemovedRec
         $record.Contains('AppRecovery') -eq $failed -or $record.Broker -ne 'NotRun') { throw 'Incorrect interactive evidence' }
 }
 Write-Output 'PASS separate interactive evidence and incomplete cycle rejection'
+foreach ($order in 'Initial,Upgrade,Recovery','Initial','Initial,Recovery,Upgrade','Initial,Upgrade,Upgrade','') {
+    $record = [ordered]@{
+        UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@($order -split ',')
+        Outcome='Incomplete'; Broker='NotRun'
+    }
+    $cycle = { Invoke-LabCycle $record {'10.0.26300'} {$id} {'RegisteredUpgradedRemovedRecovered'} {'10.0.26300'} }
+    if ($order -eq 'Initial,Upgrade,Recovery') {
+        & $cycle
+        if ($record.Interactive -ne 'PackageActivationNavigationExitVerifiedThreeTimes' -or
+            $record.Outcome -ne 'DesktopCycleVerified') { throw 'Automated evidence missing' }
+    } else {
+        Assert-ProvisioningBlock $cycle 'Incomplete automated launch evidence'
+        if ($record.Outcome -ne 'Incomplete' -or $record.Contains('AppRecovery')) { throw 'False recovery evidence' }
+    }
+    if ($record.Rollback -ne 'BaselineVerified' -or $record.Broker -ne 'NotRun') { throw 'Unexpected probe rollback' }
+}
+Write-Output 'PASS ordered automatic launch evidence and rollback on partial results'
+$fixture = (New-Item -ItemType Directory -Path "$PSScriptRoot/../artifacts/probe-$([guid]::NewGuid().ToString('N'))").FullName
+$archive = Join-Path $fixture 'LabProbe.zip'
+$zip = [IO.Compression.ZipFile]::Open($archive,'Create')
+try {
+    foreach ($name in 'LabProbe.exe','LabProbe.dll','LabProbe.deps.json','LabProbe.runtimeconfig.json') {
+        $stream = $zip.CreateEntry($name).Open()
+        try { $stream.WriteByte(42) } finally { $stream.Dispose() }
+    }
+} finally { $zip.Dispose() }
+$digest = (Get-FileHash $archive).Hash
+Confirm-LabProbe $archive $digest
+Assert-ProvisioningBlock { Confirm-LabProbe $archive ('A'*64) } 'Lab probe digest mismatch'
+$zip = [IO.Compression.ZipFile]::Open($archive,'Update')
+try { $null = $zip.CreateEntry('../Unexpected.dll') } finally { $zip.Dispose() }
+Assert-ProvisioningBlock { Confirm-LabProbe $archive (Get-FileHash $archive).Hash } 'Invalid probe contents'
+Write-Output 'PASS inert helper archive, digest and unexpected entry checks'
 foreach ($fault in 'None','Baseline','Checkpoint','Transfer','MissingResult','Restore','Drift') {
     $trace=[Collections.Generic.List[string]]::new()
     $evidence=@{Outcome='Incomplete';Rollback='Pending';Broker='NotRun'}

@@ -1,6 +1,12 @@
-# Phase 7 · Interactive lab paused by owner
+# Phase 7 · Automated desktop upgrade and recovery verified
 
-Two Windows 11 interactive attempts ended Incomplete. The first lacked the required confirmation. The owner reported that the app opened. The second reached the close prompt after an OPEN response and successful process path, session and SID checks. STOP ended the exercise. Neither report establishes a completed interactive cycle, upgrade or application recovery. Both record BaselineVerified after fresh production checkpoint rollback and Broker NotRun. Raw reports remain local. Preserve the checkpoint chain. Do not resume live testing without a new request.
+The owner resumed testing. A new production checkpoint on the existing isolated Windows 11 build 26300 guest preserved the three earlier checkpoints. The guest ran the signed, limited interactive helper for initial installation, revision upgrade and original registration recovery. The retained base MSIX was reinstalled after verifying absence of the upgrade. All three launches passed before checkpoint restore. The separate post-restore baseline passed. See QA.md. Raw reports and packages stay local under artifacts. Preserve the checkpoint chain.
+
+Local checks passed (549 Debug, 569 extended Release, 15 lab groups and 10 release checks). The disposable key was removed. The helper is separate from the desktop and requires no saved password. Use the automated procedure in Lab/README.md for future runs. The manual results below remain incomplete. The live test covers recovery of this lab package only. Production signing, maintenance enrollment and broker validation remain pending.
+
+# Phase 7 · Earlier manual attempts
+
+Two Windows 11 interactive attempts ended Incomplete. The first lacked the required confirmation. The owner reported that the app opened. The second reached the close prompt after an OPEN response and successful process path, session and SID checks. STOP ended the exercise. Both record BaselineVerified after fresh production checkpoint rollback and Broker NotRun.
 
 The optional LabUpgrade fixture produced signed package revisions 0.7.0.0 and 0.7.0.1 with the same publisher and binaries. Confirmed temporary key cleanup. Local non-destructive runs passed 549 Debug and 568 Release checks (scan and PresentMon fixtures, no host UI), 13 lab groups and nine release checks. See Lab/README.md for the explicit parent chain procedure. An expired fixture requires a newly built pair.
 

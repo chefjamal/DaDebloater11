@@ -14,7 +14,14 @@ function Invoke-LabCycle {
         $expected = if ($interactive) { 'RegisteredUpgradedRemovedRecovered' } else { 'RegisteredRemovedRegistered' }
         if ($result -isnot [string] -or $result -cne $expected) { throw 'Guest verification did not complete' }
         if ($interactive) {
-            $Evidence.Interactive = 'OperatorConfirmedAndProcessVerifiedThreeTimes'
+            if ($Evidence.Contains('ProbeSHA256')) {
+                if (($Evidence.VerifiedLaunches -join ',') -cne 'Initial,Upgrade,Recovery') {
+                    throw 'Incomplete automated launch evidence'
+                }
+                $Evidence.Interactive = 'PackageActivationNavigationExitVerifiedThreeTimes'
+            } else {
+                $Evidence.Interactive = 'OperatorConfirmedAndProcessVerifiedThreeTimes'
+            }
             $Evidence.AppRecovery = 'OriginalRegistrationAndLaunchVerified'
         }
         $Evidence.Lifecycle = $result

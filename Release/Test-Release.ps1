@@ -26,6 +26,7 @@ $zip = [IO.Compression.ZipFile]::Open($archive,'Update')
 try { $null = $zip.CreateEntry('Example.dll') } finally { $zip.Dispose() }
 Assert-Refusal { Confirm-Contents $archive $source @('Example.dll') } 'Unexpected contents'
 Assert-Refusal { & "$repo/Package.ps1" -Mode Production } 'Supply a CurrentUser signing certificate'
+Assert-Refusal { & "$repo/Package.ps1" -Mode Lab -LabAutomation } 'Automation requires LabUpgrade'
 foreach ($mode in 'Unsigned','Production') {
     Assert-Refusal { & "$repo/Package.ps1" -Mode $mode -LabUpgrade } 'Upgrade fixture requires Lab mode'
 }

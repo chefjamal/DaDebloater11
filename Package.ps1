@@ -4,13 +4,15 @@ param(
     [ValidateSet('Unsigned','Lab','Production')][string]$Mode='Unsigned',
     [string]$Thumbprint,
     [uri]$TimestampUrl,
-    [switch]$LabUpgrade
+    [switch]$LabUpgrade,
+    [switch]$LabAutomation
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Push-Location $PSScriptRoot
 $certificate = $null
 try {
+    if ($LabAutomation -and !$LabUpgrade) { throw 'Automation requires LabUpgrade' }
     if ($LabUpgrade -and $Mode -ne 'Lab') { throw 'Upgrade fixture requires Lab mode' }
     . ./Release/Tools.ps1
     $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
@@ -108,6 +110,19 @@ try {
         $next = Confirm-LabPackage $upgrade (Get-FileHash $upgrade).Hash -Revision
         Confirm-LabPair $lab $next
         $outputs += $upgrade
+        if ($LabAutomation) {
+            # Separate helper, never part of either app payload.
+            $probe = (New-Item -ItemType Directory -Path "$root/Probe").FullName
+            $files = @('LabProbe.exe','LabProbe.dll','LabProbe.deps.json','LabProbe.runtimeconfig.json')
+            foreach ($file in $files) {
+                Copy-Item -LiteralPath "Lab/Probe/bin/Release/net10.0-windows/$file" -Destination $probe
+            }
+            foreach ($file in 'LabProbe.exe','LabProbe.dll') { Set-PublisherSignature "$probe/$file" }
+            $probeZip = Join-Path $root 'LabProbe.zip'
+            [IO.Compression.ZipFile]::CreateFromDirectory($probe,$probeZip)
+            Confirm-Contents $probeZip $probe $files
+            $outputs += $probeZip
+        }
     }
     foreach ($path in $outputs) {
         $digest = (Get-FileHash -LiteralPath $path).Hash

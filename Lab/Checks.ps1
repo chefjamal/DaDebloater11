@@ -28,6 +28,21 @@ function Confirm-LabParent($vm,$snapshots,[guid]$approved,$report,$disk,$backing
         $disk.ParentPath -ne $backing) { throw 'Unverified checkpoint parent' }
 }
 
+function Confirm-LabProbe([string]$path,[string]$digest) {
+    if ($digest -cnotmatch '^[a-fA-F0-9]{64}$' -or $path -notmatch '^[A-Za-z]:\\.+\\LabProbe\.zip$') {
+        throw 'Expected a pinned lab probe'
+    }
+    $item = Get-Item -LiteralPath $path
+    if ($item.Length -gt 4MB -or $item.Attributes -band [IO.FileAttributes]::ReparsePoint -or
+        (Get-FileHash -LiteralPath $path).Hash -ne $digest) { throw 'Lab probe digest mismatch' }
+    $zip = [IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        $files = @('LabProbe.exe','LabProbe.dll','LabProbe.deps.json','LabProbe.runtimeconfig.json')
+        if ($zip.Entries.Count -ne 4 -or (Compare-Object $files $zip.Entries.FullName -CaseSensitive) -or
+            ($zip.Entries | Where-Object { $_.Length -gt 4MB -or !$_.Length })) { throw 'Invalid probe contents' }
+    } finally { $zip.Dispose() }
+}
+
 function Get-LabRevision([string]$version) {
     if ($version -notmatch '^\d+\.\d+\.\d+\.0$') { throw 'Expected base revision zero' }
     $version -replace '\.0$','.1'
@@ -89,7 +104,9 @@ $guestCheck = {
     if (!(Get-ChildItem "$env:ProgramFiles\dotnet\shared\Microsoft.WindowsDesktop.App" -Directory -Filter '10.0.*')) {
         throw 'Missing .NET 10 Desktop runtime'
     }
-    if ((Get-AppxPackage -AllUsers -Name 'DaDebloater11.*') -or
+    if ((Get-ScheduledTask | Where-Object TaskName -like 'DaDebloater11Lab-*') -or
+        (Test-Path "$env:ProgramFiles\DaDebloater11Lab-$tag") -or
+        (Get-AppxPackage -AllUsers -Name 'DaDebloater11.*') -or
         (Test-Path "Cert:\LocalMachine\TrustedPeople\$thumb") -or
         (Test-Path "HKLM:\SOFTWARE\DaDebloater11Lab-$tag") -or
         (Test-Path "$env:ProgramData\DaDebloater11Lab-$tag") -or
@@ -100,7 +117,7 @@ $guestCheck = {
 }
 
 $guestExercise = {
-    param($thumb,$tag,$hash,$version,$upgradeHash)
+    param($thumb,$tag,$hash,$version,$upgradeHash,$probeHash)
     $ErrorActionPreference='Stop'
     $pc = Get-CimInstance Win32_ComputerSystem
     if ($pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
@@ -118,9 +135,61 @@ $guestExercise = {
     $null = New-Item -Path $marker -ErrorAction Stop
     $null = New-ItemProperty -LiteralPath $marker -Name Digest -Value $hash -PropertyType String
     if ((Get-ItemPropertyValue -LiteralPath $marker -Name Digest) -ne $hash) { throw 'Privileged marker verification failed' }
+    if ($probeHash) {
+        $archive = Join-Path $folder 'LabProbe.zip'
+        if (!$upgradeHash -or $probeHash -notmatch '^[0-9a-f]{64}$' -or
+            (Get-FileHash -LiteralPath $archive).Hash -ne $probeHash) { throw 'Guest probe digest mismatch' }
+        $probeDir = (New-Item -ItemType Directory -Path "$env:ProgramFiles\DaDebloater11Lab-$tag").FullName
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+        try {
+            foreach ($name in 'LabProbe.exe','LabProbe.dll','LabProbe.deps.json','LabProbe.runtimeconfig.json') {
+                $entry = $zip.GetEntry($name)
+                if (!$entry -or $entry.Length -gt 4MB) { throw 'Invalid probe entry' }
+                $dest = Join-Path $probeDir $name
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$dest)
+                if ($name -match '\.(exe|dll)$') {
+                    $sig = Get-AuthenticodeSignature -LiteralPath $dest
+                    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $thumb) {
+                        throw 'Unexpected probe signer'
+                    }
+                }
+            }
+        } finally { $zip.Dispose() }
+    }
+    function Invoke-UiProbe($package,$phase) {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $full = $package.PackageFullName
+        if ($full -cnotmatch '^DaDebloater11\.Lab_[0-9]+\.[0-9]+\.[0-9]+\.[01]_x64__[a-z0-9]{13}$') {
+            throw 'Unexpected activation target'
+        }
+        $task = "DaDebloater11Lab-$tag-$phase"
+        $action = New-ScheduledTaskAction -Execute "$probeDir\LabProbe.exe" -WorkingDirectory $probeDir -Argument "$full $($identity.User.Value)"
+        $principal = New-ScheduledTaskPrincipal -UserId $identity.Name -LogonType Interactive -RunLevel Limited
+        $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -AllowStartIfOnBatteries
+        $null = Register-ScheduledTask -TaskName $task -Action $action -Principal $principal -Settings $settings
+        try {
+            Start-ScheduledTask -TaskName $task
+            $deadline = [datetime]::UtcNow.AddSeconds(135)
+            do {
+                Start-Sleep -Seconds 1
+                $info = Get-ScheduledTaskInfo -TaskName $task
+                $state = (Get-ScheduledTask -TaskName $task).State
+                if ($state -eq 'Ready' -and $info.LastRunTime.Year -gt 2000 -and $info.LastTaskResult -ne 267009) {
+                    if ($info.LastTaskResult -ne 7100) { throw "$phase lab probe result $($info.LastTaskResult)" }
+                    if (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue) { throw 'Unexpected active desktop' }
+                    return $phase
+                }
+            } until ([datetime]::UtcNow -ge $deadline)
+            throw "$phase interactive launch timeout"
+        } finally {
+            Unregister-ScheduledTask -TaskName $task -Confirm:$false
+        }
+    }
     function Confirm-Launch($package,$phase) {
         $exe = Join-Path $package.InstallLocation 'DaDebloater11.exe'
         if (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue) { throw 'Unexpected running instance' }
+        if ($probeHash) { Invoke-UiProbe $package $phase; return }
         do {
             $answer = ([string](Read-Host "$phase - In VM Start open DaDebloater11 TEST ONLY. Change pages. Leave it open. Type OPEN here if responsive or STOP to abort")).Trim()
             if ($answer -eq 'STOP') { throw 'Operator did not confirm interactive UI' }

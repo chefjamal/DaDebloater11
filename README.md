@@ -5,7 +5,7 @@ Sign in to GitHub with an account that has access to this private repository. Us
 
 Private 0.7.0 preview for Windows 11 x64. Inspect a PC and compare measurements. No settings are changed by the app. Use the locally built unsigned portable ZIP. Test signatures have no publisher trust.
 
-The portable ZIP and MSIX exclude the separate disabled [maintenance client and broker](MAINTENANCE.md). The MSIX is a validation artifact. The test-signed MSIX passed one isolated Windows 11 installation cycle. Trusted publisher signing remains pending. See the [release guide](RELEASE.md) and [security review](AUDIT.md).
+The portable ZIP and MSIX exclude the lab helper and the separate disabled [maintenance client and broker](MAINTENANCE.md). The test-signed MSIX is a validation artifact. Trusted publisher signing remains pending. See the [release guide](RELEASE.md) and [security review](AUDIT.md).
 
 ## Run
 Use the [Microsoft .NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) or the .NET 10 SDK. Compare the ZIP with its SHA-256 file using Get-FileHash. Extract all files into a trusted folder and open DaDebloater11.exe as a regular user. Keep the DLLs together. Close and delete the extracted folder to uninstall. No service, scheduled task, account or telemetry.
@@ -46,7 +46,7 @@ dotnet run --project Tests -c Release --no-build -- --scan --ui
 
 Tests is a console harness that exits nonzero on failure. The optional --scan reads the local PC and cached update catalog and tests loopback. The --ui switch opens the desktop briefly. CI uses synthetic operations and non-destructive local checks. Package.ps1 creates a framework-dependent ZIP and checksum in artifacts after the Release build. The ZIP is generated locally. See PROJECT_SPEC.md, SECURITY.md, TWEAKS.md, ROADMAP.md and QA.md for design, evidence and release gates.
 
-The [isolated lab workflow](Lab/README.md) verified MSIX installation, removal, reinstall, a guest administrator registry write and checkpoint rollback on Windows 11 build 26300. The maintenance broker remained disabled. See [test coverage](QA.md).
+The [isolated lab workflow](Lab/README.md) verified installation, an in-place MSIX revision upgrade, removal and recovery of the original registration on Windows 11 build 26300. Automated launch, navigation and exit passed at all three stages before checkpoint rollback. The maintenance broker remained disabled. See [test coverage](QA.md).
 
 ## Phase 2 developer tests
 Only Tests references Transactions. The normal harness runs encrypted journal and simulated rollback checks on Windows x64. Use a local NTFS checkout with a working Windows user profile, DPAPI, hard-link creation and permission to launch the test executable. No elevation is required. Restricted sandboxes may block the hard-link fixture.

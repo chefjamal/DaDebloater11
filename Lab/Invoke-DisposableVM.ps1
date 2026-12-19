@@ -7,6 +7,7 @@ param(
     [Parameter(Mandatory)][string]$Sha256,
     [string]$UpgradePackage,
     [string]$UpgradeSha256,
+    [string]$ProbeSha256,
     [guid[]]$ParentCheckpoint = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -15,6 +16,12 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/Checks.ps1"
 $signer = Confirm-LabPackage $Package $Sha256
 $interactive = [bool]($UpgradePackage -or $UpgradeSha256)
+$automated = $PSBoundParameters.ContainsKey('ProbeSha256')
+if ($automated) {
+    if (!$interactive) { throw 'Automated launch requires an upgrade pair' }
+    $probePath = Join-Path (Split-Path -Parent $Package) 'LabProbe.zip'
+    Confirm-LabProbe $probePath $ProbeSha256
+}
 if ($interactive) {
     $next = Confirm-LabPackage $UpgradePackage $UpgradeSha256 -Revision
     Confirm-LabPair $signer $next
@@ -65,6 +72,10 @@ if ($interactive) {
     $evidence.UpgradeVersion=$next.Version
     $evidence.Interactive='Pending'
     $evidence.AppRecovery='Pending'
+    if ($automated) {
+        $evidence.ProbeSHA256=$ProbeSha256
+        $evidence.VerifiedLaunches=@()
+    }
 }
 function Open-GuestSession([switch]$AfterRestore) {
     $deadline = [datetime]::UtcNow.AddMinutes(3)
@@ -77,6 +88,7 @@ function Test-GuestBaseline {
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag
 }
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
+if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if (!$PSCmdlet.ShouldProcess("DaDebloater11-Disposable ($VMId)",
     "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
 $reports = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '../artifacts/lab')).FullName
@@ -112,7 +124,16 @@ try {
             if ($interactive) {
                 Copy-Item -LiteralPath $UpgradePackage -Destination "$folder\revision.msix" -ToSession $session
             }
-            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256
+            if ($automated) {
+                Copy-Item -LiteralPath $probePath -Destination "$folder\LabProbe.zip" -ToSession $session
+            }
+            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256 |
+                ForEach-Object {
+                    if ($automated -and $_ -cin 'Initial','Upgrade','Recovery') {
+                        $evidence.VerifiedLaunches += [string]$_
+                        Write-Host "Verified guest UI and clean exit for $_"
+                    } else { $_ }
+                }
         } finally { Remove-PSSession -Session $session -ErrorAction SilentlyContinue }
     } {
         param($checkpointId)

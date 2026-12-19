@@ -5,4 +5,5 @@
   <Project Path="Tests/Tests.csproj"/>
   <Project Path="Transactions/Transactions.csproj"/>
   <Project Path="Maintenance/Maintenance.csproj"/>
+  <Project Path="Lab/Probe/Probe.csproj"/>
 </Solution>

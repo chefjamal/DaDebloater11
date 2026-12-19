@@ -4,6 +4,8 @@ Use a clean, trusted Windows x64 checkout, PowerShell 7.2 or newer and the .NET 
 
 ## Packages
 
+For unattended launches within an already signed-in disposable guest, add `-LabAutomation` to the LabUpgrade command. This requires the Release solution build. Pin the separate LabProbe.zip digest alongside the two package hashes. The helper is signed with the same disposable lab certificate and excluded from the app archives. Do not distribute it.
+
 For the isolated interactive lab only, use `./Package.ps1 -Mode Lab -LabUpgrade` after the Release checks. The extra Revision-Lab.msix shares the base package’s disposable signer and signed binaries. Only the package revision increases from 0 to 1. Pin both digests before following [the interactive procedure](Lab/README.md). Never publish either test package.
 
 - **Unsigned** is the default. The portable ZIP is for private local testing. The unsigned MSIX is for inspection only.
