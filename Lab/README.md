@@ -1,6 +1,6 @@
 # Windows 11 isolated validation
 
-**Status** — Guest creation and the pre-boot configuration checks have run on Hyper-V. The deployment and rollback cycle has only run in simulation. The lab is separate from GitHub Actions and excluded from both desktop packages. No code here enrolls the maintenance signer.
+**Status** — Guest creation and the pre-boot configuration checks have run on Hyper-V. One live Windows 11 build 26300 desktop deployment and rollback cycle passed. See [QA](../QA.md) for the scope. The lab is separate from GitHub Actions and excluded from both desktop packages. No code here enrolls the maintenance signer.
 
 ## Before running
 
@@ -34,7 +34,7 @@ Give the virtual machine console keyboard focus before startup. Press Space when
 
 ### Offline runtime
 
-After reaching the Windows desktop, swap the Windows DVD for a data ISO containing just the verified Microsoft installer. Compare the installer SHA-256 inside the guest against the host build record and check its Microsoft signature before launch. The owner handles any license terms. Confirm that the guest's x64 `dotnet --list-runtimes` includes `Microsoft.WindowsDesktop.App 10.0.x`. Eject the ISO and complete any required guest restart before preflight.
+After reaching the Windows desktop, swap the Windows DVD for a data ISO containing just the verified Microsoft installer. Compare the installer SHA-256 inside the guest against the host build record and check its Microsoft signature before launch. The owner handles any license terms. Confirm that the guest's x64 `dotnet --list-runtimes` includes `Microsoft.WindowsDesktop.App 10.0.x`. Eject the ISO, re-query Get-VMDvdDrive to confirm an empty Path and complete any required guest restart before preflight.
 
 ### Guest access
 

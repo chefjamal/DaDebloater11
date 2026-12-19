@@ -3,7 +3,7 @@
 The VM's DVD boot order applies only to initial Windows setup. Preserve Secure Boot and virtual TPM during troubleshooting. The setup network adapter must be absent during lab validation. Offline runtime media is a guest prerequisite only. Eject it before checkpoint validation.
 Hyper-V provisioning is a separate developer lab operation. It is never invoked by the desktop and carries no performance recommendation.
 
-No new tuning or deployment operations in the desktop. Package restoration still requires the retained exact Store payload. A VM checkpoint can revert a guest disk but cannot demonstrate preservation of application data by re-registration.
+No new tuning or deployment operations in the desktop. Package restoration still requires the retained exact Store payload. The live lab restored the desktop test baseline from a VM checkpoint. That check covers the named package, trust, files and registry indicators but cannot demonstrate preservation of application data by re-registration.
 
 ## Phase 6 release review
 No new tuning operations. Gaming and Privacy shortcuts require a supported, unmanaged device and a completed scan. Repeating a scan invalidates prior gaming hardware findings. The broker remains disabled in all packaging modes.

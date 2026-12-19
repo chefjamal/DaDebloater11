@@ -1,10 +1,9 @@
 # 0.7.0 preview
-Verified the temporary Windows setup adapter was removed. Documented the local administrator and offline runtime checks needed before live validation.
-Confirmed Windows Setup opened in the isolated guest and verified offline runtime media. Windows installation and live rollback remain pending.
+Verified test-signed MSIX installation, removal, reinstall, privileged marker readback and checkpoint rollback in a disconnected Windows 11 guest. The maintenance broker stayed disabled.
 Verified Hyper-V guest creation and isolation on a live host. Added first-boot troubleshooting to the lab guide. The desktop binaries are unchanged.
 Published the unsigned desktop ZIP and checksum on private GitHub Releases. Added a separate, host-side script to provision a new isolated Hyper-V guest from verified Microsoft media.
 
-Delayed package completion until System Restore closes and registration is checked. Added authenticated servicing checkpoints, restart and interruption tests, and an isolated Hyper-V desktop test workflow. A lab signature grants no maintenance authority. No live VM deployment has been validated.
+Delayed package completion until System Restore closes and registration is checked. Added authenticated servicing checkpoints, restart and interruption tests, and an isolated Hyper-V desktop test workflow. A lab signature grants no maintenance authority.
 
 # 0.6.0 preview
 Added explicit desktop privilege and DPI settings, a device policy gate for Gaming shortcuts, dependency locks and repeat-scan invalidation of hardware evidence. Added ZIP and MSIX verification, signing modes, runtime hash checks, release regression tests and an internal security review. Trusted publisher signing and Windows installer deployment remain pending.

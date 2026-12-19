@@ -6,8 +6,7 @@
 4. Implemented gaming review, driver and display checks, CPU efficiency classes, power, cache and boot diagnostics, timed samples, frame imports and reports. Remaining work includes hardware matrix validation, reliable thermal telemetry and synchronized game and system traces. Any real tuning stays behind the execution gates.
 5. Implemented Settings-based privacy review, opt-in echo tests, adapter and DNS inventory, local health checks and gated SFC/DISM workflows. Pending authorized external path trials, Windows edition and policy checks, isolated servicing and recovery validation.
 6. Completed internal review, dependency and packaging gates, compatibility policy tests, portable and MSIX preparation and disposable signing rehearsal. Pending independent review, trusted publisher signing and Windows 11 installation, upgrade and removal tests. See AUDIT.md and RELEASE.md.
-7. Hardened registration and servicing checkpoints and added a Hyper-V desktop validation workflow. Simulated failure cases passed. Live guest installation, rollback, protected provisioning, independent assessment and broker validation remain blocked. See Lab/README.md.
-   - Private ZIP and checksum published. Hyper-V guest creation and isolation checks passed. Windows reached the desktop and guest isolation was restored. Verify the local administrator profile and desktop runtime before the live deployment cycle.
+7. Hardened registration and servicing checkpoints and added a Hyper-V desktop validation workflow. Simulated failure cases passed. The private ZIP and checksum are published. Live Windows 11 desktop installation, privileged marker readback and checkpoint rollback passed. Interactive launch, protected provisioning, independent assessment and broker validation remain open. See Lab/README.md.
 ## Feature priorities
 |Feature|Expected value|Safety and compatibility|Recovery|Cost|
 |---|---|---|---|---|

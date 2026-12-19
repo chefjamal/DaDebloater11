@@ -2,11 +2,12 @@
 ## Phase 7
 - [x] Rebuilt the desktop from the release commit, ran 569 Release checks and verified both private assets by downloading them again. Offline tests rejected 13 unsafe storage and media cases.
 - [x] After restart, verified live Generation 2 provisioning, Secure Boot, virtual TPM, four virtual processors, 8 GiB RAM, one new VHDX, DVD first and no network adapter. Hyper-V reported the VM running. The first boot reached the UEFI summary.
-- [ ] Complete Windows Setup and verify the installed guest boots from its virtual disk with installation media ejected.
+- [x] Windows setup completed. Confirmed guest x64 Desktop Runtime 10.0.16, no network adapter and no mounted media before the cycle. PowerShell Direct reconnected after production checkpoint restore.
 - [x] Local Debug and Release, 569 checks each. Reopened the encrypted in-memory package ledger across fresh simulated authorities. Tested lost payload, deployment interruption, failed restore point closure and failed final record. Verified restoration of synthetic registration identity and refusal of repeated restoration.
 - [x] Seven injected servicing journal write failures. Rejected altered checkpoints, bad keys, changed receipts, cross-user advancement, replay and invalid terminal states. No real repairs.
 - [x] Checked 11 rejected machine configurations and seven simulated lifecycle paths. Verified lab MSIX identity, signer, checksum, previous version refusal and unsigned path refusal. Confirmed all four private package checksums.
-- [ ] Run Lab/Invoke-DisposableVM.ps1 in the authorized isolated Windows 11 lab. Verify registration, removal, reinstall, privileged marker and actual checkpoint reversion. Check interactive app launch separately.
+- [x] Live Windows 11 x64 10.0.26300, 2026-12-19 UTC. Lab/Invoke-DisposableVM.ps1 at 55dc067 recorded DesktopCycleVerified for lab MSIX 0.7.0.0 (SHA-256 CEF702F0E674A988E4F2F519B740C44A1C15E73EC94ED39C7D5E8FC3C7F82A63). Verified guest test certificate trust, HKLM digest readback, registration and project signatures, current-user removal and reinstall. After restoring the production checkpoint the same OS build passed baseline checks including absence of the app, signer, staging folder and registry marker. Broker was NotRun.
+- [ ] Check interactive MSIX launch, upgrade behavior and missing-runtime handling separately.
 - [ ] Complete the independent maintenance review, signing and provisioning, then run the Phase 3.5 and Phase 5 guest matrices. No synthetic check qualifies as live broker evidence.
 
 ## Phase 6
