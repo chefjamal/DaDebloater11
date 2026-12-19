@@ -3,4 +3,5 @@
   <Project Path="Windows/Windows.csproj"/>
   <Project Path="Desktop/Desktop.csproj"/>
   <Project Path="Tests/Tests.csproj"/>
+  <Project Path="Transactions/Transactions.csproj"/>
 </Solution>

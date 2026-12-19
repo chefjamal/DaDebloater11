@@ -2,6 +2,12 @@ using System.IO;
 using DaDebloater11;
 using System.Text.Json;
 
+if (args is ["--interrupt-simulation"])
+{
+    TransactionTests.Interrupt();
+    return;
+}
+
 int count = 0;
 void Check(string name, bool pass)
 {
@@ -93,6 +99,7 @@ Check("Category filter",!vm.Visible.Any());
 var broken = new Dashboard(new Fake(null));
 await broken.Scan();
 Check("Scanner failure",broken.Ready && broken.Plan.Length==0 && broken.Status.Contains("failed"));
+TransactionTests.Run(Check);
 if (args.Contains("--ui")) Check("WPF navigation and review",Smoke.Run());
 Console.WriteLine($"{count} checks passed.");
 

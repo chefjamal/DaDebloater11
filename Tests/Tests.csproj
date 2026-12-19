@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <PropertyGroup><UseWPF>true</UseWPF></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Desktop/Desktop.csproj"/></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Desktop/Desktop.csproj"/>
+    <ProjectReference Include="../Transactions/Transactions.csproj"/>
+  </ItemGroup>
 </Project>

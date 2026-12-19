@@ -1,4 +1,5 @@
 # Observation catalog
+Phase 2 adds no desktop optimizations. Layout, CompactLabels and SpaciousLabels are synthetic test identifiers with no mapping to Windows controls.
 Review-only rules. No writes, privilege, reboot or rollback needed. See Core/catalog.json for fields. [Windows lifecycle](https://learn.microsoft.com/windows/release-health/supported-versions-windows-client) checked December 2026. Recheck before expanding support.
 - Startup registrations and low system volume space have [Microsoft guidance](https://support.microsoft.com/en-us/windows/experience/performance-optimization/tips-to-improve-pc-performance-in-windows). Counts do not prove launch impact. Review individually. Preserve shader caches.
 - High physical memory use warrants checking pressure over time. 90% memory and 10% free space are triage heuristics. Neither proves a bottleneck.

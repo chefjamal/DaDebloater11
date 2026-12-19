@@ -1,4 +1,10 @@
 # Test matrix
+## Phase 2 automated checks
+- [x] Simulate policy and identity changes, forged, declined, expired and replayed reviews, invalid types, dependencies and conflicting operations.
+- [x] Exercise failed backup readback, all nine checkpoint failures, four post-write interruptions, verification failure, cancellation, no-op behavior and drift during apply and rollback.
+- [x] Exercise Windows DPAPI, exclusive access, corrupted and reordered records, missing tails, invalid markers, hard links and cross-session substitution.
+- [x] Exit a test child with an outstanding intent. Discover and reopen in the parent and restore a reconstructed in-memory target. Real machine settings are untouched.
+
 Record edition, build, architecture, processor topology, GPUs, power state, test version and observed results. Treat unchecked items as pending.
 ## Read-only preview
 - [ ] Standard user startup, no elevation or network prompt. Test 100%, 150% and 200% DPI, keyboard focus, light and dark themes.

@@ -1,3 +1,10 @@
+# Phase 2 · simulation
+Transactions/Contract.cs defines the synthetic allowlist, typed backups and transition rules. Coordinator.cs handles confirmation, verification and recovery. DiskJournal.cs persists protected history. Tests/TransactionTests.cs exercises fault injection and restart. The desktop has no reference to Transactions.
+
+Local Debug and Release builds passed without warnings, each with 123 checks including live read-only scan and WPF smoke. Sandbox hard-link fixture creation failed. Both full runs passed in the normal Windows environment. Verified the Release desktop dependency manifest excludes Transactions. No system-changing tests. Synthetic journal files remain in ignored test output.
+
+Next work can cover read-only application inventory. Before implementing writes, follow SECURITY.md for independent broker and storage review, signed execution, stronger replay and path protections, restore points, pending reboot recovery and authorized disposable VMs. Remaining manual checks are in QA.md. No production recovery or performance claims.
+
 # Phase 1
 2026-12-19 · Private DaDebloater11 preview 0.1.0. Read AGENTS.md first. Reference findings in PROJECT_SPEC.md, recommendations in TWEAKS.md. Core contains the catalog and dry-run planner, Windows implements the local scanner, Desktop contains WPF and MVVM, Tests is a dependency-free console harness.
 
@@ -5,4 +12,4 @@ Debug and Release built locally on .NET SDK 10.0.405. Both passed 45 checks incl
 
 Limits include partial startup and security coverage, edition allowlist, short samples, no app inventory, no per-process attribution, no benchmark or transaction features. WPF ThemeMode uses an evaluation API. UI smoke covers navigation and Expert switching only. Cross-device, DPI, accessibility and full manual checks remain open. No signing or installer.
 
-Next gate is Phase 2 mock-only transaction and recovery work per SECURITY.md. Add failure injection, drift, tamper, interrupted session and rollback tests before any privileged implementation. Expand read-only detection for hybrid topology, display, app dependencies, game settings and per-process resource use. Review release dates and edition coverage before broadening compatibility.
+Expand read-only detection for hybrid topology, display, app dependencies, game settings and per-process resource use. Review release dates and edition coverage before broadening compatibility.
