@@ -1,3 +1,10 @@
+# Phase 3 · inventory and debloat preview
+0.3.0-preview adds Windows/AppInventory.cs, Core/Applications.cs, Desktop/AppReview.cs and Tests/AppTests.cs. Debloat filters packages, installed desktop registrations and Run entries. Five exact package families can enter manual review after validation. The app remains read-only. The unsigned portable ZIP now includes two Microsoft Windows Runtime assemblies and Package.ps1 verifies its contents.
+
+Debug and Release each passed 196 checks locally with --scan --ui, including the Phase 2 suite, on Windows 11 Pro x64 26H2. No warnings. The current-user package count agreed with Get-AppxPackage. UI smoke covered selection, preview, clear and filtering. Future-account provisioning was skipped without admin rights. No cross-user inventory, live uninstall, startup changes, provisioned VM tests, or package restoration. Registry registrations can overlap and do not establish active startup impact.
+
+Next gate is a security review and isolated VM plan for real execution. Verify nonremovable flags and application-specific recovery before any removal path. Broader startup sources, promotion controls and profiles remain open. See SECURITY.md and ROADMAP.md.
+
 # Phase 2 · simulation
 Transactions/Contract.cs defines the synthetic allowlist, typed backups and transition rules. Coordinator.cs handles confirmation, verification and recovery. DiskJournal.cs persists protected history. Tests/TransactionTests.cs exercises fault injection and restart. The desktop has no reference to Transactions.
 

@@ -6,7 +6,7 @@ namespace DaDebloater11;
 
 public sealed record Snapshot(int Build, string Release, string Edition, bool Client, string Architecture,
     bool? Managed, double? Cpu, int? MemoryUsed, double? FreePercent, int? Startup,
-    ImmutableArray<Fact> Facts);
+    ImmutableArray<Fact> Facts, Inventory? Apps = null);
 public sealed record Fact(string Label, string Value);
 public interface IScanner
 {

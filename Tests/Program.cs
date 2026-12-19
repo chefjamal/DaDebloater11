@@ -83,6 +83,19 @@ if (args.Contains("--scan"))
         Console.WriteLine($"{fact.Label} = {(fact.Value == "Unavailable" ? "Unavailable" : "Read")}");
     Check("Windows scan",scan.Build == Environment.OSVersion.Version.Build && scan.MemoryUsed is >= 0 and <= 100);
     Check("Windows dry run", Planner.Preview(scan,true).Length == 4);
+    var apps = scan.Apps ?? throw new Exception("Unavailable application inventory");
+    var findings = Debloat.Analyze(scan,DateOnly.FromDateTime(DateTime.Today));
+    foreach (var group in findings.GroupBy(x => (x.App.Source,x.Status)))
+        Console.WriteLine($"{group.Key} {group.Count()}");
+    foreach (var group in findings.Where(f=>f.App.Source==Source.Package).GroupBy(x=>x.App.State))
+        Console.WriteLine($"State {group.Key} {group.Count()}");
+    foreach (var message in apps.Notices) Console.WriteLine(message);
+    Check("Current-user inventory",apps.Entries.Any(x => x.Source == Source.Package));
+    Check("Desktop inventory",apps.Entries.Any(x => x.Source == Source.Desktop));
+    Check("Inventory projection",apps.Entries.Length == findings.Length);
+    Check("Package dependencies",apps.Entries.Any(x => !x.Dependencies.IsDefaultOrEmpty));
+    Check("Live app dry run",Debloat.Preview(scan,findings.Where(x => x.Selectable).Select(x => x.App.Identity),
+        DateOnly.FromDateTime(DateTime.Today)).Length == findings.Count(x => x.Selectable));
 }
 var vm = new Dashboard(new Fake(host));
 await vm.Scan();
@@ -99,6 +112,7 @@ Check("Category filter",!vm.Visible.Any());
 var broken = new Dashboard(new Fake(null));
 await broken.Scan();
 Check("Scanner failure",broken.Ready && broken.Plan.Length==0 && broken.Status.Contains("failed"));
+AppTests.Run(Check,host);
 TransactionTests.Run(Check);
 if (args.Contains("--ui")) Check("WPF navigation and review",Smoke.Run());
 Console.WriteLine($"{count} checks passed.");

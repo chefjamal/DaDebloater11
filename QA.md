@@ -1,4 +1,10 @@
 # Test matrix
+## Phase 3
+- [x] Match current-user inventory count with Windows. Exercise live package dependencies and desktop enumeration.
+- [x] Reject lookalikes, unknown identities, unsupported package states, stale selections, incomplete scans, protected components, dependency conflicts, mixed requests and managed systems.
+- [x] Run WPF inventory navigation, filter, selection, review and clear on a PC with optional candidates. Verify archive file hashes.
+- [ ] Compare provisioned inventory with Windows in a disposable VM. Exercise restricted policies, offline accounts, different languages, Store changes during a scan and several Windows editions.
+
 ## Phase 2 automated checks
 - [x] Simulate policy and identity changes, forged, declined, expired and replayed reviews, invalid types, dependencies and conflicting operations.
 - [x] Exercise failed backup readback, all nine checkpoint failures, four post-write interruptions, verification failure, cancellation, no-op behavior and drift during apply and rollback.

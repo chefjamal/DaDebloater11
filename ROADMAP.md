@@ -1,7 +1,7 @@
 # Delivery gates
 1. Read-only desktop, local inventory, evidence catalog, compatibility, preview, log and tests. Ship a framework-dependent portable preview.
 2. Simulation implemented for verified backup, journal, drift checks and crash recovery. Broker design documented. Before real writes, review broker isolation, production storage, restore points, reboot handling and authorized snapshot VM tests.
-3. Exact package identities and dependencies, optional app and startup controls, promotion controls. Safe, Gaming, Maximum Performance and granular Expert plans require review. Keep irreversible removals manual.
+3. Implemented current-user package inventory, dependency-aware review, desktop and startup registrations. Pending optional app and startup changes, promotion controls and profile selection. Safe, Gaming, Maximum Performance and granular Expert plans require review. Keep irreversible removals manual.
 4. Gaming and measurements. Add driver, display, hybrid topology, power and cache diagnostics, startup impact, frame imports, local reports.
 5. Privacy controls, opt-in latency/loss/jitter, event and health diagnostics, optional confirmed SFC/DISM. No implicit external connections.
 6. Threat review, QA matrix, signed portable and optional installer, release hashes and clean uninstall.

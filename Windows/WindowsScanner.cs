@@ -164,6 +164,7 @@ public sealed class WindowsScanner : IScanner
         int? used = GlobalMemoryStatusEx(ref mem) ? (int)mem.Load : null;
         Add("Physical memory",used.HasValue ?
             $"{used}% used  ·  {mem.Available / 1073741824d:F1} of {mem.Total / 1073741824d:F1} GiB available" : null);
-        return new(build,release,edition,client,arch,managed,cpu,used,free,startup,facts.ToImmutable());
+        var apps = Try(() => AppInventory.Scan(token));
+        return new(build,release,edition,client,arch,managed,cpu,used,free,startup,facts.ToImmutable(),apps);
     }
 }

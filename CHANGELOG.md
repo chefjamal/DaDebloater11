@@ -1,4 +1,7 @@
-# Unreleased · Phase 2
+# 0.3.0 preview
+Added current-user package, desktop and startup inventories, provisioning coverage notices, reverse package references and manual current-user removal previews. Added portable archive verification. No uninstall functionality is enabled.
+
+## Phase 2
 Added an isolated simulation project with reviewed plans, access validation, encrypted checkpoint history, conditional writes, single-step and reverse session rollback. Added fault injection, tamper, dependency and process restart coverage. Desktop functionality stays read-only.
 
 # 0.1.0 preview

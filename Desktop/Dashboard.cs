@@ -25,6 +25,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
     static readonly string[] ExpertLevels = ["All levels","Low","Experimental"];
     public string[] Levels => Expert ? ExpertLevels : StandardLevels;
     public ObservableCollection<string> Log { get; } = [];
+    public AppReview Apps { get; private set; } = new(null);
     public IEnumerable<Fact> Facts => sample?.Facts ?? [];
     public IEnumerable<Fact> Highlights => Facts.Take(3).Concat(Facts.TakeLast(4));
     public Decision[] Plan { get; private set; } = [];
@@ -64,6 +65,8 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
             var next = await scanner.ScanAsync(request.Token).WaitAsync(request.Token);
             request.Token.ThrowIfCancellationRequested();
             sample = next;
+            Apps = new(next);
+            Record(Apps.Summary);
             Status = $"Last scan at {DateTime.Now:t}";
             UpdatePlan();
         }
@@ -71,6 +74,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
         catch (Exception ex)
         {
             sample = null;
+            Apps = new(null);
             Plan = [];
             Status = "Scan failed. Try again.";
             Record(ex.GetType().Name);

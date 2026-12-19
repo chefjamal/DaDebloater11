@@ -45,6 +45,7 @@
     <ListBoxItem Padding="14,11" Content="Review plan"/>
     <ListBoxItem Padding="14,11" Content="Diagnostics"/>
     <ListBoxItem Padding="14,11" Content="Session log"/>
+    <ListBoxItem x:Name="DebloatPage" Padding="14,11" Content="Debloat"/>
    </ListBox>
   </DockPanel>
   <DockPanel Grid.Column="1" Margin="30,25,30,18">
@@ -68,6 +69,50 @@
      </DockPanel>
     </Border>
    </StackPanel>
+   <Grid>
+   <DockPanel x:Name="InventoryPanel" Visibility="Collapsed" DataContext="{Binding Apps}">
+    <StackPanel DockPanel.Dock="Top">
+     <TextBlock Text="{Binding Summary}" Style="{StaticResource Title}"/>
+     <TextBlock Text="{Binding Coverage}" Style="{StaticResource Hint}" Margin="0,3,0,6"/>
+     <TextBlock Text="Select optional apps, then open Review plan. Nothing is uninstalled. Scanning again clears selections."/>
+     <DockPanel Margin="0,10,0,8">
+      <Button Content="Clear selection" DockPanel.Dock="Right" Click="ClearClick" Margin="8,0,0,0"/>
+      <ComboBox x:Name="AppGroup" DockPanel.Dock="Right" Width="140" ItemsSource="{Binding Groups}" SelectedItem="{Binding Group}" AutomationProperties.Name="Inventory filter"/>
+      <TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/>
+      <TextBox x:Name="AppQuery" Text="{Binding Query,UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by name, publisher or identity" AutomationProperties.Name="Search apps" Margin="0,0,8,0"/>
+     </DockPanel>
+     <TextBlock Text="{Binding ResultCount}" Style="{StaticResource Hint}"/>
+     <TextBlock Text="{Binding Empty}"/>
+    </StackPanel>
+    <ListBox x:Name="Applications" ItemsSource="{Binding Visible}" Background="Transparent" BorderThickness="0"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling"
+             HorizontalContentAlignment="Stretch">
+     <ListBox.ItemTemplate>
+      <DataTemplate>
+       <Grid Margin="0,5">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <CheckBox VerticalAlignment="Top" IsChecked="{Binding Selected,Mode=TwoWay}" IsEnabled="{Binding Result.Selectable}"
+                  AutomationProperties.Name="{Binding Result.App.Name}" ToolTip="Include in removal preview"/>
+        <StackPanel Grid.Column="1">
+         <TextBlock Text="{Binding Result.App.Name}" Style="{StaticResource Title}"/>
+         <TextBlock Text="{Binding Result.Caption}" Style="{StaticResource Hint}"/>
+         <TextBlock Text="{Binding Result.Reason}" Margin="0,4"/>
+         <Expander Header="Identity and dependencies" IsExpanded="{Binding Expanded}">
+          <StackPanel>
+           <TextBlock Text="{Binding Result.PublisherVersion}"/>
+           <TextBlock Text="{Binding Result.App.Identity}" Style="{StaticResource Hint}"/>
+           <TextBlock Text="Uses" FontWeight="SemiBold" Margin="0,6,0,0"/>
+           <TextBlock Text="{Binding Result.Requires}" Style="{StaticResource Hint}"/>
+           <TextBlock Text="Referenced by current-user packages" FontWeight="SemiBold" Margin="0,6,0,0"/>
+           <TextBlock Text="{Binding Result.Consumers}" Style="{StaticResource Hint}"/>
+          </StackPanel>
+         </Expander>
+        </StackPanel>
+       </Grid>
+      </DataTemplate>
+     </ListBox.ItemTemplate>
+    </ListBox>
+   </DockPanel>
    <ScrollViewer VerticalScrollBarVisibility="Auto" x:Name="Scroll">
     <Grid Margin="0,0,8,0" x:Name="Pages">
      <StackPanel>
@@ -76,6 +121,23 @@
       <TextBlock Text="See Diagnostics for security, power and reboot checks." Style="{StaticResource Hint}" Margin="0,6"/>
      </StackPanel>
      <StackPanel Visibility="Collapsed">
+      <StackPanel DataContext="{Binding Apps}" Margin="0,0,0,14">
+       <TextBlock Text="{Binding PlanTitle}" Style="{StaticResource Title}"/>
+       <TextBlock Text="This preview covers the current user only. Other accounts and future users are unaffected. No changes will be made." Style="{StaticResource Hint}" Margin="0,4,0,8"/>
+       <ItemsControl x:Name="AppPlan" ItemsSource="{Binding Plan}">
+        <ItemsControl.ItemTemplate><DataTemplate>
+         <Border Style="{StaticResource Card}">
+          <StackPanel>
+           <TextBlock Text="{Binding Name}" Style="{StaticResource Title}"/>
+           <TextBlock Text="{Binding Scope}"/>
+           <TextBlock Text="{Binding Identity}" Style="{StaticResource Hint}"/>
+           <TextBlock Text="{Binding Impact}" Margin="0,6"/>
+           <TextBlock Text="{Binding Recovery}" FontWeight="SemiBold"/>
+          </StackPanel>
+         </Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+       </ItemsControl>
+      </StackPanel>
       <Grid Margin="0,0,0,12">
        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="165"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
        <TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search reviews" AutomationProperties.Name="Search reviews" Margin="0,0,8,0"/>
@@ -124,6 +186,7 @@
      </ItemsControl>
     </Grid>
    </ScrollViewer>
+   </Grid>
   </DockPanel>
  </Grid>
 </Window>

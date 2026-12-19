@@ -1,4 +1,18 @@
 # Observation catalog
+## Phase 3 manual review
+The five reviewed package families below were matched to Store package registrations on a Windows 11 26H2 PC. Inclusion only identifies a user-facing feature to consider. Removability, Store availability and recovery of local data remain unverified. No automatic profile includes these entries.
+
+|Family|Keep when|
+|---|---|
+|Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe|Using the games or retaining local progress|
+|Microsoft.BingNews_8wekyb3d8bbwe|Using news or alerts|
+|Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe|Reporting issues or participating in Insider testing|
+|Microsoft.Todos_8wekyb3d8bbwe|Using tasks or awaiting sync|
+|Clipchamp.Clipchamp_yxz26nhyzhsrt|Editing video or retaining local projects|
+
+Use the [current-user enumeration API](https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.findpackagesforuser) and [package dependencies](https://learn.microsoft.com/en-us/uwp/api/windows.applicationmodel.package.dependencies). The graph reflects reported current-user package references only. It cannot establish the absence of all software dependencies. [Provisioned package enumeration](https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.findprovisionedpackages) requires administrator access. [Desktop registration metadata](https://learn.microsoft.com/en-us/windows/win32/msi/uninstall-registry-key) and [Run entries](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys) provide inventory only.
+
+## System checks
 Phase 2 adds no desktop optimizations. Layout, CompactLabels and SpaciousLabels are synthetic test identifiers with no mapping to Windows controls.
 Review-only rules. No writes, privilege, reboot or rollback needed. See Core/catalog.json for fields. [Windows lifecycle](https://learn.microsoft.com/windows/release-health/supported-versions-windows-client) checked December 2026. Recheck before expanding support.
 - Startup registrations and low system volume space have [Microsoft guidance](https://support.microsoft.com/en-us/windows/experience/performance-optimization/tips-to-improve-pc-performance-in-windows). Counts do not prove launch impact. Review individually. Preserve shader caches.
