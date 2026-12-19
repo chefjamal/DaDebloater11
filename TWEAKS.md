@@ -1,4 +1,7 @@
 # Observation catalog
+## Phase 7 recovery review
+No new tuning or deployment operations in the desktop. Package restoration still requires the retained exact Store payload. A VM checkpoint can revert a guest disk but cannot demonstrate preservation of application data by re-registration.
+
 ## Phase 6 release review
 No new tuning operations. Gaming and Privacy shortcuts require a supported, unmanaged device and a completed scan. Repeating a scan invalidates prior gaming hardware findings. The broker remains disabled in all packaging modes.
 

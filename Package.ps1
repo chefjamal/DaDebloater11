@@ -82,6 +82,13 @@ try {
         $metadata += @('AppxSignature.p7x','AppxMetadata/CodeIntegrity.cat')
         Confirm-PackageSignature $msix $certificate.Thumbprint
     }
+    if ($Mode -eq 'Lab') {
+        . ./Lab/Checks.ps1
+        $lab = Confirm-LabPackage $msix (Get-FileHash -LiteralPath $msix).Hash
+        if ($lab.Version -ne $manifest.Package.Identity.Version -or $lab.Thumbprint -ne $certificate.Thumbprint) {
+            throw 'Unexpected lab package version or signer'
+        }
+    }
     $payload = $files + @('AppxManifest.xml','Assets/App.png','Assets/StoreLogo.png','Assets/Tile.png')
     Confirm-Contents $msix $stage $payload $metadata
     & $makeAppx unpack /p $msix /d (Join-Path $root 'Verified') /no

@@ -1,5 +1,5 @@
 # DaDebloater11
-Private 0.6.0 preview for Windows 11 x64. Inspect a PC and compare measurements. No settings are changed by the app. Use the locally built unsigned portable ZIP. Test signatures have no publisher trust.
+Private 0.7.0 preview for Windows 11 x64. Inspect a PC and compare measurements. No settings are changed by the app. Use the locally built unsigned portable ZIP. Test signatures have no publisher trust.
 
 The portable ZIP and MSIX exclude the separate disabled [maintenance client and broker](MAINTENANCE.md). The MSIX is a validation artifact. Trusted signing and real installation tests remain pending. See the [release guide](RELEASE.md) and [security review](AUDIT.md).
 
@@ -36,10 +36,13 @@ dotnet run --project Desktop --no-build
 dotnet build -m:1 -c Release --no-restore
 dotnet run --project Tests -c Release --no-build -- --scan --ui
 ./Release/Test-Release.ps1
+./Lab/Test-Lab.ps1
 ./Package.ps1 -Mode Unsigned
 ```
 
 Tests is a console harness that exits nonzero on failure. The optional --scan reads the local PC and cached update catalog and tests loopback. The --ui switch opens the desktop briefly. CI uses synthetic operations and non-destructive local checks. Package.ps1 creates a framework-dependent ZIP and checksum in artifacts after the Release build. The ZIP is generated locally. See PROJECT_SPEC.md, SECURITY.md, TWEAKS.md, ROADMAP.md and QA.md for design, evidence and release gates.
+
+The [isolated lab workflow](Lab/README.md) is prepared for a disposable Windows 11 guest. Only its simulations have run. Live AppX deployment, broker operations and rollback remain unverified.
 
 ## Phase 2 developer tests
 Only Tests references Transactions. The normal harness runs encrypted journal and simulated rollback checks on Windows x64. Use a local NTFS checkout with a working Windows user profile, DPAPI, hard-link creation and permission to launch the test executable. No elevation is required. Restricted sandboxes may block the hard-link fixture.

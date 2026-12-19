@@ -22,6 +22,7 @@ internal sealed class Authority(string sid, Request request) : IAuthority
     public Receipt? Read()
     {
         using var store = new RegistryStore();
+        Require(new RepairJournal(store).Inspect()?.Pending != true);
         return ledger.Load(store).Item;
     }
 

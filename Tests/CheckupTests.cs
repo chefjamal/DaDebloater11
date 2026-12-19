@@ -55,6 +55,70 @@ internal static class CheckupTests
         public void Files(bool repair) => Sequence += repair ? "F" : "V";
     }
 
+    sealed class FaultStore(int failure) : IStore
+    {
+        internal MaintenanceTests.Storage Db = new();
+        int writes;
+        public byte[]? Get(bool vault, string name) => Db.Get(vault, name);
+        public bool HasHistory(string prefix) => Db.HasHistory(prefix);
+        public void Put(bool vault, string name, byte[] data)
+        {
+            if (++writes == failure) throw new System.IO.IOException();
+            Db.Put(vault, name, data);
+        }
+    }
+
+    static void JournalTests(Action<string, bool> check)
+    {
+        static bool Denied(Action operation)
+        {
+            try { operation(); return false; }
+            catch (SecurityException) { return true; }
+        }
+        var db = new MaintenanceTests.Storage();
+        var journal = new RepairJournal(db);
+        var id = Guid.NewGuid();
+        const RepairKind kind = RepairKind.ImageRepair;
+        var now = DateTimeOffset.UtcNow;
+        void Write(RepairResult result) => journal.Save(kind, id, "user", result, now);
+        Write(RepairResult.Started);
+        check("Repair needs approval record", Denied(() => Write(RepairResult.Restored)));
+        check("Different account cannot advance repair", Denied(() => journal.Save(kind, id, "other", RepairResult.Approved, now)));
+        check("Different operation cannot advance repair", Denied(() => journal.Save(RepairKind.FileRepair, id, "user", RepairResult.Approved, now)));
+        Write(RepairResult.Approved);
+        check("No approval replay", Denied(() => Write(RepairResult.Approved)));
+        check("No unrelated completion", Denied(() => Write(RepairResult.ReviewCbs)));
+        Write(RepairResult.Restored);
+        check("No terminal rewrite", Denied(() => Write(RepairResult.Restored)));
+        var head = db.Vault[RepairJournal.Head];
+        foreach (var offset in new[] { 0, 1, 2, 3, 19, 20, 51 })
+        {
+            head[offset] ^= 1;
+            check("Reject altered servicing checkpoint", Denied(() => journal.CheckNew(Guid.NewGuid())));
+            head[offset] ^= 1;
+        }
+        db.Vault["Authentication"][0] ^= 1;
+        check("Reject replaced servicing key", Denied(() => journal.Inspect()));
+        db.Vault["Authentication"][0] ^= 1;
+        db.History[$"Repair.{id:N}.Restored"][^1] ^= 1;
+        check("Reject changed servicing receipt", Denied(() => journal.Inspect()));
+        for (int step = 1; step <= 7; step++)
+        {
+            var store = new FaultStore(step);
+            var attempt = new RepairJournal(store);
+            bool interrupted = false;
+            try
+            {
+                foreach (var state in new[] { RepairResult.Started, RepairResult.Approved, RepairResult.Restored })
+                    attempt.Save(kind, id, "user", state, now);
+            }
+            catch (System.IO.IOException) { interrupted = true; }
+            var opened = new RepairJournal(store.Db);
+            check($"Interrupted journal checkpoint {step}", interrupted &&
+                (step < 3 ? opened.Inspect() == null : Denied(() => opened.CheckNew(Guid.NewGuid()))));
+        }
+    }
+
     static async Task<bool> Refuses(Func<Task> action)
     {
         try { await action(); return false; }
@@ -126,7 +190,9 @@ internal static class CheckupTests
             check("Malformed servicing frame", await Refuses(() => Task.FromResult(Servicing.Parse(bad, nonce))));
         var host = new Host();
         check("DISM verification order", await host.Run(nonce: nonce) == RepairResult.Restored && host.Sequence == "ASB(RS)");
-        check("Journal complete", host.Db.History.Count == 3 && host.Db.Vault["Repair.Pending"] is [0]);
+        check("Journal complete", host.Db.History.Count == 3 &&
+            new RepairJournal(host.Db).Inspect() == new RepairCheckpoint(nonce, RepairKind.ImageRepair, RepairResult.Restored));
+        JournalTests(check);
         check("Nonce replay", await Refuses(() => host.Run(nonce: nonce)));
         host.Db.Vault.Remove("Repair.Pending");
         check("Missing checkpoint", await Refuses(() => host.Run()));
@@ -151,7 +217,8 @@ internal static class CheckupTests
         foreach (var blocked in new Host[] { new() { PointFails = true }, new() { FailCheck = 3 }, new() { FailCheck = 4 }, new() { Expire = true } })
         {
             check("No writes on failed checks", await Refuses(() => blocked.Run()) && !blocked.Sequence.Contains('R'));
-            check("Interrupted journal", await Refuses(() => blocked.Run()) && blocked.Db.Vault["Repair.Pending"].Length == 19);
+            check("Interrupted journal", await Refuses(() => blocked.Run()) &&
+                new RepairJournal(blocked.Db).Inspect() is { Pending: true });
         }
         host = new();
         host.Db.Vault.Clear();

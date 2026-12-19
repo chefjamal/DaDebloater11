@@ -2,6 +2,12 @@
 
 The normal desktop and ZIP remain read-only. Maintenance is a separate Windows executable with a client and a one-request broker. The repository has no enrolled signing certificate. Main exits with code 10 before opening a window, asking for elevation, connecting a pipe or touching the journal. No runtime configuration enables it. There is no signed installation package.
 
+## Phase 7 recovery changes
+
+The package coordinator closes the restore point before it records completion. It checks the retained copy again after removal. If closure, verification or the final write fails, preserve the intent. The next request can reconcile observed registration without repeating deployment. Observing an absent registration does not establish that its retained copy survived. Restoration requires a fresh check and consent.
+
+RepairJournal stores a 52-byte checkpoint with the request, phase and HMAC bound to the current encrypted receipt. It verifies the spent nonce, reads back both writes, decrypts the saved receipt and checks identity on advancement. Only the latest receipt is checked on reopen. A pending or malformed checkpoint blocks servicing and broker package requests. Prior preview markers are incompatible and fail closed. No automatic clearing, migration or inference of repair success is permitted. Preserve the installation for administrator review if interrupted. A privileged whole-store rewind remains outside this model.
+
 ## Phase 5 Windows servicing
 
 The same trusted client, exclusive lease, authenticated pipe and signer gates apply. Version 2 uses 19 bytes containing the version, fixed repair ID, zero reserved byte and server challenge. Only a result code returns. The client previews scope before UAC. The broker checks the supported unmanaged system, power, available space, restart indicators and client identity. Each approval defaults to decline. The broker rechecks prerequisites and a two-minute approval window before starting work. Long operations can continue beyond that window. Never forcibly terminate servicing on a UI timeout.

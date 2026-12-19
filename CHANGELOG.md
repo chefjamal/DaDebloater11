@@ -1,3 +1,6 @@
+# 0.7.0 preview
+Delayed package completion until System Restore closes and registration is checked. Added authenticated servicing checkpoints, restart and interruption tests, and an isolated Hyper-V desktop test workflow. A lab signature grants no maintenance authority. No live VM deployment has been validated.
+
 # 0.6.0 preview
 Added explicit desktop privilege and DPI settings, a device policy gate for Gaming shortcuts, dependency locks and repeat-scan invalidation of hardware evidence. Added ZIP and MSIX verification, signing modes, runtime hash checks, release regression tests and an internal security review. Trusted publisher signing and Windows installer deployment remain pending.
 

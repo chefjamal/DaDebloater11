@@ -108,12 +108,16 @@ internal static class Coordinator
         Fresh(ticket, host.Now);
         bool removing = request.Action == ActionKind.Remove;
         Save(host, new(ticket, removing ? Stage.Removing : Stage.Restoring));
-        using var point = host.BeginRestorePoint();
-        Policy.CheckState(ticket.Original, await host.Inspect(), removing, DateOnly.FromDateTime(host.Now.UtcDateTime));
-        Require(host.Retained(ticket.Original));
-        Fresh(ticket, host.Now);
-        await dispatch();
+        using (host.BeginRestorePoint())
+        {
+            Policy.CheckState(ticket.Original, await host.Inspect(), removing, DateOnly.FromDateTime(host.Now.UtcDateTime));
+            Require(host.Retained(ticket.Original));
+            Fresh(ticket, host.Now);
+            await dispatch();
+        }
+        // A failed System Restore end call must leave the intent pending.
         Policy.CheckState(ticket.Original, await host.Inspect(), !removing, DateOnly.FromDateTime(host.Now.UtcDateTime));
+        if (removing) Require(host.Retained(ticket.Original));
         Save(host, new(ticket, removing ? Stage.Removed : Stage.Restored));
     }
 

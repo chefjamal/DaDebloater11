@@ -1,11 +1,11 @@
-# Building and validating 0.6.0
+# Building and validating 0.7.0
 
 Use a clean, trusted Windows x64 checkout, PowerShell 7.2 or newer and the .NET 10 SDK. The tested SDK was 10.0.405. The desktop requires the .NET 10 Desktop Runtime x64. Keep the repo private. Use README.md for locked restore, builds and tests. Run Package.ps1 only after the Release tests pass. It consumes the existing Release build. Discard the entire run if any command fails.
 
 ## Packages
 
 - **Unsigned** is the default. The portable ZIP is for private local testing. The unsigned MSIX is for inspection only.
-- **Lab** signs the four project binaries and MSIX using a fresh non-exportable certificate in CurrentUser/My. It produces a separate test identity and no timestamp. Cleanup removes only that certificate and its private key in a finally block. Check for a leftover test identity after abrupt interruption. Never add it to Trusted People or a root store. Windows will report the untrusted chain. No lab file should be distributed or installed.
+- **Lab** signs the four project binaries and MSIX using a fresh non-exportable certificate in CurrentUser/My. It produces a separate test identity and no timestamp. Cleanup removes only that certificate and its private key in a finally block. Check for a leftover test identity after abrupt interruption. Never add it to host trust or any root store. Windows will report the untrusted chain. Only the [disposable lab workflow](Lab/README.md) may use the public leaf in guest TrustedPeople. Keep lab artifacts private.
 - **Production** requires an approved, chain-trusted code signing identity in CurrentUser/My backed by a protected key, plus the publisher's approved HTTPS RFC 3161 endpoint. Sign only on a controlled builder after review of the exact source revision and build outputs. No secrets, certificate files or private keys belong in the repository. This mode has only been tested for refusal on incomplete inputs.
 
 ```powershell

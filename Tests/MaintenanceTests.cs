@@ -74,6 +74,9 @@ internal static class MaintenanceTests
         public DateTimeOffset Now { get; set; } = new(2026, 12, 19, 1, 0, 0, TimeSpan.Zero);
         public Snapshot Current = basis with { Apps = new([News, Framework], true, []) };
         public Receipt? Last;
+        public Storage? Durable;
+        public bool EndFails;
+        public Action? OnDispatch;
         public int Writes, Calls, Opened, Closed, FailWrite;
         public bool Accept = true, Permit = true, Retain = true, FailPoint, Drop, NoChange, Crash;
         public Action? OnPoint, OnConsent;
@@ -81,10 +84,15 @@ internal static class MaintenanceTests
         public Task<Snapshot> Inspect() => Task.FromResult(Current);
         public bool Retained(Backup backup) => Retain;
         public bool Approve(Ticket ticket) => Permit;
-        public Receipt? Read() => Last;
+        public Receipt? Read() => Durable == null ? Last : new Ledger(Sid, request!).Load(Durable).Item;
         public void Persist(Receipt receipt)
         {
             if (++Writes == FailWrite) throw new IOException();
+            if (Durable != null)
+            {
+                new Ledger(Sid, request!).Persist(Durable, receipt);
+                return;
+            }
             Transitions.Check(Last, receipt, request!, Sid);
             if (receipt.Stage is Stage.Removing or Stage.Restoring)
                 Require(Seen.Add(receipt.Ticket.Request.Nonce));
@@ -95,7 +103,7 @@ internal static class MaintenanceTests
             if (FailPoint) throw new IOException();
             Opened++;
             OnPoint?.Invoke();
-            return new Point(() => Closed++);
+            return new Point(() => { Closed++; if (EndFails) throw new IOException(); });
         }
         Request? request;
         public Task Run(Request? command = null)
@@ -107,13 +115,14 @@ internal static class MaintenanceTests
                 return Task.FromResult(Accept);
             }, () =>
             {
-                Require(Last?.Stage == (request.Action == ActionKind.Remove ? Stage.Removing : Stage.Restoring));
+                Require(Read()?.Stage == (request.Action == ActionKind.Remove ? Stage.Removing : Stage.Restoring));
                 Calls++;
                 if (!NoChange)
                 {
                     if (request.Action == ActionKind.Remove) Current = Current with { Apps = new([Framework], true, []) };
                     else Current = Current with { Apps = new([News, Framework], true, []) };
                 }
+                OnDispatch?.Invoke();
                 if (Crash) throw new IOException();
                 return Task.CompletedTask;
             });
@@ -132,8 +141,44 @@ internal static class MaintenanceTests
         catch (Exception ex) when (ex is SecurityException or IOException or InvalidOperationException) { return true; }
     }
 
+    static async Task RecoveryTests(Action<string, bool> check, Snapshot basis)
+    {
+        foreach (var failure in new[] { "Dispatch", "Restore point close", "Final record", "Lost payload" })
+        {
+            var db = new Storage();
+            var remove = new Host(basis)
+            {
+                Durable = db, Crash = failure == "Dispatch", EndFails = failure == "Restore point close",
+                FailWrite = failure == "Final record" ? 2 : 0
+            };
+            if (failure == "Lost payload") remove.OnDispatch = () => remove.Retain = false;
+            var original = remove.Current;
+            check(failure + " preserves removal intent", await Refused(remove) &&
+                remove.Read()?.Stage == Stage.Removing && remove.Calls == 1 && remove.Closed == 1);
+            var reconcile = new Host(basis) { Durable = db, Current = remove.Current, Retain = remove.Retain };
+            check(failure + " reconciles without deployment", await Refused(reconcile) &&
+                reconcile.Read()?.Stage == Stage.Removed && reconcile.Calls == 0 && reconcile.Opened == 0);
+            var restore = new Host(basis) { Durable = db, Current = reconcile.Current, Retain = reconcile.Retain };
+            if (!restore.Retain)
+            {
+                check("Missing recovery copy blocks rollback", await Refused(restore, New(ActionKind.Restore)) &&
+                    restore.Calls == 0 && restore.Read()?.Stage == Stage.Removed);
+                continue;
+            }
+            restore.Crash = true;
+            check(failure + " preserves restoration intent", await Refused(restore, New(ActionKind.Restore)) &&
+                restore.Calls == 1 && restore.Read()?.Stage == Stage.Restoring);
+            var verify = new Host(basis) { Durable = db, Current = restore.Current };
+            check(failure + " verifies original registration after restart", await Refused(verify) &&
+                verify.Read()?.Stage == Stage.Restored && verify.Calls == 0 && db.History.Count == 4 &&
+                verify.Current.Apps!.Entries.SequenceEqual(original.Apps!.Entries));
+            check(failure + " refuses duplicate restore", await Refused(verify, New(ActionKind.Restore)) && verify.Calls == 0);
+        }
+    }
+
     internal static async Task Run(Action<string, bool> check, Snapshot basis)
     {
+        await RecoveryTests(check, basis);
         var request = New();
         var wire = Protocol.Encode(request);
         check("Maintenance remains unenrolled", !Trust.Enrolled && Denied(() => Trust.Self(true)) && Denied(() => Trust.Self(false)));

@@ -1,4 +1,11 @@
 # Test matrix
+## Phase 7
+- [x] Local Debug and Release, 569 checks each. Reopened the encrypted in-memory package ledger across fresh simulated authorities. Tested lost payload, deployment interruption, failed restore point closure and failed final record. Verified restoration of synthetic registration identity and refusal of repeated restoration.
+- [x] Seven injected servicing journal write failures. Rejected altered checkpoints, bad keys, changed receipts, cross-user advancement, replay and invalid terminal states. No real repairs.
+- [x] Checked 11 rejected machine configurations and seven simulated lifecycle paths. Verified lab MSIX identity, signer, checksum, previous version refusal and unsigned path refusal. Confirmed all four private package checksums.
+- [ ] Run Lab/Invoke-DisposableVM.ps1 in the authorized isolated Windows 11 lab. Verify registration, removal, reinstall, privileged marker and actual checkpoint reversion. Check interactive app launch separately.
+- [ ] Complete the independent maintenance review, signing and provisioning, then run the Phase 3.5 and Phase 5 guest matrices. No synthetic check qualifies as live broker evidence.
+
 ## Phase 6
 - [x] Local Windows 11 Pro x64 26H2 build 26300.10253, .NET Desktop 10.0.16 and SDK 10.0.405. Debug and Release each passed 529 tests. UI automation exercised light/dark switches, 840×560 and 1280×820 windows, navigation and rescan invalidation. The extracted unsigned ZIP launched and closed with exit code zero.
 - [x] Simulated all 44 release and edition pairs in the product allowlist at and after expiry, plus server, unsupported architecture, unknown build and management restrictions. These are policy tests.

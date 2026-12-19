@@ -1,3 +1,6 @@
+# Phase 7 · 0.7.0 preview · live validation pending
+Updated Maintenance/Policy.cs and Maintenance/RepairJournal.cs. Debug and Release each passed 569 local checks. Release regressions and simulated lab tests passed. Checked fresh unsigned and lab-signed packages and temporary credential cleanup. The guest workflow is in Lab/README.md. The machine has no configured Windows 11 guest or installation image, Hyper-V and Sandbox are disabled, and the private repository has no lab runner. No production signing identity is configured. No guest enrollment, installation, privileged broker operations or live rollback were performed. Independent review, a controlled signing identity and signed provisioning are still required before maintenance testing.
+
 # Phase 6 · 0.6.0 preview
 See AUDIT.md and RELEASE.md. Debug and Release each passed 529 local checks on Windows 11 Pro 26H2, with both themes, repeat scans, loopback and PresentMon fixtures. Security analyzer build and packaging regression checks passed. Extracted portable app opened and exited normally. Verified unsigned and disposable test-signed ZIP/MSIX payloads and removed the lab key. No trust changes, installation, real maintenance or public probes. Production identity, lab deployment, broader hardware validation and independent review remain open.
 

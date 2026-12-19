@@ -19,6 +19,8 @@ jobs:
           dotnet-version: '10.0.405'
       - run: dotnet restore --locked-mode
       - run: ./Release/Test-Release.ps1
+      - name: Test lab safeguards and simulated rollback without Hyper-V
+        run: ./Lab/Test-Lab.ps1
       - run: dotnet build -c Debug --no-restore
       - run: dotnet run --project Tests -c Debug --no-build
       - run: dotnet build -c Release --no-restore -p:AnalysisLevelSecurity=latest-all
