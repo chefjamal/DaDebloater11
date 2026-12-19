@@ -36,6 +36,10 @@ Give the virtual machine console keyboard focus before startup. Press Space when
 
 After reaching the Windows desktop, swap the Windows DVD for a data ISO containing just the verified Microsoft installer. Compare the installer SHA-256 inside the guest against the host build record and check its Microsoft signature before launch. The owner handles any license terms. Confirm that the guest's x64 `dotnet --list-runtimes` includes `Microsoft.WindowsDesktop.App 10.0.x`. Eject the ISO and complete any required guest restart before preflight.
 
+### Guest access
+
+Confirm the guest has zero network adapters after setup. In the guest, sign in once to a dedicated local administrator profile with a unique, nonempty password. Use that password only at the host's interactive PowerShell Direct credential prompt. A Windows Hello PIN is device-specific. If authentication fails, stop and check the guest account in Settings before retrying. Keep the host account and personal accounts out of the lab.
+
 ## Desktop cycle
 
 Build the Lab package following RELEASE.md. Use a freshly built MSIX within its two-day validity. Independently confirm the expected SHA-256 from the successful build, package identity and intended VM ID. From the repository root on the lab host run

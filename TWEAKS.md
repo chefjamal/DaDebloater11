@@ -1,6 +1,6 @@
 # Observation catalog
 ## Phase 7 recovery review
-The VM's DVD boot order applies only to initial Windows setup. Preserve Secure Boot and virtual TPM during troubleshooting. Offline runtime media is a guest prerequisite only. Eject it before checkpoint validation.
+The VM's DVD boot order applies only to initial Windows setup. Preserve Secure Boot and virtual TPM during troubleshooting. The setup network adapter must be absent during lab validation. Offline runtime media is a guest prerequisite only. Eject it before checkpoint validation.
 Hyper-V provisioning is a separate developer lab operation. It is never invoked by the desktop and carries no performance recommendation.
 
 No new tuning or deployment operations in the desktop. Package restoration still requires the retained exact Store payload. A VM checkpoint can revert a guest disk but cannot demonstrate preservation of application data by re-registration.
