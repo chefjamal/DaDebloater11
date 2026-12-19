@@ -29,7 +29,7 @@ internal static class Program
             var families = new ComboBox { ItemsSource = Debloat.ReviewedFamilies, Margin = new Thickness(0, 14, 0, 14) };
             panel.Children.Add(families);
             var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) };
-            var window = new Window { Title = "DaDebloater11 maintenance", Content = panel, Width = 510, Height = 330 };
+            var window = new Window { Title = "DaDebloater11 maintenance", Content = panel, Width = 510, Height = 510 };
             window.Closing += (_, e) => e.Cancel = !panel.IsEnabled;
             foreach (var kind in new[] { ActionKind.Remove, ActionKind.Restore })
             {
@@ -52,6 +52,34 @@ internal static class Program
                 };
                 panel.Children.Add(button);
             }
+            panel.Children.Add(new TextBlock { Text = "Windows servicing · entire PC", Margin = new Thickness(0, 20, 0, 8) });
+            var options = new ComboBox { ItemsSource = RepairPolicy.Guides, DisplayMemberPath = "Title" };
+            panel.Children.Add(options);
+            var review = new Button { Content = "Review servicing…", Padding = new Thickness(8) };
+            review.Click += async (_, _) =>
+            {
+                if (options.SelectedItem is not RepairGuide guide ||
+                    MessageBox.Show(window, guide.Purpose + "\n\n" + guide.Limits + "\n\nRequest administrator review?", guide.Title,
+                        MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                panel.IsEnabled = false;
+                status.Text = "Checking Windows. Keep this window open and stay connected to power.";
+                try
+                {
+                    status.Text = (await Task.Run(() => Channel.Repair(guide.Kind))) switch
+                    {
+                        RepairResult.Healthy => "DISM reported a healthy component store. No repairs requested.",
+                        RepairResult.Restored => "The component store passed the post-repair scan.",
+                        RepairResult.Repairable => "Repairable component damage detected. Review DISM logs before proceeding.",
+                        RepairResult.NonRepairable => "DISM reports unrepairable damage. Back up files and consult Windows recovery support.",
+                        RepairResult.ReviewCbs => @"Review Windows\Logs\CBS\CBS.log for SFC results.",
+                        RepairResult.RestartRequired => "Save your work, restart Windows and verify the image again.",
+                        _ => "Declined. No repair requested."
+                    };
+                }
+                catch (Exception) { status.Text = "Blocked or unconfirmed. Review prerequisites, servicing logs and pending records before retrying."; }
+                finally { panel.IsEnabled = true; }
+            };
+            panel.Children.Add(review);
             panel.Children.Add(status);
             return app.Run(window);
         }

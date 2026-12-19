@@ -38,7 +38,7 @@
    <StackPanel DockPanel.Dock="Bottom" Margin="20,12,8,24">
     <CheckBox x:Name="Advanced" Content="Expert mode" IsChecked="{Binding Expert}" ToolTip="Includes experimental CPU analysis and technical details. Read-only."/>
     <CheckBox Content="Light theme" Click="ThemeClick"/>
-    <TextBlock Text="Local only  ·  Read-only" Margin="0,16,0,0" Style="{StaticResource Hint}"/>
+    <TextBlock Text="Read-only  ·  Probes opt-in" Margin="0,16,0,0" Style="{StaticResource Hint}"/>
    </StackPanel>
    <ListBox x:Name="Nav" SelectedIndex="0" Background="Transparent" BorderThickness="0" Margin="10,0" SelectionChanged="Navigate">
     <ListBoxItem Padding="14,11" Content="Overview"/>
@@ -49,6 +49,10 @@
     <ListBoxItem x:Name="GamingPage" Padding="14,11" Content="Gaming"/>
     <ListBoxItem x:Name="PerformancePage" Padding="14,11" Content="Performance"/>
     <ListBoxItem x:Name="BenchmarksPage" Padding="14,11" Content="Benchmarks"/>
+    <ListBoxItem x:Name="PrivacyPage" Padding="14,11" Content="Privacy"/>
+    <ListBoxItem x:Name="NetworkPage" Padding="14,11" Content="Network"/>
+    <ListBoxItem x:Name="HealthPage" Padding="14,11" Content="Windows health"/>
+    <ListBoxItem x:Name="RepairsPage" Padding="14,11" Content="Repairs"/>
    </ListBox>
   </DockPanel>
   <DockPanel Grid.Column="1" Margin="30,25,30,18">
@@ -56,7 +60,9 @@
     <DockPanel>
      <StackPanel x:Name="ScanButtons" Orientation="Horizontal" DockPanel.Dock="Right" IsEnabled="{Binding Lab.Ready}">
       <Button Content="Cancel" Click="CancelClick" Margin="0,0,8,0" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
-      <Button Content="Scan PC" Click="ScanClick" Padding="20,8" IsEnabled="{Binding Ready}" ToolTip="Read local information without changing settings"/>
+      <Grid IsEnabled="{Binding Tools.Ready}">
+       <Button Content="Scan PC" Click="ScanClick" Padding="20,8" IsEnabled="{Binding Ready}" ToolTip="Read local information without changing settings"/>
+      </Grid>
      </StackPanel>
      <TextBlock Text="{Binding SelectedItem.Content,ElementName=Nav}" FontSize="28" FontWeight="SemiBold"/>
     </DockPanel>
@@ -73,8 +79,15 @@
     </Border>
    </StackPanel>
    <Grid>
+   <Grid x:Name="ToolsHost" IsEnabled="{Binding Ready}" Visibility="Collapsed">
+    <Grid IsEnabled="{Binding Lab.Ready}">
+     <local:ToolsPanel xmlns:local="clr-namespace:DaDebloater11" x:Name="ToolsPanel" DataContext="{Binding Tools}"/>
+    </Grid>
+   </Grid>
    <Grid x:Name="LabHost" IsEnabled="{Binding Ready}" Visibility="Collapsed">
-    <local:PerformancePanel xmlns:local="clr-namespace:DaDebloater11" x:Name="LabPanel" DataContext="{Binding Lab}"/>
+    <Grid IsEnabled="{Binding Tools.Ready}">
+     <local:PerformancePanel xmlns:local="clr-namespace:DaDebloater11" x:Name="LabPanel" DataContext="{Binding Lab}"/>
+    </Grid>
    </Grid>
    <DockPanel x:Name="InventoryPanel" Visibility="Collapsed" DataContext="{Binding Apps}">
     <StackPanel DockPanel.Dock="Top">

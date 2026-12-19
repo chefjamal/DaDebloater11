@@ -135,6 +135,7 @@ if(args.Contains("--presentmon-fixtures"))
         Check($"PresentMon reference {suffix}",streams.Length>1 && stats.Count==rows && Math.Abs(stats.AverageFps-fps)<1e-8);
     }
 }
+await CheckupTests.Run(Check,host,args.Contains("--scan"));
 await MaintenanceTests.Run(Check,host);
 TransactionTests.Run(Check);
 if (args.Contains("--ui")) Check("WPF navigation and review",Smoke.Run());

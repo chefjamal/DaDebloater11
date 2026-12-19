@@ -1,0 +1,172 @@
+using DaDebloater11;
+using DaDebloater11.Maintenance;
+using System.Security;
+
+internal static class CheckupTests
+{
+    sealed class TimerClock : TimeProvider
+    {
+        public long Seconds;
+        public override long TimestampFrequency => 1;
+        public override long GetTimestamp() => Seconds;
+    }
+    sealed class Echoes : IEchoTransport
+    {
+        public int Count;
+        public Echo Reply = new(EchoState.Success, 4);
+        public Task<Echo> SendAsync(Destination target, CancellationToken stop)
+        {
+            Count++;
+            return Task.FromResult(Reply);
+        }
+    }
+
+    sealed class Host : IServiceHost, IDisposable
+    {
+        public bool Accept = true, Backup = true, Restart, PointFails;
+        public int FailCheck, Checks;
+        public string Sequence = "";
+        public Queue<ImageCondition> Images = new([ImageCondition.Repairable, ImageCondition.Healthy]);
+        public TimerClock Clock = new();
+        public bool Expire;
+        public MaintenanceTests.Storage Db = new();
+        public Task<RepairResult> Run(RepairKind kind = RepairKind.ImageRepair, Guid? nonce = null) =>
+            Servicing.Run(this, Db, kind, nonce ?? Guid.NewGuid(), "test", Clock);
+        public Task Check()
+        {
+            if (++Checks == FailCheck) throw new SecurityException();
+            if (Expire && Checks == 4) Clock.Seconds += 120;
+            return Task.CompletedTask;
+        }
+        public bool Confirm(RepairGuide guide, bool write)
+        {
+            Sequence += write ? "B" : "A";
+            return write ? Backup : Accept;
+        }
+        public IDisposable RestorePoint()
+        {
+            if (PointFails) throw new SecurityException();
+            Sequence += "(";
+            return this;
+        }
+        public void Dispose() => Sequence += ")";
+        public ImageCondition Scan() { Sequence += "S"; return Images.Dequeue(); }
+        public bool Restore() { Sequence += "R"; return Restart; }
+        public void Files(bool repair) => Sequence += repair ? "F" : "V";
+    }
+
+    static async Task<bool> Refuses(Func<Task> action)
+    {
+        try { await action(); return false; }
+        catch (Exception ex) when (ex is SecurityException or InvalidOperationException or OperationCanceledException) { return true; }
+    }
+
+    internal static async Task Run(Action<string, bool> check, Snapshot pc, bool live)
+    {
+        var scanner = new WindowsScanner();
+        var controls = await scanner.PrivacyAsync(default);
+        check("All privacy topics", controls.Select(x => x.Topic).Distinct().Count() == Enum.GetValues<PrivacyTopic>().Length);
+        check("Only unique settings links", controls.All(x => x.Destination.StartsWith("ms-settings:") && !x.Destination.Contains('?')) && controls.Select(x => x.Destination).Distinct().Count() == 11);
+        check("Policy lock", !(controls[0] with { Locked = true }).CanReview);
+        check("Unknown permission", WindowsScanner.Permission(null) == WindowsScanner.Permission("other"));
+        check("Permission hints", WindowsScanner.Permission("Allow").Contains("allows") && WindowsScanner.Permission("Deny").Contains("denies"));
+        check("Disk warning", WindowsScanner.DiskState("SSD · 1").Contains("Warning") && WindowsScanner.DiskState("SSD · 2").Contains("Unhealthy"));
+        check("Disk unknown", WindowsScanner.DiskState("SSD · 3").EndsWith("Unknown") && WindowsScanner.DiskState("SSD") == "Unavailable");
+
+        var time = new TimerClock();
+        var echo = new Echoes();
+        var net = new Connectivity(echo, time);
+        var tools = new SystemTools(scanner, net);
+        tools.SetSnapshot(pc with { Managed = null });
+        check("Unknown management", !tools.Personal);
+        check("Fixed destinations", Connectivity.Targets.Select(x => x.Address).SequenceEqual(["127.0.0.1", "1.1.1.1", "8.8.8.8"]));
+        check("Local default", tools.Target.Id == Destination.Local);
+        check("External disclosure", tools.Targets.Skip(1).All(t => t.Disclosure.Contains(t.Address) && t.Disclosure.Contains("source IP")));
+        check("No unknown targets", await Refuses(() => Task.FromResult(net.Review((Destination)77))));
+        var plan = net.Review(Destination.Cloudflare);
+        check("Declined", await Refuses(() => net.RunAsync(plan, false, null, default)));
+        check("No reuse", await Refuses(() => net.RunAsync(plan, true, null, default)));
+        plan = net.Review(Destination.Google);
+        check("Clone denied", await Refuses(() => net.RunAsync(plan with { }, true, null, default)));
+        plan = net.Review(Destination.Local);
+        time.Seconds = 60;
+        check("Expired test", await Refuses(() => net.RunAsync(plan, true, null, default)));
+        await tools.Probe(p => { plan = p; return false; });
+        check("UI decline consumes approval", await Refuses(() => net.RunAsync(plan, true, null, default)));
+        check("Cancellation", await Refuses(() => net.RunAsync(net.Review(Destination.Local), true, null, new(true))) && echo.Count == 0);
+        echo.Reply = new(EchoState.Timeout, 4);
+        check("Invalid echo", await Refuses(() => net.RunAsync(net.Review(Destination.Local), true, null, default)));
+        echo.Reply = new(EchoState.Success, 4);
+        var run = net.RunAsync(net.Review(Destination.Local), true, null, default);
+        check("No overlap", await Refuses(() => Task.FromResult(net.Review(Destination.Local))));
+        var result = await run;
+        check("Ten replies", result.Received == 10 && result.Loss == 0 && result.Jitter == 0);
+        var mixed = new PingReport(tools.Targets[1], [new(EchoState.Success, 1), new(EchoState.Success, 4), new(EchoState.Timeout), new(EchoState.Success, 20), new(EchoState.LocalError)]);
+        check("No bridging over loss", mixed.Jitter == 3 && mixed.Loss == 25 && mixed.Median == 4 && mixed.Errors == 1);
+        var errors = new PingReport(tools.Target, [new(EchoState.LocalError)]);
+        check("No false zero", errors.Median == null && errors.Loss == null && errors.Jitter == null);
+        check("All timed out", (errors with { Replies = [new(EchoState.Timeout)] }).Loss == 100);
+        var adapter = new Adapter("test", "virtual", "Up", null, [], [], false);
+        check("Missing address", adapter.Hint.Contains("DHCP"));
+        check("Missing gateway", (adapter with { HasAddress = true }).Hint.Contains("gateway"));
+        check("Missing DNS", (adapter with { HasAddress = true, Gateways = ["test"] }).Hint.Contains("DNS"));
+
+        var ok = new Health(false, true, 10, []);
+        var today = new DateOnly(2026, 12, 19);
+        check("Basic service checks", RepairPolicy.Block(pc, ok, today) == null);
+        foreach (var bad in new Health?[] { null, ok with { Reboot = true }, ok with { Reboot = null }, ok with { OnAc = false }, ok with { OnAc = null }, ok with { FreePercent = 9.9 }, ok with { FreePercent = null }, ok with { FreePercent = double.NaN } })
+            check("Unsafe health gate", RepairPolicy.Block(pc, bad, today) != null);
+        foreach (var bad in new Snapshot?[] { null, pc with { Managed = true }, pc with { Managed = null }, pc with { Client = false } })
+            check("Host gate", RepairPolicy.Block(bad, ok, today) != null);
+        var nonce = Guid.NewGuid();
+        foreach (var kind in Enum.GetValues<RepairKind>())
+            check("Wire " + kind, Servicing.Parse(Servicing.Frame(kind, nonce), nonce) == kind);
+        var frame = Servicing.Frame(RepairKind.FileCheck, nonce);
+        foreach (byte[] bad in new byte[][] { [], frame[..18], [.. frame, 0], [1, .. frame[1..]], [2, 9, .. frame[2..]], [2, 1, 1, .. frame[3..]], Servicing.Frame(RepairKind.FileCheck, Guid.NewGuid()) })
+            check("Malformed servicing frame", await Refuses(() => Task.FromResult(Servicing.Parse(bad, nonce))));
+        var host = new Host();
+        check("DISM verification order", await host.Run(nonce: nonce) == RepairResult.Restored && host.Sequence == "ASB(RS)");
+        check("Journal complete", host.Db.History.Count == 3 && host.Db.Vault["Repair.Pending"] is [0]);
+        check("Nonce replay", await Refuses(() => host.Run(nonce: nonce)));
+        host.Db.Vault.Remove("Repair.Pending");
+        check("Missing checkpoint", await Refuses(() => host.Run()));
+        host = new() { Accept = false };
+        check("Decline scan", await host.Run() == RepairResult.Declined && host.Db.History.Count == 0);
+        host = new() { Backup = false };
+        check("Decline backup", await host.Run() == RepairResult.Declined && host.Sequence == "ASB");
+        host = new() { Images = new([ImageCondition.Healthy]) };
+        check("No unnecessary repair", await host.Run() == RepairResult.Healthy && host.Sequence == "AS");
+        host = new() { Images = new([ImageCondition.NonRepairable]) };
+        check("Unrepairable", await host.Run() == RepairResult.NonRepairable && host.Sequence == "AS");
+        host = new() { Restart = true };
+        check("Restart pending", await host.Run() == RepairResult.RestartRequired && host.Sequence == "ASB(R)");
+        host = new();
+        check("Image scan only", await host.Run(RepairKind.ImageScan) == RepairResult.Repairable && host.Sequence == "AS");
+        host = new();
+        check("File scan only", await host.Run(RepairKind.FileCheck) == RepairResult.ReviewCbs && host.Sequence == "AV");
+        host = new();
+        check("File repair needs healthy store", await host.Run(RepairKind.FileRepair) == RepairResult.Repairable && host.Sequence == "AS");
+        host = new() { Images = new([ImageCondition.Healthy]) };
+        check("SFC verification order", await host.Run(RepairKind.FileRepair) == RepairResult.ReviewCbs && host.Sequence == "ASVB(FV)");
+        foreach (var blocked in new Host[] { new() { PointFails = true }, new() { FailCheck = 3 }, new() { FailCheck = 4 }, new() { Expire = true } })
+        {
+            check("No writes on failed checks", await Refuses(() => blocked.Run()) && !blocked.Sequence.Contains('R'));
+            check("Interrupted journal", await Refuses(() => blocked.Run()) && blocked.Db.Vault["Repair.Pending"].Length == 19);
+        }
+        host = new();
+        host.Db.Vault.Clear();
+        check("Missing protected key", await Refuses(() => host.Run()) && host.Checks == 0);
+        if (!live) return;
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        var stop = limit.Token;
+        var health = await scanner.HealthAsync(stop).WaitAsync(stop);
+        foreach (var f in health.Findings) Console.WriteLine($"Health {f.Label} = {(f.Value == "Unavailable" ? "Unavailable" : "Read")}");
+        check("Local health", health.Findings.Length == 11 && health.Findings.All(f => !string.IsNullOrWhiteSpace(f.Value)) && health.FreePercent is > 0 and <= 100);
+        check("Adapter inventory", !(await scanner.AdaptersAsync(stop)).IsDefault);
+        var catalog = await scanner.CachedUpdatesAsync(stop).WaitAsync(stop);
+        Console.WriteLine(catalog);
+        check("Catalog response", catalog.Contains("catalog"));
+        var local = WindowsScanner.NetworkTest();
+        check("Loopback integration", (await local.RunAsync(local.Review(Destination.Local), true, null, stop)).Received == 10);
+    }
+}

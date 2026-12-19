@@ -35,8 +35,18 @@ internal static class Channel
         await pipe.WaitForConnectionAsync(stop);
         var nonce = Guid.NewGuid();
         await pipe.WriteAsync(nonce.ToByteArray(), stop);
-        var request = Decode(await Read(pipe, 19, stop), nonce);
+        var wire = await Read(pipe, 19, stop);
         using var client = Trust.CheckClient(pipe);
+        if (wire[0] == 2)
+        {
+            var kind = Servicing.Parse(wire, nonce);
+            timeout.CancelAfter(Timeout.Infinite);
+            using var store = new RegistryStore();
+            var outcome = await Servicing.Run(new WindowsServiceHost(pipe), store, kind, nonce, Trust.Sid(), TimeProvider.System);
+            await pipe.WriteAsync(new byte[] { (byte)outcome }, stop);
+            return;
+        }
+        var request = Decode(wire, nonce);
         timeout.CancelAfter(TimeSpan.FromMinutes(4));
         var sid = Trust.Sid();
         var authority = new Authority(sid, request);
@@ -55,7 +65,11 @@ internal static class Channel
         await pipe.WriteAsync(new byte[] { 3 }, stop);
     }
 
-    internal static async Task Execute(ActionKind action, string family)
+    internal static Task Execute(ActionKind action, string family) => Connect(action, family, null);
+    internal static async Task<RepairResult> Repair(RepairKind kind) =>
+        await Connect(null, null, kind) ?? throw new InvalidDataException();
+
+    static async Task<RepairResult?> Connect(ActionKind? action, string? family, RepairKind? kind)
     {
         Trust.Self(false);
         using var broker = Process.Start(new ProcessStartInfo(Trust.Image)
@@ -71,7 +85,16 @@ internal static class Channel
             PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
         await pipe.ConnectAsync(stop);
         Trust.CheckServer(pipe, broker);
-        var request = new Request(action, family, new Guid(await Read(pipe, 16, stop)));
+        var challenge = new Guid(await Read(pipe, 16, stop));
+        if (kind.HasValue)
+        {
+            await pipe.WriteAsync(Servicing.Frame(kind.Value, challenge), stop);
+            timeout.CancelAfter(Timeout.Infinite);
+            var outcome = (RepairResult)(await Read(pipe, 1, stop))[0];
+            Require(Enum.IsDefined(outcome) && outcome is not (RepairResult.Started or RepairResult.Approved));
+            return outcome;
+        }
+        var request = new Request(action!.Value, family!, challenge);
         await pipe.WriteAsync(Encode(request), stop);
         timeout.CancelAfter(TimeSpan.FromMinutes(4));
         var length = BitConverter.ToInt32(await Read(pipe, 4, stop));
@@ -89,5 +112,6 @@ internal static class Channel
         await Platform.Deploy(ticket);
         await pipe.WriteAsync(new byte[] { 2 }, stop);
         Require((await Read(pipe, 1, stop))[0] == 3);
+        return null;
     }
 }

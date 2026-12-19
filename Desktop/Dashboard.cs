@@ -19,6 +19,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
     public bool Ready => !Busy;
     public bool Expert { get => expert; set { expert = value; Lab.Expert=value; Lab.Notify(); risk = "All levels"; UpdatePlan(); } }
     public PerformanceLab Lab { get; } = new(scanner as IMeter);
+    public SystemTools Tools {get;}=new(scanner as ICheckup,WindowsScanner.NetworkTest());
     public string Filter { get => filter; set { filter = value; Refresh(); } }
     public string Category { get => category; set { if (value != null && value != category) { category = value; Refresh(); } } }
     public string Risk { get => risk; set { if (value != null && value != risk) { risk = value; Refresh(); } } }
@@ -55,7 +56,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
     public void Cancel() => active?.Cancel();
     public async Task Scan()
     {
-        if (Busy || Lab.Busy) return;
+        if (Busy || Lab.Busy || Tools.Busy) return;
         using var request = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         active = request;
         Status = "Reading this PC…";
@@ -66,6 +67,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
             var next = await scanner.ScanAsync(request.Token).WaitAsync(request.Token);
             request.Token.ThrowIfCancellationRequested();
             sample = next;
+            Tools.SetSnapshot(sample);
             Lab.FreePercent=next.FreePercent;
             Lab.Notify();
             Apps = new(next);
@@ -77,6 +79,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
         catch (Exception ex)
         {
             sample = null;
+            Tools.SetSnapshot(null);
             Lab.FreePercent=null;
             Lab.Notify();
             Apps = new(null);

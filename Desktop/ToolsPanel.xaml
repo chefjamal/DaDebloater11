@@ -1,0 +1,124 @@
+<UserControl x:Class="DaDebloater11.ToolsPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources>
+  <BooleanToVisibilityConverter x:Key="Show"/>
+  <Style TargetType="TextBlock">
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="Title" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="17"/>
+   <Setter Property="Margin" Value="0,6,0,6"/>
+  </Style>
+  <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="Opacity" Value=".78"/><Setter Property="FontSize" Value="13"/>
+   <Setter Property="Margin" Value="0,5,0,6"/>
+  </Style>
+  <Style x:Key="Row" TargetType="Border">
+   <Setter Property="CornerRadius" Value="9"/><Setter Property="Background" Value="#11888888"/>
+   <Setter Property="Padding" Value="14,9"/><Setter Property="Margin" Value="0,6,0,0"/>
+  </Style>
+  <DataTemplate x:Key="Reading">
+   <Border Style="{StaticResource Row}">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <TextBlock Text="{Binding Label}" Margin="0,0,8,0" FontWeight="SemiBold"/>
+     <TextBlock Grid.Column="1" Text="{Binding Value}"/>
+    </Grid>
+   </Border>
+  </DataTemplate>
+ </UserControl.Resources>
+ <DockPanel>
+  <StackPanel DockPanel.Dock="Top">
+   <Border Background="#2261B6A8" Margin="0,0,0,8" Padding="14,10" CornerRadius="9">
+    <DockPanel>
+     <Button Content="Stop" Click="Stop" DockPanel.Dock="Right" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
+     <Button x:Name="RefreshButton" Content="Refresh" Click="Refresh" DockPanel.Dock="Right" Margin="8,0,0,0" Visibility="{Binding Ready,Converter={StaticResource Show}}"/>
+     <TextBlock Text="{Binding Status}"/>
+    </DockPanel>
+   </Border>
+   <ProgressBar Height="3" IsIndeterminate="{Binding Busy}" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
+  </StackPanel>
+  <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
+   <StackPanel Margin="0,0,10,15" IsEnabled="{Binding Ready}">
+    <StackPanel x:Name="Privacy" Visibility="Collapsed">
+     <TextBlock Text="{Binding PrivacyNotice}" Style="{StaticResource Hint}"/>
+     <TextBlock Text="These controls open Windows Settings. Return here and refresh to reread available preferences. Options vary with edition and policy."/>
+     <ItemsControl x:Name="Preferences" ItemsSource="{Binding Controls}" Margin="0,8,0,0">
+      <ItemsControl.ItemTemplate><DataTemplate>
+       <Border Style="{StaticResource Row}">
+        <DockPanel>
+         <Grid DockPanel.Dock="Right" IsEnabled="{Binding DataContext.Personal,RelativeSource={RelativeSource AncestorType=UserControl}}">
+          <Button Content="Open settings" IsEnabled="{Binding CanReview}" Margin="16,0,0,0" Click="OpenPreference" VerticalAlignment="Center"/>
+         </Grid>
+         <StackPanel>
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+          <TextBlock Text="{Binding State}" Style="{StaticResource Hint}"/>
+          <TextBlock Text="{Binding Advice}"/>
+         </StackPanel>
+        </DockPanel>
+       </Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+    </StackPanel>
+    <StackPanel x:Name="Network" Visibility="Collapsed">
+     <TextBlock Text="Round-trip test" Style="{StaticResource Title}"/>
+     <TextBlock Text="One test sends ten 16-byte ICMP echoes, each with a 1.5 second timeout. No DNS lookup or connection to a game is needed."/>
+     <DockPanel Margin="0,10,0,4">
+      <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Review test…" Click="TestClick"/>
+      <ComboBox x:Name="Targets" ItemsSource="{Binding Targets}" DisplayMemberPath="Label" SelectedItem="{Binding Target}" AutomationProperties.Name="Test destination"/>
+     </DockPanel>
+     <TextBlock Text="{Binding Target.Disclosure}" Style="{StaticResource Hint}"/>
+     <ProgressBar Value="{Binding Completed,Mode=OneWay}" Maximum="10" Height="5"/>
+     <StackPanel Visibility="{Binding HasReport,Converter={StaticResource Show}}">
+      <TextBlock Text="{Binding ResultTitle}" Style="{StaticResource Title}"/>
+      <TextBlock Text="{Binding EchoSeries}"/>
+      <ItemsControl ItemsSource="{Binding Metrics}" ItemTemplate="{StaticResource Reading}"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Jitter is the mean absolute difference between consecutive successful round trips. Missing replies break the sequence."/>
+     </StackPanel>
+     <TextBlock Text="Adapters and DNS" Style="{StaticResource Title}"/>
+     <TextBlock Text="{Binding AdapterSummary}"/>
+     <TextBlock Style="{StaticResource Hint}" Text="Addresses stay on this screen. DNS affects name resolution. It does not generally reduce latency in an established session."/>
+     <ItemsControl x:Name="Interfaces" ItemsSource="{Binding Adapters}">
+      <ItemsControl.ItemTemplate><DataTemplate>
+       <Border Style="{StaticResource Row}"><StackPanel>
+        <TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+        <TextBlock Text="{Binding Link}" Style="{StaticResource Hint}"/>
+        <TextBlock Text="{Binding GatewayText,StringFormat='Gateway  ·  {0}'}"/>
+        <TextBlock Text="{Binding DnsText,StringFormat='DNS  ·  {0}'}"/>
+        <TextBlock Text="{Binding Hint}" Style="{StaticResource Hint}"/>
+       </StackPanel></Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+    </StackPanel>
+    <StackPanel x:Name="Health" Visibility="Collapsed">
+     <TextBlock Text="{Binding CheckTime}" Style="{StaticResource Title}"/>
+     <TextBlock Text="Local checks only. Historical errors can persist after a problem is resolved. Review storage warnings and back up your files before servicing."/>
+     <TextBlock Style="{StaticResource Hint}" Text="For high CPU or memory use, open Performance and measure during the slowdown. Use Gaming to check drivers and potential overlay conflicts."/>
+     <ItemsControl x:Name="Findings" ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource Reading}"/>
+     <TextBlock Text="Windows Update" Style="{StaticResource Title}"/>
+     <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Hint}"/>
+     <Button Content="Check local update catalog" Click="Updates" HorizontalAlignment="Left"/>
+     <TextBlock Style="{StaticResource Hint}" Text="Reads cached Windows Update metadata without requesting an online search. No downloads or installations."/>
+    </StackPanel>
+    <StackPanel x:Name="Repairs" Visibility="Collapsed">
+     <TextBlock Text="Repair review" Style="{StaticResource Title}"/>
+     <TextBlock Text="{Binding RepairState}"/>
+     <TextBlock Text="This build provides previews only. No repair or elevation can start here. DISM checks the Windows component store. SFC checks protected files." Style="{StaticResource Hint}"/>
+     <ItemsControl x:Name="Plans" ItemsSource="{Binding Guides}">
+      <ItemsControl.ItemTemplate><DataTemplate>
+       <Border Style="{StaticResource Row}">
+        <StackPanel>
+         <TextBlock FontWeight="SemiBold" Text="{Binding Title}"/>
+         <TextBlock Text="{Binding Purpose}" Margin="0,5"/>
+         <TextBlock Text="{Binding Limits}" Style="{StaticResource Hint}"/>
+        </StackPanel>
+       </Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+    </StackPanel>
+   </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
+</UserControl>

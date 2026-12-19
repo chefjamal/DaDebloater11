@@ -77,13 +77,30 @@ static class Smoke
                 while(vm.Lab.Busy) await Task.Delay(50);
                 window.UpdateLayout();
                 success &= vm.Lab.Hardware!=null && vm.Lab.Advice.Any();
+                var panel=(ToolsPanel)window.FindName("ToolsPanel");
+                foreach(var (page,rows,count) in new[]{("Privacy","Preferences",11),("Network","Interfaces",-1),("Health","Findings",11),("Repairs","Plans",4)})
+                {
+                    nav.SelectedItem=window.FindName(page+"Page");
+                    while(vm.Tools.Busy) await Task.Delay(50);
+                    window.UpdateLayout();
+                    var list=(ItemsControl)panel.FindName(rows);
+                    success &= panel.IsVisible && list.IsVisible && list.Items.Count==(count<0?vm.Tools.Adapters.Length:count);
+                    if(page=="Network")
+                    {
+                        var targets=(ComboBox)panel.FindName("Targets");
+                        success &= targets.SelectedIndex==0 && targets.Items.Count==3;
+                        targets.SelectedIndex=1;
+                        success &= vm.Tools.Target.Id==Destination.Cloudflare && !vm.Tools.HasReport;
+                        targets.SelectedIndex=0;
+                    }
+                }
                 window.Close();
             }));
             app.Run();
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        return thread.Join(TimeSpan.FromSeconds(130)) && success;
+        return thread.Join(TimeSpan.FromSeconds(200)) && success;
     }
 
     static T? Child<T>(DependencyObject root) where T : DependencyObject

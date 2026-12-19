@@ -1,4 +1,5 @@
 # DaDebloater11
+Keep privacy changes in Windows Settings. Network tests require fresh destination-specific consent. Only loopback is permitted in integration tests. Keep offline update lookup explicit and repair execution confined to unenrolled Maintenance. Use fake servicing hosts in tests.
 Read PROGRESS.md, SECURITY.md and TWEAKS.md before edits. Keep the repository private. Update the roadmap, catalog, changelog and handoff with meaningful changes.
 Use C# on .NET 10 LTS, native WPF and a UI-independent engine. Keep the default experience simple. Expert never changes authorization. No remote scripts, arbitrary commands, telemetry, bundled optimizers, service lists, security weakening, anti-cheat interference, memory cleaners, boot hacks or routine cache deletion.
 Phase 1 is observational only. Fail closed on missing evidence, unsupported builds and management uncertainty. Never optimize this host. Mock all writes in normal tests. Real changes require explicit authorization and disposable snapshot VMs. Follow SECURITY.md before adding any executor.

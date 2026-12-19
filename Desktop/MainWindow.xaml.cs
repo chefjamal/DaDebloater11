@@ -12,12 +12,25 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = model;
         model.Lab.Logged+=model.Record;
-        Loaded += async (_,_) => { await model.Scan(); await CheckGaming(); };
-        Closed += (_,_) => { model.Cancel(); model.Lab.Cancel(); };
+        model.Tools.Logged+=model.Record;
+        Loaded += async (_,_) => { await model.Scan(); await LoadPage(); };
+        Closed += (_,_) => { model.Cancel(); model.Lab.Cancel(); model.Tools.Cancel(); };
     }
 
-    Task CheckGaming() => IsLoaded && Nav.SelectedItem==GamingPage && model.Lab.Hardware==null &&
-        model.Ready ? model.Lab.Inspect() : Task.CompletedTask;
+    ToolPage? SelectedTool=>Nav.SelectedItem==PrivacyPage?ToolPage.Privacy:
+        Nav.SelectedItem==NetworkPage?ToolPage.Network:Nav.SelectedItem==HealthPage?ToolPage.Health:
+        Nav.SelectedItem==RepairsPage?ToolPage.Repairs:null;
+
+    async Task LoadPage()
+    {
+        if(!IsLoaded || !model.Ready || model.Tools.Busy || model.Lab.Busy) return;
+        if(Nav.SelectedItem==GamingPage && model.Lab.Hardware==null) await model.Lab.Inspect();
+        if(SelectedTool is {} page && page!=ToolPage.Repairs)
+        {
+            await model.Tools.Load(page);
+            if(SelectedTool!=page) await LoadPage();
+        }
+    }
 
     async void Navigate(object sender, SelectionChangedEventArgs e)
     {
@@ -25,15 +38,18 @@ public partial class MainWindow : Window
         bool apps = Nav.SelectedItem == DebloatPage;
         bool lab = Nav.SelectedItem==GamingPage || Nav.SelectedItem==PerformancePage || Nav.SelectedItem==BenchmarksPage;
         LabHost.Visibility=lab ? Visibility.Visible : Visibility.Collapsed;
-        ReviewBanner.Visibility=lab ? Visibility.Collapsed : Visibility.Visible;
-        ScanButtons.Visibility=lab ? Visibility.Collapsed : Visibility.Visible;
+        bool tools=SelectedTool!=null;
+        ToolsHost.Visibility=tools ? Visibility.Visible:Visibility.Collapsed;
+        if(SelectedTool is {} page) ToolsPanel.ShowPage(page);
+        ReviewBanner.Visibility=lab || tools ? Visibility.Collapsed : Visibility.Visible;
+        ScanButtons.Visibility=lab || tools ? Visibility.Collapsed : Visibility.Visible;
         if(lab) LabPanel.ShowPage(Nav.SelectedItem==GamingPage,Nav.SelectedItem==BenchmarksPage);
         InventoryPanel.Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
-        Scroll.Visibility = apps || lab ? Visibility.Collapsed : Visibility.Visible;
+        Scroll.Visibility = apps || lab || tools ? Visibility.Collapsed : Visibility.Visible;
         for (int i = 0; i < Pages.Children.Count; i++)
             Pages.Children[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToTop();
-        await CheckGaming();
+        await LoadPage();
     }
 
     // ThemeMode is a preview API in WPF 10. Keep its use confined to presentation.
@@ -43,6 +59,6 @@ public partial class MainWindow : Window
 #pragma warning restore WPF0001
     void ReviewClick(object sender, RoutedEventArgs e) => Nav.SelectedIndex = 1;
     void ClearClick(object sender, RoutedEventArgs e) => model.Apps.Clear();
-    async void ScanClick(object sender, RoutedEventArgs e) { await model.Scan(); await CheckGaming(); }
+    async void ScanClick(object sender, RoutedEventArgs e) { await model.Scan(); await LoadPage(); }
     void CancelClick(object sender, RoutedEventArgs e) => model.Cancel();
 }

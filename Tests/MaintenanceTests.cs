@@ -17,7 +17,7 @@ internal static class MaintenanceTests
     static readonly Entry Framework = new(Source.Package, "Framework", "Publisher", "Runtime_1.0.0.0_x64__vendor",
         "1.0.0.0", "Current user", "Runtime_vendor", false, [], InstallState.Framework);
     static Request New(ActionKind kind = ActionKind.Remove) => new(kind, News.Family, Guid.NewGuid());
-    sealed class Storage : IStore
+    internal sealed class Storage : IStore
     {
         public readonly Dictionary<string, byte[]> Vault = new() { ["Authentication"] = RandomNumberGenerator.GetBytes(32) };
         public readonly Dictionary<string, byte[]> History = new();

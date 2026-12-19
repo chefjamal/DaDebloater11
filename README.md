@@ -1,5 +1,5 @@
 # DaDebloater11
-Private 0.4.0 preview for Windows 11 x64. Inspect a PC and compare measurements. No settings are changed by the app. This build is unsigned.
+Private 0.5.0 preview for Windows 11 x64. Inspect a PC and compare measurements. No settings are changed by the app. This build is unsigned.
 
 Phase 3.5 adds a separately compiled, disabled [maintenance client and broker](MAINTENANCE.md). The portable preview excludes them. Signing, protected installation and live Windows 11 VM verification remain pending. No installer is shipped.
 
@@ -7,6 +7,13 @@ Phase 3.5 adds a separately compiled, disabled [maintenance client and broker](M
 Use the [Microsoft .NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) or the .NET 10 SDK. Compare the ZIP with its SHA-256 file using Get-FileHash. Extract all files into a trusted folder and open DaDebloater11.exe as a regular user. Keep the DLLs together. Close and delete the extracted folder to uninstall. No service, scheduled task, account or telemetry.
 
 The initial scan runs automatically. Select Review plan for individual observations and reasons, Diagnostics for more hardware and Windows details, Session log for the last 100 events. Expert mode adds a CPU contention hypothesis and source information. Preferences and logs last only for this process. Scan PC refreshes the snapshot. Cancel keeps the previous results. A pending WMI read may finish on a background thread after cancellation.
+
+## Privacy, Network and Windows health
+Open Privacy to review eleven topics. On supported personal PCs, Open settings takes you to the relevant Windows page. Record the original preference there, make any change yourself and refresh when you return. Available controls vary with Windows edition, build, policy and app type. Clearing history can be permanent.
+
+Network lists adapters, gateway addresses and DNS servers. The default echo test stays on this PC. Choose Cloudflare or Google only if you want to send ten ICMP echoes to that address. The confirmation shows who receives them. A failed echo can reflect filtering. Repeat under the same conditions before drawing conclusions. Stop discards an unfinished test.
+
+Windows health checks local restart indicators, power, storage, devices, Defender and recent system errors. The optional update search uses cached metadata. Verify current patch status separately in Windows Update. Repairs shows prerequisites and four servicing plans. This preview cannot run SFC or DISM. See [maintenance limits](MAINTENANCE.md) before considering any repair.
 
 ## Gaming and performance
 Open Gaming for hardware-aware checks and shortcuts to Windows Settings. Performance samples local system activity on demand. Benchmarks imports existing PresentMon CSVs and lets you select a single game stream. Use Before and After for repeated comparable runs. Export a JSON report to a new local file before closing. The [measurement guide](BENCHMARKS.md) covers formulas, safe comparisons and supported inputs. No capture service is required. The app does not record gameplay, modify drivers or clear shader caches.
@@ -31,7 +38,7 @@ dotnet run --project Tests -c Release --no-build -- --scan --ui
 ./Package.ps1
 ```
 
-Tests is a console harness that exits nonzero on failure. The optional scan and UI switches read the local PC and briefly open the desktop window. CI uses synthetic tests. Package.ps1 creates a framework-dependent ZIP and checksum in artifacts after the Release build. The ZIP is generated locally. See PROJECT_SPEC.md, SECURITY.md, TWEAKS.md, ROADMAP.md and QA.md for design, evidence and release gates.
+Tests is a console harness that exits nonzero on failure. The optional --scan reads the local PC and cached update catalog and tests loopback. The --ui switch opens the desktop briefly. CI uses synthetic operations and non-destructive local checks. Package.ps1 creates a framework-dependent ZIP and checksum in artifacts after the Release build. The ZIP is generated locally. See PROJECT_SPEC.md, SECURITY.md, TWEAKS.md, ROADMAP.md and QA.md for design, evidence and release gates.
 
 ## Phase 2 developer tests
 Only Tests references Transactions. The normal harness runs encrypted journal and simulated rollback checks on Windows x64. Use a local NTFS checkout with a working Windows user profile, DPAPI, hard-link creation and permission to launch the test executable. No elevation is required. Restricted sandboxes may block the hard-link fixture.

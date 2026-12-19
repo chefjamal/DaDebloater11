@@ -1,4 +1,10 @@
 # Test matrix
+## Phase 5
+- [x] Local Debug and Release with eleven Settings destinations, stored preference mapping, adapter queries, local health findings, offline update metadata, ten loopback echoes and WPF navigation. No Settings changes or public probes.
+- [x] Synthetic consent refusal, expiry, cancellation, overlap, malformed replies, loss and jitter gaps, repair frames, nonce replay, health gates, interruption, restore point failure, backup refusal, verification order and restart outcomes.
+- [ ] Check the actual Settings pages on supported personal and managed Windows editions. Exercise missing providers, high contrast, DPI, VPN, IPv6-only networks, captive portals and authorized external targets with packet capture.
+- [ ] After signed provisioning in snapshot Windows 11 VMs, verify broker identity, native loading, DISM policy and offline behavior, SFC results across locales, UAC refusal, no-op healthy scans, corrupt images, missing sources, System Restore and recovery from independent backups. Interrupt each stage and reconcile protected records before retry.
+
 ## Phase 4
 - [x] Local Debug and Release with CPU, memory, disk, queue, GPU, display and cache probes, WPF measurement, frame import and navigation.
 - [x] Check known interval series, spike positions, short tails, mixed captures, malformed CSV, missing data, CPU topology records, cancellation, spread, export privacy and protected file destinations.

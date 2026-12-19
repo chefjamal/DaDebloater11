@@ -1,8 +1,18 @@
-# Maintenance 3.5 · validation build only
+# Maintenance · validation build only
 
 The normal desktop and ZIP remain read-only. Maintenance is a separate Windows executable with a client and a one-request broker. The repository has no enrolled signing certificate. Main exits with code 10 before opening a window, asking for elevation, connecting a pipe or touching the journal. No runtime configuration enables it. There is no signed installation package.
 
-## Execution contract
+## Phase 5 Windows servicing
+
+The same trusted client, exclusive lease, authenticated pipe and signer gates apply. Version 2 uses 19 bytes containing the version, fixed repair ID, zero reserved byte and server challenge. Only a result code returns. The client previews scope before UAC. The broker checks the supported unmanaged system, power, available space, restart indicators and client identity. Each approval defaults to decline. The broker rechecks prerequisites and a two-minute approval window before starting work. Long operations can continue beyond that window. Never forcibly terminate servicing on a UI timeout.
+
+The broker records the spent nonce, pending marker and authenticated DPAPI records for start, write approval and outcome in the protected store. An interruption can leave a pending marker that blocks subsequent servicing. Preserve the journal and review CBS, DISM and Windows recovery state with an administrator. No automatic replay, rollback, restart or marker reset. These records cannot restore system files. Repairs require a separate confirmation of an independent verified backup and a successful System Restore API call. The backup is user-attested. Automated verification and an audited reconciliation tool remain release gates.
+
+The [DISM scan](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/dism/dismcheckimagehealth-function?view=windows-11) must identify repairable corruption before [image repair](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/dism/dismrestoreimagehealth-function?view=windows-11). No alternate source is accepted. LimitAccess is set, and a detected servicing policy key blocks restore. Missing local payloads can stop repair. A restart result defers verification, otherwise the image is scanned again.
+
+[SFC](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sfc) runs from System32 with a fixed argument. File repair requires a healthy image, verification and explicit confirmation of damage in the current CBS log. A nonzero process exit stops the workflow for review. A zero exit still requires log review. File repair runs verification again. Validate exit behavior across Windows builds and locales in the lab.
+
+## Package execution contract
 
 1. A standard user selects one reviewed family and removal or restoration in the maintenance window. No wildcards, all-user operations, deprovisioning or desktop uninstall commands exist. The client requests UAC for the same installed executable with a single fixed broker argument. Both processes must run under the same account in the same interactive session. A different administrator account is unsupported.
 2. The broker serializes sessions with an existing lock file. The first-instance named pipe restricts access to the SID and denies network logons. The client checks the PID against the process launched via UAC. The broker checks the client image, SID, non-admin token, process session and pipe impersonation identity. The broker reads a fixed 19-byte request containing a protocol version, verb, reviewed family index and random challenge. It accepts no caller-supplied path, script, package full name or serialized object.

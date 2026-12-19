@@ -1,3 +1,6 @@
+# 0.5.0 preview
+Added Privacy, Network, Windows health and Repairs. Review Windows preferences, inspect adapters, measure echo latency, loss and jitter with consent, and review local health and cached updates. Added gated SFC and DISM workflows to the separate disabled maintenance build.
+
 # 0.4.0 preview
 Added Gaming, Performance and Benchmarks pages. Compare repeated system samples, select one PresentMon stream, inspect frame spikes and export local JSON. Added boot-event and cache diagnostics, hardware-aware guidance and Windows Settings shortcuts. No automated changes or live game capture.
 

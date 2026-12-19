@@ -1,3 +1,8 @@
+# Phase 5 · 0.5.0 preview
+Privacy, Network, Windows health and Repairs pages are in Desktop/ToolsPanel. Core owns the allowlists, measurements and repair prerequisites. Windows supplies local checks and the optional ICMP transport. Maintenance/Servicing.cs implements the gated broker workflow. The portable app never initiates servicing.
+
+Debug and Release each passed 434 local checks including --scan --ui --presentmon-fixtures, local update metadata and loopback. ZIP hash and dependency isolation verified. No public test packets, Windows preference changes, elevation, restore point creation or live servicing. Signing, independent review, backup validation, interrupted-operation reconciliation and isolated Windows 11 trials remain pending. See QA.md and MAINTENANCE.md before Phase 6.
+
 # Phase 4 · 0.4.0 preview
 Implemented Gaming, Performance and Benchmarks with local diagnostics, guidance, timed samples, PresentMon analysis, before and after comparisons and JSON export. Key paths and formulas are in PROJECT_SPEC.md and BENCHMARKS.md. Desktop remains independent of maintenance. No optimization changes or external capture tools were run.
 

@@ -199,9 +199,10 @@ internal sealed class RestorePoint : IDisposable
     [DllImport("srclient.dll", ExactSpelling = true)]
     static extern bool SRSetRestorePointW(ref Info info, out Status status);
     Info info;
-    internal RestorePoint(ActionKind action)
+    internal RestorePoint(ActionKind? action=null)
     {
-        info = new() { Event = 100, Type = action == ActionKind.Remove ? 1u : 0u, Description = "DaDebloater11 package registration" };
+        info = new() { Event = 100, Type = action switch {null=>12u,ActionKind.Remove=>1u,_=>0u},
+            Description = action==null?"DaDebloater11 Windows repair":"DaDebloater11 package registration" };
         Require(SRSetRestorePointW(ref info, out var status) && status.Error == 0 && status.Sequence > 0);
         info.Sequence = status.Sequence;
     }
