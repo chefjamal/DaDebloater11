@@ -1,4 +1,12 @@
 # Test matrix
+## Phase 3.5
+- [x] Local non-destructive tests cover request framing, unauthorized process rejection, installation ACL policy, review binding, stale nonce rejection, consent, encrypted records, journal mutation, fault injection, verification and interrupted-state reconciliation.
+- [x] Verify read-only Appx eligibility and desktop smoke locally. Confirm package isolation.
+- [ ] In a separately authorized disposable Windows 11 x64 VM, record edition, build, account scopes, snapshot ID and signed artifact hashes. Use synthetic app data and a recovery checkpoint. Revert and verify the snapshot after each destructive scenario.
+- [ ] Validate signed installation, protected keys, owner and ACL checks, signer pin, offline trust, expired and revoked signatures, startup environment and DLL search paths. Test UAC denial, a different administrator, multiple sessions, rejected network peers, replay, stale clients, locked files and concurrent operations.
+- [ ] With the exact version retained in a second test account, exercise removal and re-registration for each reviewed family. Compare both accounts, provisioning, data loss, dependencies, package status and launchability after reboot. Verify unretained, changed, nonremovable, managed and protected entries are blocked.
+- [ ] Validate actual restore point begin and end behavior, registry flush failures, journal corruption, process exits at every boundary, interrupted deployment, alternate package versions, feature updates and missing payloads. Complete the existing regression matrix before enabling release builds.
+
 ## Phase 3
 - [x] Match current-user inventory count with Windows. Exercise live package dependencies and desktop enumeration.
 - [x] Reject lookalikes, unknown identities, unsupported package states, stale selections, incomplete scans, protected components, dependency conflicts, mixed requests and managed systems.

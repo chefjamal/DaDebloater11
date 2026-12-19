@@ -45,6 +45,15 @@ public static class Debloat
         ["Clipchamp.Clipchamp_yxz26nhyzhsrt"] = "Keep if you edit videos. Back up projects and local media first."
     };
 
+    public static ImmutableArray<string> ReviewedFamilies { get; } = [.. Catalog.Keys.Order(StringComparer.Ordinal)];
+
+    public static bool ReviewedIdentity(string family, string fullName)
+    {
+        var fields = fullName.Split('_');
+        return Catalog.ContainsKey(family) && fields.Length == 5 &&
+            Exact(new(Source.Package,"","",fullName,fields[1],"",family));
+    }
+
     static bool Exact(Entry item)
     {
         var fields = item.Identity.Split('_');

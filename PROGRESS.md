@@ -1,3 +1,8 @@
+# Phase 3.5 · disabled maintenance implementation
+Maintenance contains the gated WPF client, broker protocol, peer verification, protected journal and Windows adapters. Tests/MaintenanceTests.cs covers policy, transport rejection, DPAPI, HMAC, transitions and synthetic faults. Local Debug and Release each built with zero warnings and passed 268 checks including the read-only Appx query and WPF smoke. The portable app remains 0.3.0 and excludes maintenance and simulation code.
+
+The user selected disposable GitHub Windows Server runners for non-destructive checks. Hyper-V and Sandbox were disabled, with no configured Windows 11 VM, signing identity or self-hosted runner found. No host feature changes or real deployment, elevation, HKLM writes or System Restore tests performed. No signing material enrolled. Next work is the independent review, installer and isolated Windows 11 test matrix in MAINTENANCE.md and QA.md. Do not call this production-ready.
+
 # Phase 3 · inventory and debloat preview
 0.3.0-preview adds Windows/AppInventory.cs, Core/Applications.cs, Desktop/AppReview.cs and Tests/AppTests.cs. Debloat filters packages, installed desktop registrations and Run entries. Five exact package families can enter manual review after validation. The app remains read-only. The unsigned portable ZIP now includes two Microsoft Windows Runtime assemblies and Package.ps1 verifies its contents.
 

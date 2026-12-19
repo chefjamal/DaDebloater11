@@ -1,6 +1,8 @@
 # DaDebloater11
 Private 0.3.0 preview for Windows 11 x64. Inspect a PC and see why a check warrants attention. No settings are changed. This build is unsigned.
 
+Phase 3.5 adds a separately compiled, disabled [maintenance client and broker](MAINTENANCE.md). The portable preview excludes them. Signing, protected installation and live Windows 11 VM verification remain pending. No installer is shipped.
+
 ## Run
 Use the [Microsoft .NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) or the .NET 10 SDK. Compare the ZIP with its SHA-256 file using Get-FileHash. Extract all files into a trusted folder and open DaDebloater11.exe as a regular user. Keep the DLLs together. Close and delete the extracted folder to uninstall. No service, scheduled task, account or telemetry.
 

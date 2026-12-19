@@ -1,4 +1,5 @@
 # Observation catalog
+Phase 3.5 retains the five-family review list. Its separate maintenance path is disabled. A candidate would additionally require a removable Store registration, verified dependencies and an independently retained exact copy. Re-registration is conditional and local app data may be permanently lost. Never include these removals in automatic profiles.
 ## Phase 3 manual review
 The five reviewed package families below were matched to Store package registrations on a Windows 11 26H2 PC. Inclusion only identifies a user-facing feature to consider. Removability, Store availability and recovery of local data remain unverified. No automatic profile includes these entries.
 

@@ -1,3 +1,6 @@
+# Unreleased · Phase 3.5
+Added an unenrolled maintenance client and one-shot broker, constrained IPC, protected registration journal, conditional current-user removal and re-registration adapters, failure tests and two Windows Server CI jobs. Production activation and Windows 11 VM tests remain pending.
+
 # 0.3.0 preview
 Added current-user package, desktop and startup inventories, provisioning coverage notices, reverse package references and manual current-user removal previews. Added portable archive verification. No uninstall functionality is enabled.
 

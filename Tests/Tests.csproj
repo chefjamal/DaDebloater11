@@ -4,5 +4,6 @@
   <ItemGroup>
     <ProjectReference Include="../Desktop/Desktop.csproj"/>
     <ProjectReference Include="../Transactions/Transactions.csproj"/>
+    <ProjectReference Include="../Maintenance/Maintenance.csproj"/>
   </ItemGroup>
 </Project>

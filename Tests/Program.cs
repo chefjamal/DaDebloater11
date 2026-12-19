@@ -96,6 +96,8 @@ if (args.Contains("--scan"))
     Check("Package dependencies",apps.Entries.Any(x => !x.Dependencies.IsDefaultOrEmpty));
     Check("Live app dry run",Debloat.Preview(scan,findings.Where(x => x.Selectable).Select(x => x.App.Identity),
         DateOnly.FromDateTime(DateTime.Today)).Length == findings.Count(x => x.Selectable));
+    var removable=await DaDebloater11.Maintenance.Platform.Removable(timeout.Token);
+    Check("Read-only Appx eligibility",removable.Length>0 && removable.All(id=>id.Contains('_')));
 }
 var vm = new Dashboard(new Fake(host));
 await vm.Scan();
@@ -113,6 +115,7 @@ var broken = new Dashboard(new Fake(null));
 await broken.Scan();
 Check("Scanner failure",broken.Ready && broken.Plan.Length==0 && broken.Status.Contains("failed"));
 AppTests.Run(Check,host);
+await MaintenanceTests.Run(Check,host);
 TransactionTests.Run(Check);
 if (args.Contains("--ui")) Check("WPF navigation and review",Smoke.Run());
 Console.WriteLine($"{count} checks passed.");
