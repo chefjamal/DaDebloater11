@@ -32,6 +32,10 @@ Record the returned VM ID. Use Hyper-V Manager to connect to the new VM and boot
 
 Give the virtual machine console keyboard focus before startup. Press Space when prompted to boot from DVD. If the blank guest shows a UEFI boot summary after missing the prompt, choose Restart now inside the guest and retry. If the failure persists, verify the mounted image, its digest, DVD boot order and Secure Boot template. Keep Secure Boot enabled. During subsequent Windows installation restarts let the DVD prompt expire so the guest can boot from disk.
 
+### Offline runtime
+
+After reaching the Windows desktop, swap the Windows DVD for a data ISO containing just the verified Microsoft installer. Compare the installer SHA-256 inside the guest against the host build record and check its Microsoft signature before launch. The owner handles any license terms. Confirm that the guest's x64 `dotnet --list-runtimes` includes `Microsoft.WindowsDesktop.App 10.0.x`. Eject the ISO and complete any required guest restart before preflight.
+
 ## Desktop cycle
 
 Build the Lab package following RELEASE.md. Use a freshly built MSIX within its two-day validity. Independently confirm the expected SHA-256 from the successful build, package identity and intended VM ID. From the repository root on the lab host run
