@@ -1,6 +1,6 @@
 # Windows 11 isolated validation
 
-**Status** — The orchestration and refusal tests use simulated machines. The live path has not run. It is separate from GitHub Actions and excluded from both desktop packages. No code here enrolls the maintenance signer.
+**Status** — Guest creation and the pre-boot configuration checks have run on Hyper-V. The deployment and rollback cycle has only run in simulation. The lab is separate from GitHub Actions and excluded from both desktop packages. No code here enrolls the maintenance signer.
 
 ## Before running
 
@@ -27,6 +27,10 @@ $media = @{
 The script requires at least 128 GiB free in the default Hyper-V disk location. It refuses to reuse an existing VM or disk. It creates a powered-off Generation 2 machine with 8 GiB RAM, four virtual processors, a 100 GiB dynamic VHDX, Secure Boot, a virtual TPM and no virtual network adapter. It sets DVD boot first and uses manual production-only checkpoints. If provisioning fails, inspect the partial VM before taking further action. There is no automatic deletion.
 
 Record the returned VM ID. Use Hyper-V Manager to connect to the new VM and boot the installer. Only the owner should handle licensing, edition selection and account steps. Stop if Windows requires an online setup flow. Keep the guest isolated and avoid account or setup workarounds. Prepare the guest's x64 .NET 10 Desktop Runtime from a verified Microsoft offline installer. Eject installation media and confirm the clean baseline before the desktop cycle.
+
+### First boot
+
+Give the virtual machine console keyboard focus before startup. Press Space when prompted to boot from DVD. If the blank guest shows a UEFI boot summary after missing the prompt, choose Restart now inside the guest and retry. If the failure persists, verify the mounted image, its digest, DVD boot order and Secure Boot template. Keep Secure Boot enabled. During subsequent Windows installation restarts let the DVD prompt expire so the guest can boot from disk.
 
 ## Desktop cycle
 

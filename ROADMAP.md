@@ -7,7 +7,7 @@
 5. Implemented Settings-based privacy review, opt-in echo tests, adapter and DNS inventory, local health checks and gated SFC/DISM workflows. Pending authorized external path trials, Windows edition and policy checks, isolated servicing and recovery validation.
 6. Completed internal review, dependency and packaging gates, compatibility policy tests, portable and MSIX preparation and disposable signing rehearsal. Pending independent review, trusted publisher signing and Windows 11 installation, upgrade and removal tests. See AUDIT.md and RELEASE.md.
 7. Hardened registration and servicing checkpoints and added a Hyper-V desktop validation workflow. Simulated failure cases passed. Live guest installation, rollback, protected provisioning, independent assessment and broker validation remain blocked. See Lab/README.md.
-   - Private ZIP and checksum published. Host provisioning script prepared. Next gate is a verified Hyper-V guest after host restart and licensed Windows setup.
+   - Private ZIP and checksum published. Hyper-V guest creation and isolation checks passed. Complete licensed Windows setup before the live deployment cycle.
 ## Feature priorities
 |Feature|Expected value|Safety and compatibility|Recovery|Cost|
 |---|---|---|---|---|
