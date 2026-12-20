@@ -57,7 +57,7 @@ $guestSoftware = {
                 if ($mode -eq 'Catalog' -and $info.LastTaskResult -eq 7309) {
                     $key = Get-Item -LiteralPath "HKCU:\Software\$base"
                     foreach ($name in $key.GetValueNames()) {
-                        if ($name -cnotmatch '^[A-Za-z0-9.]{1,60}$' -or $key.GetValueKind($name) -ne 'DWord') {
+                        if ($name -cnotmatch '^[A-Za-z0-9._+-]{1,60}$' -or $key.GetValueKind($name) -ne 'DWord') {
                             throw 'Unexpected result'
                         }
                         [pscustomobject]@{Id=$name; ExitCode=$key.GetValue($name)}

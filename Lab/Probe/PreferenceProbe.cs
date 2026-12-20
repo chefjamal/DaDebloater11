@@ -73,6 +73,8 @@ internal static class PreferenceProbe
 
     internal static bool CancelInstall(AutomationElement window)
     {
+        var search = window.FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.AutomationIdProperty,"Search"));
+        ((ValuePattern)search.GetCurrentPattern(ValuePattern.Pattern)).SetValue("Discord.Discord");
         Press(window,"InstallDiscord.Discord");
         if (!SpinWait.SpinUntil(() => window.FindFirst(TreeScope.Descendants,
             new PropertyCondition(AutomationElement.AutomationIdProperty,"ConfirmAction"))?.Current.Name == "Download and install",5000))

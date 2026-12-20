@@ -1,3 +1,10 @@
+function Get-ExpectedCatalog {
+    $ids = @(Select-String -LiteralPath "$PSScriptRoot/../Core/Software.cs" -Pattern '^\s+new\("[^"]+","([A-Za-z0-9._+-]+)",' |
+        ForEach-Object { $_.Matches[0].Groups[1].Value })
+    if ($ids.Count -ne 223 -or @($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw 'Unexpected catalog' }
+    $ids
+}
+
 # Restore whenever a verified checkpoint was acquired, even if staging or deployment fails.
 function Invoke-LabCycle {
     param($Evidence,[scriptblock]$Baseline,[scriptblock]$Checkpoint,[scriptblock]$Exercise,[scriptblock]$Rollback)
@@ -21,8 +28,8 @@ function Invoke-LabCycle {
                 if ($Evidence.Contains('Installers') -and ($Evidence.Installers -join ',') -cne 'Code-InstalledRemoved,Telegram-InstalledRemoved') {
                     throw 'Missing software recovery evidence'
                 }
-                if ($Evidence.Contains('Catalog') -and (!$Evidence.Disconnected -or $Evidence.Catalog.Count -ne 22 -or
-                    @($Evidence.Catalog.Id | Sort-Object -Unique).Count -ne 22 -or
+                if ($Evidence.Contains('Catalog') -and (!$Evidence.Disconnected -or $Evidence.Catalog.Count -ne 223 -or
+                    (Compare-Object (Get-ExpectedCatalog) $Evidence.Catalog.Id -CaseSensitive) -or
                     @($Evidence.Catalog | Where-Object { $_.ExitCode -isnot [int] -or $_.ExitCode -ne 0 }).Count)) {
                     throw 'Incomplete WinGet catalog verification'
                 }

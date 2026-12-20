@@ -1,4 +1,5 @@
 # Phase 9 handoff
+After the live run, Install apps expanded from 22 to 223 entries. All IDs matched the signed Microsoft WinGet index, and each expected host matched a Microsoft manifest. The new lab harness compares the full ID list. The 201 later entries have no live VM evidence. Keep CATALOG.md and the lab checks synchronized with Core/Software.cs.
 The 0.9.0 preview adds six reversible preferences and twelve app choices. The Windows 11 build 26300 run passed all ten Apply and Undo pairs, two offline install and removal cycles, 22 online catalog checks, desktop upgrade and recovery, adapter removal and checkpoint rollback. See QA.md for limits. The host received no application installs or preference changes.
 
 The approved one-time chain extension is consumed. All ten checkpoints remain intact. Use a fresh authorized disposable baseline for future live testing. The guest is offline again. Future network tests and software fixtures need fresh approval. Keep the two installer files, lab binaries and raw evidence out of Git.

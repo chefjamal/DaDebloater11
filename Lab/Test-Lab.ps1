@@ -142,17 +142,18 @@ foreach ($receipt in 'TenRestoredAndInstallCanceled','AppliedOnly','Pending','')
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after preference test' }
 }
 Write-Output 'PASS simulated preference verification and rejection of partial evidence'
-foreach ($fault in 'None','Partial','Duplicate','Failed','Connected','Short') {
+foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
         Preferences='TenRestoredAndInstallCanceled'; Outcome='Incomplete'; Broker='NotRun'
         Installers=@('Code-InstalledRemoved','Telegram-InstalledRemoved')
-        Catalog=@(1..22 | ForEach-Object { [pscustomobject]@{Id="fixture.$_";ExitCode=0} })
+        Catalog=@(Get-ExpectedCatalog | ForEach-Object { [pscustomobject]@{Id=$_;ExitCode=0} })
         Disconnected=$true
     }
     switch ($fault) {
         'Partial' { $record.Installers=@('Code-InstalledRemoved') }
-        'Duplicate' { $record.Catalog[1].Id='fixture.1' }
+        'Duplicate' { $record.Catalog[1].Id=$record.Catalog[0].Id }
+        'WrongId' { $record.Catalog[1].Id='Unknown.Package' }
         'Failed' { $record.Catalog[0].ExitCode=1 }
         'Connected' { $record.Disconnected=$false }
         'Short' { $record.Catalog=$record.Catalog[0..20] }

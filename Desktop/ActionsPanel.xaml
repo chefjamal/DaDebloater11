@@ -60,26 +60,37 @@
       </StackPanel>
      </Border>
     </StackPanel>
-    <StackPanel x:Name="Installers" Visibility="Collapsed">
-     <TextBlock Text="Choose one app to install through Microsoft WinGet. Internet required. Review any installer prompts. To remove an app, use Windows Settings → Apps → Installed apps." Margin="0,0,0,10"/>
-     <TextBox x:Name="Search" AutomationProperties.Name="Search the app catalog" TextChanged="Filter" Margin="0,0,8,12" Padding="8,5" ToolTip="Filter by name or category"/>
-     <TextBlock x:Name="NoMatches" Text="No matching apps." Visibility="Collapsed"/>
-     <ItemsControl x:Name="Catalog">
-      <ItemsControl.ItemTemplate><DataTemplate>
+   </StackPanel>
+  </ScrollViewer>
+  <DockPanel x:Name="Installers" Visibility="Collapsed" IsEnabled="{Binding IsEnabled, ElementName=Body}">
+     <TextBlock DockPanel.Dock="Top" Text="Install one app at a time with Microsoft WinGet. Internet required. Remove apps separately in Windows Settings." Margin="0,0,0,12"/>
+     <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBox x:Name="Search" AutomationProperties.Name="Search the app catalog" TextChanged="Filter" Padding="8,6" MaxLength="120" ToolTip="Search by name, package ID or format"/>
+      <ComboBox Grid.Column="1" x:Name="Category" MinWidth="155" Margin="8,0" SelectionChanged="CategoryChanged" AutomationProperties.Name="Category"/>
+      <Button Grid.Column="2" Content="Clear" Click="ClearFilter"/>
+     </Grid>
+     <TextBlock DockPanel.Dock="Top" x:Name="ResultCount" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"/>
+     <ListBox x:Name="Catalog" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling"
+              VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="Available apps">
+      <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+       <Setter Property="Padding" Value="0"/>
+      </Style></ListBox.ItemContainerStyle>
+      <ListBox.ItemTemplate><DataTemplate>
        <Border Style="{StaticResource Row}">
         <DockPanel>
          <Button Content="Install…" DockPanel.Dock="Right" Click="Preview" VerticalAlignment="Center"
                  AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Name}"/>
          <StackPanel>
           <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="16"/>
-          <TextBlock Style="{StaticResource Hint}"><Run Text="{Binding Category,Mode=OneWay}"/> · <Run Text="{Binding Id,Mode=OneWay}"/></TextBlock>
+          <TextBlock Style="{StaticResource Hint}"><Run Text="{Binding Category,Mode=OneWay}"/> · <Run Text="{Binding InstallKind,Mode=OneWay}"/> · <Run Text="{Binding Id,Mode=OneWay}"/></TextBlock>
          </StackPanel>
         </DockPanel>
        </Border>
-      </DataTemplate></ItemsControl.ItemTemplate>
-     </ItemsControl>
-    </StackPanel>
-   </StackPanel>
-  </ScrollViewer>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+  </DockPanel>
  </DockPanel>
 </UserControl>

@@ -38,7 +38,12 @@ static class Smoke
                 nav.SelectedItem=window.FindName("InstallPage");
                 window.UpdateLayout();
                 var catalog=(ItemsControl)actions.FindName("Catalog");
-                success &= catalog.IsVisible && catalog.Items.Count==22;
+                success &= catalog.IsVisible && catalog.Items.Count==223;
+                var categories=(ComboBox)actions.FindName("Category");
+                categories.SelectedItem="Gaming";
+                window.UpdateLayout();
+                success &= catalog.Items.Count==18;
+                categories.SelectedIndex=0;
                 ((TextBox)actions.FindName("Search")).Text="discord";
                 window.UpdateLayout();
                 success &= catalog.Items.Count==1;

@@ -1,5 +1,8 @@
 # Test matrix
 ## Phase 9
+- [x] Final catalog build passed 1,603 Debug and 1,623 Release checks locally. Tests include exact allowlisted arguments, forged entry rejection, category filtering, multi-word searches and WPF navigation. Both PowerShell test suites passed.
+- [x] After the live run, all 223 IDs in the expanded catalog matched Microsoft's signed source2.msix index. Each expected download host appeared in its corresponding manifest. No additional vendor installers were downloaded or run.
+- [ ] The online VM report below covers the original 22 IDs only. The later 201 additions, category UI and updated lookup probe have no live VM results.
 - [x] Local locked restore, Debug and Release builds passed without warnings. Debug passed 753 checks and Release passed 773 including scan, WPF and PresentMon fixtures. The 18 lab test groups and 10 release checks used no guest installations.
 - [x] On 2026-12-20 the Windows 11 build 26300 guest passed all ten portable preference changes and exact restorations through the signed limited helper. It canceled a desktop install preview. The packaged app passed launch, upgrade from 0.9.0.0 to 0.9.0.1, removal and original registration and binary recovery.
 - [x] Offline limited-token tests installed VS Code 1.151.1 and Telegram Desktop 7.5.3 using the pinned x64 user installers. Both showed the expected user registration, app binary and uninstaller. Both vendor uninstallers completed and those indicators disappeared. No third-party app was signed into.

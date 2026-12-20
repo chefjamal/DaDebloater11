@@ -1,4 +1,5 @@
 # 0.9.0 preview
+Expanded Install apps again to 223 choices with 12 category filters, multi-word search, format labels and a virtualized list. Explicit portable installer selection preserves the user-only scope.
 Added six reversible taskbar and visual preferences, twelve more WinGet apps and separate guest checks for offline installer removal and online catalog availability. Only the lab can run the pinned installer fixtures. The desktop continues to ask before each action.
 
 # 0.8.0 preview

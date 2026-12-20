@@ -23,11 +23,17 @@ public partial class ActionsPanel : UserControl
     bool installing;
     Dashboard Model => (Dashboard)DataContext;
     bool Allowed => DataContext is Dashboard m && m.Ready && m.Tools.Personal && m.Tools.Ready && m.Lab.Ready;
-    public ActionsPanel() => InitializeComponent();
+    public ActionsPanel()
+    {
+        InitializeComponent();
+        Category.ItemsSource = new[] { "All categories" }.Concat(SoftwareCatalog.Categories);
+        Category.SelectedIndex = 0;
+    }
 
     public void ShowPage(bool install)
     {
         installing = install;
+        ContentScroll.Visibility = install ? Visibility.Collapsed : Visibility.Visible;
         Installers.Visibility = install ? Visibility.Visible : Visibility.Collapsed;
         PreferencesPage.Visibility = install ? Visibility.Collapsed : Visibility.Visible;
         ContentScroll.ScrollToTop();
@@ -55,11 +61,14 @@ public partial class ActionsPanel : UserControl
 
     void FilterApps()
     {
-        var matches = SoftwareCatalog.Items.Where(i => $"{i.Name} {i.Category} {i.Id}".Contains(
-            Search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).ToArray();
+        var matches = SoftwareCatalog.Find(Search.Text, Category.SelectedIndex > 0 ? Category.SelectedItem as string : null);
         Catalog.ItemsSource = matches;
-        NoMatches.Visibility = matches.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (matches.Length > 0) Catalog.ScrollIntoView(matches[0]);
+        ResultCount.Text = matches.Length == 0 ? "No matches. Clear filters to see all apps." :
+            $"{matches.Length} of {SoftwareCatalog.Items.Length} apps · Search by name, category or package ID";
     }
+    void CategoryChanged(object sender, SelectionChangedEventArgs e) { if (Catalog != null) FilterApps(); }
+    void ClearFilter(object sender,RoutedEventArgs e) { Category.SelectedIndex = 0; Search.Clear(); Search.Focus(); }
     void Filter(object sender, TextChangedEventArgs e) { if (Catalog != null) FilterApps(); }
     void RefreshClick(object sender, RoutedEventArgs e) => Reset();
     void Cancel(object sender, RoutedEventArgs e) => Reset("Canceled. Nothing changed.");

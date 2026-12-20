@@ -77,10 +77,18 @@ internal static class PreferenceTests
             official.Replace("PreIndexed","Rest"), official.Replace("Identifier","missing"), official.Replace("8weky","other"),
             official.Replace("{","{\"Name\":\"winget\",") })
             check("Reject untrusted source",!SoftwareCatalog.OfficialSource(invalid));
+        check("All categories represented",SoftwareCatalog.Categories.Length==12 &&
+            SoftwareCatalog.Categories.Sum(c=>SoftwareCatalog.Find("",c).Length)==223);
+        check("Combined category and word search",SoftwareCatalog.Find(" chrome GOOGLE ","Browsers").Single().Id=="Google.Chrome.EXE" &&
+            SoftwareCatalog.Find("chrome","Gaming").Length==0 && SoftwareCatalog.Find("","unknown").Length==0);
         foreach (var app in SoftwareCatalog.Items)
         {
-            check($"User-only exact {app.Id}",SoftwareCatalog.InstallArguments(app)
-                .SequenceEqual(["install","--id",app.Id,"--exact","--source","winget","--scope","user","--no-upgrade"]));
+            string[] expected = ["install","--id",app.Id,"--exact","--source","winget","--scope","user","--no-upgrade"];
+            if (app.Format=="portable") expected=[..expected,"--installer-type","portable"];
+            check($"User-only exact {app.Id}",SoftwareCatalog.InstallArguments(app).SequenceEqual(expected));
+            check($"Metadata {app.Id}",Uri.CheckHostName(app.DownloadHost)==UriHostNameType.Dns &&
+                app.Format is "portable" or "user" or "appx" or "msix" && SoftwareCatalog.Find(app.Id,app.Category).Contains(app));
+            check($"Reject forged format {app.Id}",Blocked(()=>SoftwareCatalog.InstallArguments(app with { Format="--override" })));
             check($"Reject forged {app.Id}",Blocked(() => SoftwareCatalog.InstallArguments(app with { Id = app.Id + " --force" })));
         }
     }
