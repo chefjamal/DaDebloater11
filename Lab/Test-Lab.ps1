@@ -3,6 +3,7 @@ $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 . "$PSScriptRoot/Checks.ps1"
 . "$PSScriptRoot/Cycle.ps1"
+. "$PSScriptRoot/Software.ps1"
 . "$PSScriptRoot/Provisioning.ps1"
 $errors=$null
 foreach ($script in 'New-DisposableVM.ps1','Invoke-DisposableVM.ps1') {
@@ -126,12 +127,12 @@ foreach ($order in 'Initial,Upgrade,Recovery','Initial','Initial,Recovery,Upgrad
     if ($record.Rollback -ne 'BaselineVerified' -or $record.Broker -ne 'NotRun') { throw 'Unexpected probe rollback' }
 }
 Write-Output 'PASS ordered automatic launch evidence and rollback on partial results'
-foreach ($receipt in 'FourRestoredAndInstallCanceled','AppliedOnly','Pending','') {
+foreach ($receipt in 'TenRestoredAndInstallCanceled','AppliedOnly','Pending','') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
         Preferences=$receipt; Outcome='Incomplete'; Broker='NotRun'
     }
-    if ($receipt -ceq 'FourRestoredAndInstallCanceled') {
+    if ($receipt -ceq 'TenRestoredAndInstallCanceled') {
         & $cycle
         if ($record.Outcome -ne 'DesktopCycleVerified') { throw 'Preference receipt rejected' }
     } else {
@@ -141,6 +142,30 @@ foreach ($receipt in 'FourRestoredAndInstallCanceled','AppliedOnly','Pending',''
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after preference test' }
 }
 Write-Output 'PASS simulated preference verification and rejection of partial evidence'
+foreach ($fault in 'None','Partial','Duplicate','Failed','Connected','Short') {
+    $record = [ordered]@{
+        UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
+        Preferences='TenRestoredAndInstallCanceled'; Outcome='Incomplete'; Broker='NotRun'
+        Installers=@('Code-InstalledRemoved','Telegram-InstalledRemoved')
+        Catalog=@(1..22 | ForEach-Object { [pscustomobject]@{Id="fixture.$_";ExitCode=0} })
+        Disconnected=$true
+    }
+    switch ($fault) {
+        'Partial' { $record.Installers=@('Code-InstalledRemoved') }
+        'Duplicate' { $record.Catalog[1].Id='fixture.1' }
+        'Failed' { $record.Catalog[0].ExitCode=1 }
+        'Connected' { $record.Disconnected=$false }
+        'Short' { $record.Catalog=$record.Catalog[0..20] }
+    }
+    if ($fault -eq 'None') { & $cycle }
+    elseif ($fault -eq 'Partial') { Assert-ProvisioningBlock $cycle 'Missing software recovery evidence' }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete WinGet catalog verification' }
+    if ($record.Rollback -ne 'BaselineVerified' -or ($record.Outcome -eq 'DesktopCycleVerified') -ne ($fault -eq 'None')) {
+        throw 'Incorrect software rollback evidence'
+    }
+}
+Assert-ProvisioningBlock { Confirm-InstallerFixture "$PSScriptRoot/Cycle.ps1" ('A'*64) } 'Fixture mismatch'
+Write-Output 'PASS synthetic catalog, installer receipt, fixture pin and adapter cleanup checks'
 foreach ($order in 'Exported,AfterUpgrade,AfterRemoval,AfterRecovery','Exported,AfterUpgrade,AfterRecovery','Exported','') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')

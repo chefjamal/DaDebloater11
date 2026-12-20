@@ -48,7 +48,11 @@ public static class PersonalSettings
     {
         const string Journal = @"Software\DaDebloater11\UserUndo";
         const string Explorer = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
-        const string TaskView = "ShowTaskViewButton";
+        static string? ExplorerName(Preference id) => id switch
+        {
+            Preference.TaskView => "ShowTaskViewButton", Preference.TaskbarCenter => "TaskbarAl",
+            Preference.TaskbarFlash => "TaskbarFlashing", Preference.ShowDesktop => "TaskbarSd", _ => null
+        };
         [DllImport("user32.dll", EntryPoint="SystemParametersInfoW", SetLastError=true)]
         static extern bool ReadFlag(uint action, uint param, out int value, uint flags);
         [DllImport("user32.dll", EntryPoint="SystemParametersInfoW", SetLastError=true)]
@@ -56,11 +60,13 @@ public static class PersonalSettings
         static uint GetAction(Preference id) => id switch
         {
             Preference.MenuAnimation => 0x1002, Preference.ComboAnimation => 0x1004,
-            Preference.SmoothLists => 0x1006, _ => throw new ArgumentOutOfRangeException(nameof(id))
+            Preference.SmoothLists => 0x1006, Preference.Tooltips => 0x1016,
+            Preference.ClientAnimations => 0x1042, Preference.DragContents => 0x26,
+            _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
         public Choice Read(Preference id)
         {
-            if (id == Preference.TaskView)
+            if (ExplorerName(id) is string name)
             {
                 foreach (var hive in new[] {Registry.LocalMachine, Registry.CurrentUser})
                 {
@@ -68,21 +74,25 @@ public static class PersonalSettings
                     if (policy?.GetValue("HideTaskViewButton") != null) throw new InvalidOperationException("Task View is managed.");
                 }
                 using var key = Registry.CurrentUser.OpenSubKey(Explorer) ?? throw new IOException();
-                if (!key.GetValueNames().Contains(TaskView,StringComparer.OrdinalIgnoreCase)) return Choice.Default;
-                if (key.GetValueKind(TaskView) != RegistryValueKind.DWord) throw new InvalidDataException();
-                return key.GetValue(TaskView) switch { 0 => Choice.Off, 1 => Choice.On, _ => throw new InvalidDataException() };
+                if (!key.GetValueNames().Contains(name,StringComparer.OrdinalIgnoreCase)) return Choice.Default;
+                if (key.GetValueKind(name) != RegistryValueKind.DWord) throw new InvalidDataException();
+                return key.GetValue(name) switch { 0 => Choice.Off, 1 => Choice.On, _ => throw new InvalidDataException() };
             }
             if (!ReadFlag(GetAction(id),0,out int value,0)) throw new Win32Exception();
             return value == 0 ? Choice.Off : Choice.On;
         }
         public void Write(Preference id, Choice value)
         {
-            if (id == Preference.TaskView)
+            if (ExplorerName(id) is string name)
             {
                 using var key = Registry.CurrentUser.OpenSubKey(Explorer,true) ?? throw new IOException();
-                if (value == Choice.Default) key.DeleteValue(TaskView);
-                else key.SetValue(TaskView,(int)value,RegistryValueKind.DWord);
+                if (value == Choice.Default) key.DeleteValue(name);
+                else key.SetValue(name,(int)value,RegistryValueKind.DWord);
                 key.Flush();
+            }
+            else if (id == Preference.DragContents)
+            {
+                if (!WriteFlag(0x25,value == Choice.On ? 1u : 0u,0,3)) throw new Win32Exception();
             }
             else if (!WriteFlag(GetAction(id)+1,0,value == Choice.On ? 1 : 0,3)) throw new Win32Exception();
         }

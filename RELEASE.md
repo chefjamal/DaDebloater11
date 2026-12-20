@@ -1,4 +1,4 @@
-# Building and validating 0.8.0
+# Building and validating 0.9.0
 
 Before distributing a build with Optimize enabled, require the [preference round trip](Lab/README.md) in addition to the non-destructive tests. Distribute only the verified portable ZIP and matching checksum to private preview users. Disclose the limits of offline installer testing.
 

@@ -15,8 +15,16 @@ function Invoke-LabCycle {
         if ($result -isnot [string] -or $result -cne $expected) { throw 'Guest verification did not complete' }
         if ($interactive) {
             if ($Evidence.Contains('ProbeSHA256')) {
-                if ($Evidence.Contains('Preferences') -and $Evidence.Preferences -cne 'FourRestoredAndInstallCanceled') {
+                if ($Evidence.Contains('Preferences') -and $Evidence.Preferences -cne 'TenRestoredAndInstallCanceled') {
                     throw 'Missing preference recovery evidence'
+                }
+                if ($Evidence.Contains('Installers') -and ($Evidence.Installers -join ',') -cne 'Code-InstalledRemoved,Telegram-InstalledRemoved') {
+                    throw 'Missing software recovery evidence'
+                }
+                if ($Evidence.Contains('Catalog') -and (!$Evidence.Disconnected -or $Evidence.Catalog.Count -ne 22 -or
+                    @($Evidence.Catalog.Id | Sort-Object -Unique).Count -ne 22 -or
+                    @($Evidence.Catalog | Where-Object { $_.ExitCode -isnot [int] -or $_.ExitCode -ne 0 }).Count)) {
+                    throw 'Incomplete WinGet catalog verification'
                 }
                 if (($Evidence.VerifiedLaunches -join ',') -cne 'Initial,Upgrade,Recovery') {
                     throw 'Incomplete automated launch evidence'

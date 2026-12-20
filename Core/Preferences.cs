@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 
 namespace DaDebloater11;
 
-public enum Preference { TaskView, MenuAnimation, ComboAnimation, SmoothLists }
+public enum Preference { TaskView, MenuAnimation, ComboAnimation, SmoothLists, TaskbarCenter, TaskbarFlash, ShowDesktop, Tooltips, ClientAnimations, DragContents }
 public enum Choice : byte { Off, On, Default }
 public sealed record Option(Preference Id, string Title, string Detail);
 public sealed record SavedChoice(Choice Original, Choice Applied);
@@ -23,13 +23,22 @@ public static class Preferences
         new(Preference.TaskView,"Task View button","Hide the taskbar shortcut. Win+Tab still works. Sign out and back in if the taskbar hasn’t refreshed."),
         new(Preference.MenuAnimation,"Menu animations","Remove transitions when supported Windows menus open."),
         new(Preference.ComboAnimation,"Drop-down animations","Remove the sliding effect on classic combo boxes."),
-        new(Preference.SmoothLists,"Smooth list scrolling","Use immediate scrolling in classic lists. Motion may feel more abrupt.")
+        new(Preference.SmoothLists,"Smooth list scrolling","Use immediate scrolling in classic lists. Motion may feel more abrupt."),
+        new(Preference.TaskbarCenter,"Centered taskbar icons","Off aligns icons to the left. Sign out and back in if needed."),
+        new(Preference.TaskbarFlash,"Taskbar flashing","Off reduces distractions but can make urgent app requests easier to miss. Sign out if needed."),
+        new(Preference.ShowDesktop,"Show desktop corner","Off avoids accidental clicks at the far end of the taskbar. Win+D still works. Sign out if needed."),
+        new(Preference.Tooltips,"Tooltip animations","Off removes transitions for supported tooltips. The tips themselves remain available."),
+        new(Preference.ClientAnimations,"Animations inside windows","Off reduces motion in apps that respect the Windows animation preference. On can increase motion."),
+        new(Preference.DragContents,"Show contents while dragging","Off uses a window outline where supported. This may help on slower displays.")
     ];
+
+    public static bool SupportsDefault(Preference id) => id is Preference.TaskView or Preference.TaskbarCenter
+        or Preference.TaskbarFlash or Preference.ShowDesktop;
 
     public static Change Preview(IPreferenceStore store, Preference id)
     {
         if (!Enum.IsDefined(id)) throw new ArgumentOutOfRangeException(nameof(id));
-        bool Valid(Choice value) => value is Choice.On or Choice.Off || (id == Preference.TaskView && value == Choice.Default);
+        bool Valid(Choice value) => value is Choice.On or Choice.Off || (SupportsDefault(id) && value == Choice.Default);
         var current = store.Read(id);
         if (!Valid(current)) throw new InvalidDataException("Unknown preference value.");
         var saved = store.Backup(id);

@@ -1,3 +1,8 @@
+# Phase 9 handoff
+The 0.9.0 preview adds six reversible preferences and twelve app choices. The Windows 11 build 26300 run passed all ten Apply and Undo pairs, two offline install and removal cycles, 22 online catalog checks, desktop upgrade and recovery, adapter removal and checkpoint rollback. See QA.md for limits. The host received no application installs or preference changes.
+
+The approved one-time chain extension is consumed. All ten checkpoints remain intact. Use a fresh authorized disposable baseline for future live testing. The guest is offline again. Future network tests and software fixtures need fresh approval. Keep the two installer files, lab binaries and raw evidence out of Git.
+
 # Phase 8 handoff
 The revised 0.8.0 lab cycle passed on Windows 11 build 26300, including all four Apply and Undo pairs, installer preview cancellation, upgrade, original binary recovery and checkpoint rollback. See QA.md. The disposable VM now has nine checkpoints. The current lab guard refuses more than eight prior checkpoints. Plan a fresh disposable baseline before the next cycle. Preserve the existing chain.
 

@@ -30,12 +30,14 @@ internal static class PreferenceTests
 
     internal static void Run(Action<string,bool> check)
     {
+        check("Exactly one row per preference", Preferences.Options.Select(o=>o.Id).Order().SequenceEqual(Enum.GetValues<Preference>()));
+        check("Unique WinGet identities", SoftwareCatalog.Items.Select(i=>i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count()==SoftwareCatalog.Items.Length);
         foreach (var id in Enum.GetValues<Preference>())
         {
             foreach (var original in Enum.GetValues<Choice>())
             {
                 var fake = new Fake(original);
-                if (original == Choice.Default && id != Preference.TaskView)
+                if (original == Choice.Default && id is not (Preference.TaskView or Preference.TaskbarCenter or Preference.TaskbarFlash or Preference.ShowDesktop))
                 {
                     check($"Refuse missing {id}",Blocked(() => Preferences.Preview(fake,id)));
                     continue;

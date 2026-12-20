@@ -34,11 +34,11 @@ static class Smoke
                 nav.SelectedItem=window.FindName("OptimizePage");
                 window.UpdateLayout();
                 var actions=(ActionsPanel)window.FindName("Actions");
-                success &= actions.IsVisible && ((ItemsControl)actions.FindName("Options")).Items.Count==4;
+                success &= actions.IsVisible && ((ItemsControl)actions.FindName("Options")).Items.Count==10;
                 nav.SelectedItem=window.FindName("InstallPage");
                 window.UpdateLayout();
                 var catalog=(ItemsControl)actions.FindName("Catalog");
-                success &= catalog.IsVisible && catalog.Items.Count==10;
+                success &= catalog.IsVisible && catalog.Items.Count==22;
                 ((TextBox)actions.FindName("Search")).Text="discord";
                 window.UpdateLayout();
                 success &= catalog.Items.Count==1;

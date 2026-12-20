@@ -21,7 +21,19 @@ public static class SoftwareCatalog
         new("Obsidian","Obsidian.Obsidian","Notes","github.com"),
         new("Visual Studio Code","Microsoft.VisualStudioCode","Development","vscode.download.prss.microsoft.com"),
         new("GitHub Desktop","GitHub.GitHubDesktop","Development","desktop.githubusercontent.com"),
-        new("Python 3.13","Python.Python.3.13","Development","www.python.org")
+        new("Python 3.13","Python.Python.3.13","Development","www.python.org"),
+        new("Telegram Desktop","Telegram.TelegramDesktop","Chat","github.com"),
+        new("VSCodium","VSCodium.VSCodium","Development","github.com"),
+        new("Windows Terminal","Microsoft.WindowsTerminal","Development","github.com"),
+        new("Sumatra PDF","SumatraPDF.SumatraPDF","Documents","www.sumatrapdfreader.org"),
+        new("Brave","Brave.Brave","Browser","github.com"),
+        new("Postman","Postman.Postman","Development","dl.pstmn.io"),
+        new("Figma","Figma.Figma","Design","desktop.figma.com"),
+        new("JetBrains Toolbox","JetBrains.Toolbox","Development","download.jetbrains.com"),
+        new("Joplin","Joplin.Joplin","Notes","github.com"),
+        new("Logseq","Logseq.Logseq","Notes","github.com"),
+        new("Bitwarden","Bitwarden.Bitwarden","Passwords","github.com"),
+        new("Zed","ZedIndustries.Zed","Development","github.com")
     ];
 
     public static string[] InstallArguments(Software item)

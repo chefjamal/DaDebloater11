@@ -10,12 +10,22 @@ param(
     [string]$ProbeSha256,
     [switch]$VerifyExport,
     [switch]$VerifyPreferences,
+    [switch]$VerifyInstallers,
+    [switch]$OnlineCatalog,
     [guid[]]$ParentCheckpoint = @()
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . "$PSScriptRoot/../Release/Tools.ps1"
 . "$PSScriptRoot/Checks.ps1"
+. "$PSScriptRoot/Software.ps1"
+if ($OnlineCatalog -and !$VerifyInstallers) { throw 'Online checks require the software cycle' }
+if ($VerifyInstallers) {
+    if (!$VerifyPreferences) { throw 'Software cycle requires preference verification' }
+    foreach ($mode in $fixtures.Keys) {
+        Confirm-InstallerFixture "$PSScriptRoot/../artifacts/Phase9$mode.exe" $fixtures[$mode]
+    }
+}
 $signer = Confirm-LabPackage $Package $Sha256
 $interactive = [bool]($UpgradePackage -or $UpgradeSha256)
 $automated = $PSBoundParameters.ContainsKey('ProbeSha256')
@@ -37,8 +47,12 @@ $adapters = @(Get-VMNetworkAdapter -VM $vm)
 $child = $ParentCheckpoint.Count -gt 0
 Confirm-LabMachine $vm $VMId $adapters $disks -ChildDisk:$child
 $existing = @(Get-VMSnapshot -VM $vm)
+if ($existing.Count -gt 8 -and (!$VerifyInstallers -or $existing.Count -ne 9 -or
+    $vm.ParentSnapshotId -ne $ParentCheckpoint[0])) {
+    throw 'Only the approved Phase 9 checkpoint may extend the existing chain'
+}
 if ($child) {
-    if ($existing.Count -ne $ParentCheckpoint.Count -or $existing.Count -gt 8 -or
+    if ($existing.Count -ne $ParentCheckpoint.Count -or $existing.Count -gt 9 -or
         @($ParentCheckpoint | Sort-Object -Unique).Count -ne $existing.Count) {
         throw 'Expected the complete approved checkpoint chain'
     }
@@ -50,6 +64,9 @@ if ($child) {
             throw 'Unexpected snapshot identity'
         }
         $prior = Get-Content -LiteralPath "$PSScriptRoot/../artifacts/lab/$($Matches[1]).json" -Raw | ConvertFrom-Json
+        if ($existing.Count -eq 9 -and $approved -eq $ParentCheckpoint[0] -and
+            ($prior.Version -cne '0.8.0.0' -or $prior.Preferences -cne 'FourRestoredAndInstallCanceled' -or
+            $prior.Outcome -cne 'DesktopCycleVerified')) { throw 'Expected verified Phase 8 parent' }
         $original = @(Get-VMHardDiskDrive -VMSnapshot $selected[0])
         if ($original.Count -ne 1 -or $original[0].SupportPersistentReservations) { throw 'Unexpected snapshot disk inventory' }
         $middle = $approved -ne $ParentCheckpoint[-1]
@@ -81,6 +98,8 @@ if ($interactive) {
         $evidence.VerifiedLaunches=@()
         if ($VerifyExport) { $evidence.ReportChecks=@() }
         if ($VerifyPreferences) { $evidence.Preferences='Pending' }
+        if ($VerifyInstallers) { $evidence.Installers=@() }
+        if ($OnlineCatalog) { $evidence.Catalog=@(); $evidence.Disconnected=$false }
     }
 }
 function Open-GuestSession([switch]$AfterRestore) {
@@ -91,12 +110,15 @@ function Open-GuestSession([switch]$AfterRestore) {
     } while ($true)
 }
 function Test-GuestBaseline {
+    if (Get-VMNetworkAdapter -VM (Get-VM -Id $VMId)) { throw 'Guest not isolated' }
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag,([bool]$VerifyExport)
 }
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
-if ($VerifyPreferences) { $steps += ' with Task View, menu, combo and list effect toggles and Undo plus canceled WinGet preview' }
+if ($VerifyPreferences) { $steps += ' with ten taskbar and visual preference toggles and Undo plus canceled WinGet preview' }
+if ($VerifyInstallers) { $steps += ', offline VS Code and Telegram installation and removal' }
+if ($OnlineCatalog) { $steps += ', temporary Default Switch for Microsoft WinGet catalog lookups and Windows background traffic, then disconnect' }
 if (!$PSCmdlet.ShouldProcess("DaDebloater11-Disposable ($VMId)",
     "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
 $reports = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '../artifacts/lab')).FullName
@@ -140,12 +162,26 @@ try {
                     if ($automated -and $_ -cin 'Initial','Upgrade','Recovery') {
                         $evidence.VerifiedLaunches += [string]$_
                         Write-Host "Verified guest UI and clean exit for $_"
-                    } elseif ($VerifyPreferences -and $_ -ceq 'FourRestoredAndInstallCanceled') {
+                    } elseif ($VerifyPreferences -and $_ -ceq 'TenRestoredAndInstallCanceled') {
                         $evidence.Preferences = [string]$_
                     } elseif ($VerifyExport -and $_ -cin 'Exported','AfterUpgrade','AfterRemoval','AfterRecovery') {
                         $evidence.ReportChecks += [string]$_
                     } else { $_ }
                 }
+            if ($VerifyInstallers) {
+                foreach ($mode in $fixtures.Keys) {
+                    if (Get-VMNetworkAdapter -VM (Get-VM -Id $VMId)) { throw 'Installer requires isolation' }
+                    Copy-Item -LiteralPath "$PSScriptRoot/../artifacts/Phase9$mode.exe" -Destination "$folder\$mode.exe" -ToSession $session
+                    $receipt = Invoke-Command -Session $session -ScriptBlock $guestSoftware -ArgumentList $tag,$mode,$fixtures[$mode],$signer.Thumbprint
+                    if ($receipt -cne "$mode-InstalledRemoved") { throw 'Installer receipt missing' }
+                    $evidence.Installers += [string]$receipt
+                    Write-Host "Verified $mode installation and removal"
+                }
+            }
+            if ($OnlineCatalog) {
+                try { $evidence.Catalog = @(Invoke-CatalogCheck $VMId $session $tag $signer.Thumbprint) }
+                finally { $evidence.Disconnected = !(Get-VMNetworkAdapter -VM (Get-VM -Id $VMId)) }
+            }
         } finally { Remove-PSSession -Session $session -ErrorAction SilentlyContinue }
     } {
         param($checkpointId)
@@ -159,6 +195,6 @@ try {
         finally { Remove-PSSession -Session $session -ErrorAction SilentlyContinue }
     }
 } finally {
-    $evidence | ConvertTo-Json | Out-File -LiteralPath $report -NoClobber -Encoding utf8
+    $evidence | ConvertTo-Json -Depth 4 | Out-File -LiteralPath $report -NoClobber -Encoding utf8
     Write-Output "Guest evidence saved to $report"
 }

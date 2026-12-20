@@ -107,6 +107,8 @@ $guestCheck = {
     if (($verifyExport -and (Get-ChildItem -LiteralPath $env:USERPROFILE -Filter 'DaDebloater11-report-*.json' -Force)) -or
         (Get-ScheduledTask | Where-Object TaskName -like 'DaDebloater11Lab-*') -or
         (Test-Path "$env:ProgramFiles\DaDebloater11Lab-$tag") -or
+        (Test-Path "$env:LOCALAPPDATA\DaDebloater11Lab-$tag") -or
+        (Test-Path "HKCU:\Software\DaDebloater11Lab-$tag") -or
         (Get-AppxPackage -AllUsers -Name 'DaDebloater11.*') -or
         (Test-Path "Cert:\LocalMachine\TrustedPeople\$thumb") -or
         (Test-Path "HKLM:\SOFTWARE\DaDebloater11Lab-$tag") -or
@@ -181,10 +183,10 @@ $guestExercise = {
                 $info = Get-ScheduledTaskInfo -TaskName $task
                 $state = (Get-ScheduledTask -TaskName $task).State
                 if ($state -eq 'Ready' -and $info.LastRunTime.Year -gt 2000 -and $info.LastTaskResult -ne 267009) {
-                    $success = if ($checkSettings) { 7108 } else { 7100 }
+                    $success = if ($checkSettings) { 7109 } else { 7100 }
                     if ($info.LastTaskResult -ne $success) { throw "$phase lab probe result $($info.LastTaskResult)" }
                     if (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue) { throw 'Unexpected active desktop' }
-                    if ($checkSettings) { return 'FourRestoredAndInstallCanceled' }
+                    if ($checkSettings) { return 'TenRestoredAndInstallCanceled' }
                     return $phase
                 }
             } until ([datetime]::UtcNow -ge $deadline)

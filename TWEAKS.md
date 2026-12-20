@@ -1,4 +1,20 @@
 # Action and observation catalog
+## Phase 9
+The [WinUtil catalog](https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json) informed the taskbar review. Each setting is an independent per-user choice. No preset or third-party script runs.
+
+|Preference|When off|Undo|
+|---|---|---|
+|Centered taskbar icons|Icons move left|Restore TaskbarAl or remove the new value|
+|Taskbar flashing|Less visual interruption, requests may be missed|Restore TaskbarFlashing or its absence|
+|Show desktop corner|Avoid accidental minimization, Win+D still works|Restore TaskbarSd or its absence|
+|Tooltip animations|Tooltips can appear instantly|Restore SPI_GETTOOLTIPANIMATION|
+|Animations inside windows|Reduce motion in supporting apps|Restore SPI_GETCLIENTAREAANIMATION|
+|Show contents while dragging|Some windows move as outlines|Restore SPI_GETDRAGFULLWINDOWS|
+
+Explorer may need a fresh sign-in to reflect these values. See the [Windows settings reference](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11) and [Win32 parameters](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow). No measured performance improvement is implied.
+
+Added Telegram Desktop, VSCodium, Windows Terminal, Sumatra PDF, Brave, Postman, Figma, JetBrains Toolbox, Joplin, Logseq, Bitwarden and Zed. The catalog uses [Microsoft package manifests](https://github.com/microsoft/winget-pkgs/tree/master/manifests). A matching ID alone cannot guarantee successful per-user installation.
+
 ## Phase 8
 |Option|Effect and tradeoff|Recovery|
 |---|---|---|
@@ -11,7 +27,7 @@
 
 Only the first four use in-app Undo. These are interface preferences with no measured FPS benefit. See [Windows preference locations](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11), [SystemParametersInfoW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow) and [optional features](https://learn.microsoft.com/en-us/windows/client-management/client-tools/add-remove-hide-features). A documented read location does not guarantee future support for changing Explorer through the registry.
 
-Install apps uses the ten entries in Core/Software.cs. Review [WinGet install options](https://learn.microsoft.com/en-us/windows/package-manager/winget/install) and [source management](https://learn.microsoft.com/en-us/windows/package-manager/winget/source). Installer actions have no automated rollback.
+Install apps uses the 22 entries in Core/Software.cs. Review [WinGet install options](https://learn.microsoft.com/en-us/windows/package-manager/winget/install) and [source management](https://learn.microsoft.com/en-us/windows/package-manager/winget/source). Installer actions have no automated rollback.
 
 ## Phase 7 recovery review
 The optional lab probe navigates between Gaming and Overview. A separate, opt-in guest test samples for ten seconds and exports a report to check file preservation. No performance conclusion follows from this sample. The upgrade fixture rebuilds the same source with a new file revision. Recovery compares the original registration and installed binary hashes. It cannot establish internal data migration or recovery of unrelated Store applications.

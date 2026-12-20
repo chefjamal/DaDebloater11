@@ -1,9 +1,9 @@
 # DaDebloater11
-[Download the Windows x64 portable ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.8.0-preview/DaDebloater11-0.8.0-preview-x64-Unsigned.zip) · [SHA-256 and release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.8.0-preview)
+[Download the Windows x64 portable ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.9.0-preview/DaDebloater11-0.9.0-preview-x64-Unsigned.zip) · [SHA-256 and release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.9.0-preview)
 
 Sign in to GitHub with an account that has access to this private repository. Use the ZIP under Assets. The source archives require a build.
 
-Private 0.8.0 preview for Windows 11 x64. Inspect your PC, compare measurements, adjust four Windows preferences or install selected apps. Use a regular Windows account. The portable ZIP is unsigned. Test signatures have no publisher trust.
+Private 0.9.0 preview for Windows 11 x64. Inspect your PC, compare measurements, adjust ten Windows preferences or install selected apps. Use a regular Windows account. The portable ZIP is unsigned. Test signatures have no publisher trust.
 
 The portable ZIP and MSIX exclude the lab helper and the separate disabled [maintenance client and broker](MAINTENANCE.md). The test-signed MSIX is a validation artifact. Trusted publisher signing remains pending. See the [release guide](RELEASE.md) and [security review](AUDIT.md).
 
@@ -13,12 +13,12 @@ Use the [Microsoft .NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-
 The initial scan runs automatically. Select Review plan for individual observations and reasons, Diagnostics for more hardware and Windows details, Session log for the last 100 events. Scan PC refreshes the snapshot. Cancel keeps the previous results. A pending WMI read may finish on a background thread after cancellation.
 
 ## Optimize
-After a supported personal PC scan, open **Optimize** and review a single change. Confirm **Apply change** to toggle Task View visibility, menu animations, drop-down animations or smooth list scrolling. Some apps ignore classic Windows effects. These settings carry no FPS guarantee. Expert adds manual reviews for capture history and optional Windows features.
+After a supported personal PC scan, open **Optimize** and review a single change. Confirm **Apply change** to change taskbar controls, menu motion, smooth scrolling, tooltip and window effects or the way windows move during dragging. Some apps ignore classic Windows effects. These settings carry no FPS guarantee. Expert adds manual reviews for capture history and optional Windows features.
 
 To reverse a change, select **Undo** and confirm. If you already restored it elsewhere, **Clear backup** removes the saved entry. Use Refresh after an interruption. Changes and encrypted undo records can outlast the portable folder. Undo before deleting the app if you want the original settings back. See the [catalog](TWEAKS.md) for limitations.
 
 ## Install apps
-Search ten choices in **Install apps**, review the exact package and select **Download and install**. This starts Microsoft WinGet directly. You need App Installer, internet access and a compatible user installer. Review any prompts and decline elevation. Publishers can change installers or add startup items. Use Windows Settings → Apps → Installed apps to uninstall separately. The offline lab cancels at preview and never downloads third-party software.
+Search 22 choices in **Install apps**, review the exact package and select **Download and install**. This starts Microsoft WinGet directly. You need App Installer, internet access and a compatible user installer. Review any prompts and decline elevation. Publishers can change installers or add startup items. Use Windows Settings → Apps → Installed apps to uninstall separately. Catalog availability can differ by Windows version and installer scope. See [test coverage](QA.md) for the distinction between catalog lookups and installation.
 
 ## Guided cleanup
 Open **Debloat → Guided cleanup**. Choose Apps, Suggestions, or Privacy & bandwidth. Each step describes a change, its tradeoff and where to review it. Review apps filters the current inventory to eligible candidates. Windows Settings handles actual changes. Check marks record your own progress until the next scan. They never apply a change or certify its result. See the [research notes](PROJECT_SPEC.md) for sources.

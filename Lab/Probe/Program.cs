@@ -33,6 +33,8 @@ internal static class Program
             using var self = Process.GetCurrentProcess();
             if (args.Length is not (2 or 3) || user.User?.Value != args[1] || self.SessionId == 0 ||
                 new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)) return step;
+            if (args.Length == 3 && args[0] is "Code" or "Telegram" or "Catalog")
+                return SoftwareProbe.Run(args[0],args[2]);
             bool preferences = args.Length == 3 && args[2] == "preferences";
             bool export = args.Length == 3 && !preferences;
             if (export && !Regex.IsMatch(args[2], @"\A[0-9a-f]{32}\z")) return step;
@@ -89,7 +91,7 @@ internal static class Program
                 }
                 else if (page == "Install apps")
                 {
-                    step = 70;
+                    step = 120;
                     if (!PreferenceProbe.CancelInstall(window)) return step;
                     step = 5;
                 }
@@ -101,7 +103,7 @@ internal static class Program
                 else step++;
             }
             if (!app.CloseMainWindow() || !app.WaitForExit(15000) || app.ExitCode != 0) return step;
-            return preferences ? 7108 : 7100; // Separate receipt for a verified preference round trip.
+            return preferences ? 7109 : 7100; // Separate receipt for a verified preference round trip.
         }
         catch (Exception) { return step; }
     }

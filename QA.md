@@ -1,4 +1,11 @@
 # Test matrix
+## Phase 9
+- [x] Local locked restore, Debug and Release builds passed without warnings. Debug passed 753 checks and Release passed 773 including scan, WPF and PresentMon fixtures. The 18 lab test groups and 10 release checks used no guest installations.
+- [x] On 2026-12-20 the Windows 11 build 26300 guest passed all ten portable preference changes and exact restorations through the signed limited helper. It canceled a desktop install preview. The packaged app passed launch, upgrade from 0.9.0.0 to 0.9.0.1, removal and original registration and binary recovery.
+- [x] Offline limited-token tests installed VS Code 1.151.1 and Telegram Desktop 7.5.3 using the pinned x64 user installers. Both showed the expected user registration, app binary and uninstaller. Both vendor uninstallers completed and those indicators disappeared. No third-party app was signed into.
+- [x] After the offline tests, 22 exact WinGet show queries returned zero. The reported IDs matched all 22 catalog IDs. The temporary network adapter was absent before restore and after the baseline check. The original guest baseline was verified and the broker remained disabled.
+- [ ] This did not test a complete online desktop download and installation, the other 20 vendor installers, all possible leftover files, app usability, visual behavior after sign-in or performance gains. The portable guest copy used signed lab binaries built from the same source as the unsigned ZIP.
+
 ## Phase 8
 - [x] On 2026-12-20 the offline Windows 11 build 26300 guest passed the revised 0.8.0.0 lab cycle. The limited helper independently observed Task View, menu, combo and list state changes and exact restorations in the portable lab copy. It canceled the Discord preview. Packaged activation, 0.8.0.1 upgrade, removal, original binary recovery and checkpoint rollback passed. The broker stayed disabled. This exercised signed lab files from the same source as the unsigned ZIP.
 - [x] [Windows CI](https://github.com/chefjamal/DaDebloater11/actions/runs/50607206376) passed 643 Debug and 643 Release checks per runner on Windows Server 2022 and 2025.

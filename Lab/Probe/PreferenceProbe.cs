@@ -12,16 +12,18 @@ internal static class PreferenceProbe
 
     private static int Read(int index)
     {
-        if (index == 0)
+        string? name = index switch { 0=>"ShowTaskViewButton",4=>"TaskbarAl",5=>"TaskbarFlashing",6=>"TaskbarSd",_=>null };
+        if (name != null)
         {
             using var explorer = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced");
             if (explorer == null) throw new InvalidOperationException();
-            return explorer.GetValue("ShowTaskViewButton") switch
+            return explorer.GetValue(name) switch
             {
                 null => -1, 0 => 0, 1 => 1, _ => throw new InvalidOperationException()
             };
         }
-        if (!Query((uint)(0x1000 + index * 2),0,out int value,0)) throw new InvalidOperationException();
+        uint action = index switch { 1=>0x1002,2=>0x1004,3=>0x1006,7=>0x1016,8=>0x1042,9=>0x26,_=>throw new InvalidOperationException() };
+        if (!Query(action,0,out int value,0)) throw new InvalidOperationException();
         return value == 0 ? 0 : 1;
     }
 
@@ -43,7 +45,8 @@ internal static class PreferenceProbe
 
     internal static bool RoundTrip(AutomationElement window,ref int step)
     {
-        string[] names = ["TaskView","MenuAnimation","ComboAnimation","SmoothLists"];
+        string[] names = ["TaskView","MenuAnimation","ComboAnimation","SmoothLists",
+            "TaskbarCenter","TaskbarFlash","ShowDesktop","Tooltips","ClientAnimations","DragContents"];
         var before = Enumerable.Range(0,names.Length).Select(Read).ToArray();
         for (int i=0;i<names.Length;i++)
         {

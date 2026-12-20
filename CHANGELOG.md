@@ -1,3 +1,6 @@
+# 0.9.0 preview
+Added six reversible taskbar and visual preferences, twelve more WinGet apps and separate guest checks for offline installer removal and online catalog availability. Only the lab can run the pinned installer fixtures. The desktop continues to ask before each action.
+
 # 0.8.0 preview
 Verified all four portable preference round trips and installer preview cancellation in an isolated Windows 11 guest. The MSIX build blocks preference writes after an external readback failed during validation.
 Optimize previews one preference at a time and saves the original value for Undo. Expert adds two manual reviews. Install apps lists ten user-scope WinGet choices with individual confirmation. The offline lab can exercise Apply, Undo and installer cancellation separately from performance export.
