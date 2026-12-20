@@ -1,4 +1,6 @@
 # Phase 8 handoff
+The revised 0.8.0 lab cycle passed on Windows 11 build 26300, including all four Apply and Undo pairs, installer preview cancellation, upgrade, original binary recovery and checkpoint rollback. See QA.md. The disposable VM now has nine checkpoints. The current lab guard refuses more than eight prior checkpoints. Plan a fresh disposable baseline before the next cycle. Preserve the existing chain.
+
 Use the portable build for Optimize. The packaged build blocks preference writes. The first signed lab attempt failed independent Task View readback and restored the guest. The revised lab copies eight files from the verified installation into a fresh protected subdirectory, compares hashes and launches the portable copy under a limited token. MSIX activation checks remain separate.
 
 Keep the broker unenrolled. Do not connect this guest for installer validation. Online WinGet downloads, publisher prompts and uninstall residue need separate authorized testing. Keep credentials, raw reports and lab packages out of Git.

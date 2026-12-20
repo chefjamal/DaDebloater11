@@ -1,4 +1,5 @@
 # 0.8.0 preview
+Verified all four portable preference round trips and installer preview cancellation in an isolated Windows 11 guest. The MSIX build blocks preference writes after an external readback failed during validation.
 Optimize previews one preference at a time and saves the original value for Undo. Expert adds two manual reviews. Install apps lists ten user-scope WinGet choices with individual confirmation. The offline lab can exercise Apply, Undo and installer cancellation separately from performance export.
 
 # 0.7.0 preview 2

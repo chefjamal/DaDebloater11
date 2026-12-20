@@ -1,5 +1,7 @@
 # Test matrix
 ## Phase 8
+- [x] On 2026-12-20 the offline Windows 11 build 26300 guest passed the revised 0.8.0.0 lab cycle. The limited helper independently observed Task View, menu, combo and list state changes and exact restorations in the portable lab copy. It canceled the Discord preview. Packaged activation, 0.8.0.1 upgrade, removal, original binary recovery and checkpoint rollback passed. The broker stayed disabled. This exercised signed lab files from the same source as the unsigned ZIP.
+- [x] [Windows CI](https://github.com/chefjamal/DaDebloater11/actions/runs/50607206376) passed 643 Debug and 643 Release checks per runner on Windows Server 2022 and 2025.
 - [x] Local Debug passed 643 checks. Release passed 663 with WPF navigation, read-only scan, loopback and PresentMon fixtures. Synthetic tests cover exact originals, absent Task View state, missing backup, interrupted write, drift, malformed source metadata and forged catalog entries. Lab and release script checks passed.
 - [x] Read-only local export of the installed Microsoft WinGet source matched the expected name, URL, type and package identifiers. No host install or preference change.
 - [ ] Online package installation, license prompts, uninstall residue, edition matrix and post-login visual effects remain unverified.

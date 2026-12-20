@@ -1,5 +1,5 @@
 # DaDebloater11
-[Download the Windows x64 portable ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.7.0-preview.2/DaDebloater11-0.7.0-preview-x64-Unsigned.zip) · [SHA-256 and release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.7.0-preview.2)
+[Download the Windows x64 portable ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.8.0-preview/DaDebloater11-0.8.0-preview-x64-Unsigned.zip) · [SHA-256 and release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.8.0-preview)
 
 Sign in to GitHub with an account that has access to this private repository. Use the ZIP under Assets. The source archives require a build.
 
