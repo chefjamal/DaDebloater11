@@ -1,3 +1,6 @@
+# Public preview handoff
+The owner requested public source and downloads. The Windows ZIP remains an unsigned preview. Keep the broker disabled and lab evidence private. Public visibility grants no new permission for live tests.
+
 # Phase 10 handoff
 The 0.10.0 preview adds sequential bulk installation and per-app results. The full catalog passed online lookup in the Windows 11 VM. VS Code and Telegram Desktop installed through the real review UI, then both were removed and verified before VM rollback. See QA.md and the small-gain research plan in BENCHMARKS.md. No host software or settings were changed.
 

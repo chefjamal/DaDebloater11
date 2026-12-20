@@ -1,9 +1,9 @@
 # DaDebloater11
 [Download the Windows x64 portable ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.10.0-preview/DaDebloater11-0.10.0-preview-x64-Unsigned.zip) · [SHA-256 and release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.10.0-preview)
 
-Sign in to GitHub with an account that has access to this private repository. Use the ZIP under Assets. The source archives require a build.
+Download the **Unsigned.zip** file from the link above. The source archives require a build. No GitHub account is needed.
 
-Private 0.10.0 preview for Windows 11 x64. Inspect your PC, compare measurements, adjust ten Windows preferences or install selected apps. Use a regular Windows account. The portable ZIP is unsigned. Test signatures have no publisher trust.
+Public 0.10.0 preview for Windows 11 x64. Inspect your PC, compare measurements, adjust ten Windows preferences or install selected apps. Use a regular Windows account. The portable ZIP is unsigned. Test signatures have no publisher trust.
 
 The portable ZIP and MSIX exclude the lab helper and the separate disabled [maintenance client and broker](MAINTENANCE.md). The test-signed MSIX is a validation artifact. Trusted publisher signing remains pending. See the [release guide](RELEASE.md) and [security review](AUDIT.md).
 
