@@ -120,6 +120,11 @@ static class BenchmarkTests
         await lab.Import(csv);
         check("Duplicate capture rejected", lab.FrameHistory.Count() == 1 && lab.Status.Contains("already"));
         var path = Path.ChangeExtension(csv, "json");
+        var proposed = PerformanceLab.ProfileReportPath();
+        check("Profile report path stays local and unique",
+            Path.GetDirectoryName(proposed) == Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            && Path.GetFileName(proposed).StartsWith("DaDebloater11-report-", StringComparison.Ordinal)
+            && Path.GetExtension(proposed) == ".json" && proposed != PerformanceLab.ProfileReportPath());
         await lab.Export(path);
         var report = File.ReadAllText(path);
         using var doc = JsonDocument.Parse(report);

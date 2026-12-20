@@ -90,7 +90,7 @@ function Confirm-LabPackage([string]$path,[string]$digest,[switch]$Revision) {
 
 # Runs inside the guest through PowerShell Direct. Never invoke the guest tests on the host.
 $guestCheck = {
-    param($thumb,$tag)
+    param($thumb,$tag,$verifyExport)
     $ErrorActionPreference='Stop'
     $os = Get-CimInstance Win32_OperatingSystem
     $pc = Get-CimInstance Win32_ComputerSystem
@@ -104,7 +104,8 @@ $guestCheck = {
     if (!(Get-ChildItem "$env:ProgramFiles\dotnet\shared\Microsoft.WindowsDesktop.App" -Directory -Filter '10.0.*')) {
         throw 'Missing .NET 10 Desktop runtime'
     }
-    if ((Get-ScheduledTask | Where-Object TaskName -like 'DaDebloater11Lab-*') -or
+    if (($verifyExport -and (Get-ChildItem -LiteralPath $env:USERPROFILE -Filter 'DaDebloater11-report-*.json' -Force)) -or
+        (Get-ScheduledTask | Where-Object TaskName -like 'DaDebloater11Lab-*') -or
         (Test-Path "$env:ProgramFiles\DaDebloater11Lab-$tag") -or
         (Get-AppxPackage -AllUsers -Name 'DaDebloater11.*') -or
         (Test-Path "Cert:\LocalMachine\TrustedPeople\$thumb") -or
@@ -117,7 +118,7 @@ $guestCheck = {
 }
 
 $guestExercise = {
-    param($thumb,$tag,$hash,$version,$upgradeHash,$probeHash)
+    param($thumb,$tag,$hash,$version,$upgradeHash,$probeHash,$verifyExport)
     $ErrorActionPreference='Stop'
     $pc = Get-CimInstance Win32_ComputerSystem
     if ($pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
@@ -164,7 +165,9 @@ $guestExercise = {
             throw 'Unexpected activation target'
         }
         $task = "DaDebloater11Lab-$tag-$phase"
-        $action = New-ScheduledTaskAction -Execute "$probeDir\LabProbe.exe" -WorkingDirectory $probeDir -Argument "$full $($identity.User.Value)"
+        $arguments = "$full $($identity.User.Value)"
+        if ($verifyExport -and $phase -eq 'Initial') { $arguments += " $tag" }
+        $action = New-ScheduledTaskAction -Execute "$probeDir\LabProbe.exe" -WorkingDirectory $probeDir -Argument $arguments
         $principal = New-ScheduledTaskPrincipal -UserId $identity.Name -LogonType Interactive -RunLevel Limited
         $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -AllowStartIfOnBatteries
         $null = Register-ScheduledTask -TaskName $task -Action $action -Principal $principal -Settings $settings
@@ -208,6 +211,18 @@ $guestExercise = {
             if ($answer -eq 'STOP') { throw 'Operator aborted before close verification' }
         } while (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue)
     }
+    function Get-ReportDigest {
+        $reports = @(Get-ChildItem -LiteralPath $env:USERPROFILE -Filter 'DaDebloater11-report-*.json' -Force)
+        if ($reports.Count -ne 1 -or $reports[0].Name -cnotmatch '^DaDebloater11-report-[0-9]{8}-[0-9]{6}-[a-f0-9]{32}\.json$') {
+            throw 'Expected one new profile report'
+        }
+        $item = $reports[0]
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint -or $item.Length -le 0 -or $item.Length -gt 4MB) {
+            throw 'Unexpected guest export'
+        }
+        $item.Name + (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash
+    }
+    $originalHashes = @{}
     $phases = if ($upgradeHash) { 'Initial','Upgrade','Recovery' } else { 'Install','Reinstall' }
     foreach ($phase in $phases) {
         $source = $msix
@@ -231,8 +246,15 @@ $guestExercise = {
         if ($app.Count -ne 1 -or $app[0].Version.ToString() -ne $expected -or $app[0].Status -ne 'Ok' -or
             $app[0].Publisher -cne $cert.Subject) { throw 'Unexpected registration' }
         foreach ($file in 'DaDebloater11.exe','DaDebloater11.dll','Windows.dll','Core.dll') {
-            $sig = Get-AuthenticodeSignature -LiteralPath (Join-Path $app[0].InstallLocation $file)
+            $installed = Get-Item -LiteralPath (Join-Path $app[0].InstallLocation $file)
+            $sig = Get-AuthenticodeSignature -LiteralPath $installed.FullName
             if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $thumb) { throw 'Unexpected installed binary' }
+            if ($installed.VersionInfo.FileVersion -ne $expected) { throw "Wrong installed version for $file" }
+            $actual = (Get-FileHash -LiteralPath $installed.FullName).Hash
+            if ($phase -in 'Initial','Install') { $originalHashes[$file] = $actual }
+            elseif ($phase -eq 'Upgrade') {
+                if ($actual -eq $originalHashes[$file]) { throw "Unchanged upgrade binary $file" }
+            } elseif ($actual -ne $originalHashes[$file]) { throw "Changed recovered binary $file" }
         }
         if ($phase -eq 'Initial') {
             $original = $app[0].PackageFullName
@@ -242,10 +264,23 @@ $guestExercise = {
             if ($app[0].PackageFamilyName -cne $family -or
                 ($phase -eq 'Recovery' -and $app[0].PackageFullName -cne $original)) { throw 'Package identity drift' }
             Confirm-Launch $app[0] $phase
+            if ($verifyExport) {
+                if ($phase -eq 'Initial') {
+                    $exportDigest = Get-ReportDigest
+                    'Exported'
+                } else {
+                    if ((Get-ReportDigest) -ne $exportDigest) { throw 'Export changed across deployment' }
+                    "After$phase"
+                }
+            }
         }
         if ($phase -in 'Install','Upgrade') {
             Remove-AppxPackage -Package $app[0].PackageFullName -ErrorAction Stop
             if (Get-AppxPackage -Name 'DaDebloater11.Lab') { throw 'Registration survived uninstall' }
+            if ($verifyExport) {
+                if ((Get-ReportDigest) -ne $exportDigest) { throw 'Export changed on uninstall' }
+                'AfterRemoval'
+            }
         }
     }
     # Leave the recovered installation and both markers for the separate VM rollback check.

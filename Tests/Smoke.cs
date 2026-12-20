@@ -37,6 +37,16 @@ static class Smoke
                 var groups = (ComboBox)window.FindName("AppGroup");
                 var search = (TextBox)window.FindName("AppQuery");
                 success &= apps.IsVisible && apps.Items.Count > 0;
+                var inventory = (TabControl)window.FindName("InventoryPanel");
+                inventory.SelectedIndex = 1;
+                window.UpdateLayout();
+                var guide = (ItemsControl)window.FindName("GuideSteps");
+                success &= guide.IsVisible && guide.Items.Count == 10;
+                ((ComboBox)window.FindName("SectionPicker")).SelectedIndex = 3;
+                window.UpdateLayout();
+                success &= guide.Items.Count == 2 && vm.Apps.Plan.IsEmpty;
+                inventory.SelectedIndex = 0;
+                window.UpdateLayout();
                 groups.SelectedItem = "Optional";
                 window.UpdateLayout();
                 success &= apps.Items.Count == vm.Apps.Visible.Count() && vm.Apps.Group == "Optional";

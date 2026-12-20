@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
@@ -29,8 +31,10 @@ internal static class Program
         {
             using var user = WindowsIdentity.GetCurrent();
             using var self = Process.GetCurrentProcess();
-            if (args.Length != 2 || user.User?.Value != args[1] || self.SessionId == 0 ||
+            if (args.Length is not (2 or 3) || user.User?.Value != args[1] || self.SessionId == 0 ||
                 new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)) return step;
+            bool export = args.Length == 3;
+            if (export && !Regex.IsMatch(args[2], @"\A[0-9a-f]{32}\z")) return step;
             var match = Regex.Match(args[0], @"\ADaDebloater11\.Lab_[0-9]+\.[0-9]+\.[0-9]+\.[01]_x64__([a-z0-9]{13})\z");
             if (!match.Success) return step;
             step = 2;
@@ -52,7 +56,7 @@ internal static class Program
             if (window.Current.ProcessId != pid) return step;
             step = 5;
             var nav = window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "Nav"));
-            foreach (var page in new[] { "Gaming", "Overview" })
+            foreach (var page in export ? new[] { "Performance", "Gaming", "Overview" } : new[] { "Gaming", "Overview" })
             {
                 var target = nav.FindFirst(TreeScope.Descendants, new AndCondition(
                     new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
@@ -61,11 +65,54 @@ internal static class Program
                 if (item.Current.IsSelected) return step;
                 item.Select();
                 if (!SpinWait.SpinUntil(() => item.Current.IsSelected && app.Responding, 5000)) return step;
-                step++;
+                if (page == "Performance")
+                {
+                    if (!ExportSample(window, ref step)) return step;
+                    step = 5;
+                }
+                else step++;
             }
             if (!app.CloseMainWindow() || !app.WaitForExit(15000) || app.ExitCode != 0) return step;
             return 7100; // Distinct from a task that has never run or an ordinary zero exit.
         }
         catch (Exception) { return step; }
+    }
+
+    private static bool ExportSample(AutomationElement window, ref int step)
+    {
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string[] Reports() => Directory.GetFiles(profile, "DaDebloater11-report-*.json");
+        if (Reports().Length != 0) return false;
+        AutomationElement Button(string caption) => window.FindFirst(TreeScope.Descendants, new AndCondition(
+            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+            new PropertyCondition(AutomationElement.NameProperty, caption)));
+        static void Click(AutomationElement button) =>
+            ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+
+        step = 10;
+        if (!SpinWait.SpinUntil(() => Button("Measure")?.Current.IsEnabled == true, 45000)) return false;
+        Click(Button("Measure"));
+        step = 11;
+        if (!SpinWait.SpinUntil(() => Button("Save to profile")?.Current.IsEnabled == true, 35000)) return false;
+        Click(Button("Save to profile"));
+        step = 12;
+        if (!SpinWait.SpinUntil(() => Reports().Length == 1, 20000)) return false;
+        var path = Reports().Single();
+        if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return false;
+        step = 13;
+        for (int attempt = 0; attempt < 30; attempt++)
+        {
+            try
+            {
+                using var input = File.OpenRead(path);
+                if (input.Length is <= 0 or > 4194304) return false;
+                using var json = JsonDocument.Parse(input);
+                var runs = json.RootElement.GetProperty("SystemRuns");
+                return json.RootElement.GetProperty("Schema").GetInt32() == 1 && runs.GetArrayLength() == 1 &&
+                    runs[0].GetProperty("Data").GetProperty("Readings").GetArrayLength() == 10;
+            }
+            catch (IOException) { Thread.Sleep(100); }
+        }
+        return false;
     }
 }

@@ -126,6 +126,21 @@ foreach ($order in 'Initial,Upgrade,Recovery','Initial','Initial,Recovery,Upgrad
     if ($record.Rollback -ne 'BaselineVerified' -or $record.Broker -ne 'NotRun') { throw 'Unexpected probe rollback' }
 }
 Write-Output 'PASS ordered automatic launch evidence and rollback on partial results'
+foreach ($order in 'Exported,AfterUpgrade,AfterRemoval,AfterRecovery','Exported,AfterUpgrade,AfterRecovery','Exported','') {
+    $record = [ordered]@{
+        UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
+        ReportChecks=@($order -split ','); Outcome='Incomplete'; Broker='NotRun'
+    }
+    if ($order -eq 'Exported,AfterUpgrade,AfterRemoval,AfterRecovery') {
+        & $cycle
+        if ($record.BinaryRecovery -ne 'RevisionChangedAndOriginalHashesRestored') { throw 'Missing revision evidence' }
+    } else {
+        Assert-ProvisioningBlock $cycle 'Incomplete guest export evidence'
+        if ($record.Outcome -ne 'Incomplete' -or $record.Contains('BinaryRecovery')) { throw 'Unexpected report success' }
+    }
+    if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after export test' }
+}
+Write-Output 'PASS opt-in report preservation stages and partial export refusal'
 $fixture = (New-Item -ItemType Directory -Path "$PSScriptRoot/../artifacts/probe-$([guid]::NewGuid().ToString('N'))").FullName
 $archive = Join-Path $fixture 'LabProbe.zip'
 $zip = [IO.Compression.ZipFile]::Open($archive,'Create')

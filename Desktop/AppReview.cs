@@ -23,11 +23,32 @@ public sealed class AppRow(Finding finding, Action changed) : INotifyPropertyCha
     }
 }
 
+public sealed class CleanupRow(CleanupStep step, Action changed)
+{
+    public CleanupStep Step => step;
+    public bool Reviewed
+    {
+        get;
+        set { if (field != value) { field = value; changed(); } }
+    }
+}
+
 public sealed class AppReview : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     readonly Snapshot? snapshot;
     readonly AppRow[] rows;
+    readonly CleanupRow[] guide;
+    public bool GuideAvailable => Cleanup.Available(snapshot, DateOnly.FromDateTime(DateTime.Today));
+    public string[] Sections { get; } = ["All steps", .. Cleanup.Steps.Select(s => s.Group).Distinct()];
+    public string Section
+    {
+        get;
+        set { if (field != value && Sections.Contains(value)) { field = value; Refresh(); } }
+    } = "All steps";
+    public IEnumerable<CleanupRow> Guide => guide.Where(r => Section == "All steps" || r.Step.Group == Section);
+    public string Progress => $"{guide.Count(r => r.Reviewed)} of {guide.Length} reviewed";
+    public bool CanReview(CleanupRow row) => GuideAvailable && Guide.Contains(row);
     string query = "";
     string group = "All entries";
     string warning = "";
@@ -62,6 +83,8 @@ public sealed class AppReview : INotifyPropertyChanged
     public AppReview(Snapshot? sample)
     {
         snapshot = sample;
+        guide = Cleanup.Steps.Select(step => new CleanupRow(step,
+            () => PropertyChanged?.Invoke(this, new(nameof(Progress))))).ToArray();
         rows = sample == null ? [] : Debloat.Analyze(sample, DateOnly.FromDateTime(DateTime.Today))
             .Select(f => new AppRow(f, Replan)).ToArray();
         int Count(Source type) => rows.Count(r => r.Result.App.Source == type);

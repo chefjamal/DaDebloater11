@@ -1,3 +1,11 @@
+# Guided cleanup and report preservation
+
+The Windows x64 preview 2 adds ten manual reviews under Debloat and a Save to profile action in Performance and Benchmarks. See PROJECT_SPEC.md for the WinUtil, Win11Debloat, CrapFixer and Microsoft reference comparison. No third-party scripts or automatic settings changes were added. Keep credentials, exports and raw reports out of Git.
+
+Debug passed 557 checks and extended Release passed 577. Both builds completed without warnings. Sixteen lab groups and ten release checks passed. Verified the new unsigned eight-file ZIP after extraction. The private preview 2 release uses the same internal 0.7.0-preview version. The original release stays available separately.
+
+The lab now rebuilds versioned binaries and has a separate opt-in export check. Two attempts using the Windows file dialog stopped at helper steps 12 and 15 and both restored the baseline. The new helper uses Save to profile. See QA.md for the most recent result. Earlier runs below used a manifest-only upgrade fixture.
+
 # Phase 7 · Automated desktop upgrade and recovery verified
 
 The owner resumed testing. A new production checkpoint on the existing isolated Windows 11 build 26300 guest preserved the three earlier checkpoints. The guest ran the signed, limited interactive helper for initial installation, revision upgrade and original registration recovery. The retained base MSIX was reinstalled after verifying absence of the upgrade. All three launches passed before checkpoint restore. The separate post-restore baseline passed. See QA.md. Raw reports and packages stay local under artifacts. Preserve the checkpoint chain.

@@ -59,6 +59,27 @@ public partial class MainWindow : Window
 #pragma warning restore WPF0001
     void ReviewClick(object sender, RoutedEventArgs e) => Nav.SelectedIndex = 1;
     void ClearClick(object sender, RoutedEventArgs e) => model.Apps.Clear();
+    void CleanupClick(object sender, RoutedEventArgs e)
+    {
+        if (!GuideTab.IsSelected || Nav.SelectedItem != DebloatPage || !model.Ready || !model.Tools.Ready ||
+            !model.Lab.Ready || sender is not Button { DataContext: CleanupRow row } || !model.Apps.CanReview(row)) return;
+        switch (row.Step.Target)
+        {
+            case CleanupTarget.Optional:
+                model.Apps.Query = "";
+                model.Apps.Group = "Optional";
+                InventoryPanel.SelectedIndex = 0;
+                break;
+            case CleanupTarget.Privacy:
+                Nav.SelectedItem = PrivacyPage;
+                break;
+            default:
+                if (Cleanup.Destination(row.Step.Target) is not string uri) return;
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose(); }
+                catch (System.ComponentModel.Win32Exception) { GuideNotice.Text = "Windows could not open this page. Open Settings manually."; }
+                break;
+        }
+    }
     async void ScanClick(object sender, RoutedEventArgs e) { await model.Scan(); await LoadPage(); }
     void CancelClick(object sender, RoutedEventArgs e) => model.Cancel();
 }

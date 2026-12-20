@@ -65,7 +65,7 @@ The host tries to restore only the newly created checkpoint in a finally block a
 
 The default above requires an empty checkpoint inventory. For a follow-up on the same disposable guest, explicitly supply `ParentCheckpoint` with the full chain of prior lab checkpoint GUIDs, newest first. Each link must match its VM, snapshot name, local disk chain and a report showing BaselineVerified. An incomplete exercise can have verified rollback. Never count that as a successful exercise. Branches, unlisted checkpoints and chains longer than eight are refused. Keep the existing checkpoints intact. Each exercise creates and restores a fresh production checkpoint.
 
-After the Release build and checks, run `./Package.ps1 -Mode Lab -LabUpgrade`. Record both MSIX hashes from the build. The revision changes only the package version under the same disposable publisher. Sign in to the guest desktop with the local lab administrator. Use the original package and hash in the parameters above and set these before WhatIf and the live run.
+After the Release build and checks, run `./Package.ps1 -Mode Lab -LabUpgrade`. Record both MSIX hashes from the build. Rebuild both fixtures together. The revision now changes all four project binaries under the same disposable publisher. The guest verifies file versions, changed upgrade hashes and byte-identical recovery. Sign in to the guest desktop with the local lab administrator. Use the original package and hash in the parameters above and set these before WhatIf and the live run.
 
 ```powershell
 $params.UpgradePackage = Read-Host 'Absolute path to Revision-Lab.msix from this same build'
@@ -91,6 +91,10 @@ Sign in to the guest desktop with the local lab administrator first. Leave the s
 The host verifies the helper archive digest and file inventory. After the checkpoint the guest verifies the copy and both executable signatures, then uses a unique, on-demand, limited interactive task for each phase. The task has no trigger or saved password. Each helper checks its own account and rejects elevation. It activates the lab package by application ID, verifies the exact package full name and interactive session, finds the WPF window, selects Gaming and Overview through UI Automation, closes the window and checks the exit code. The task is unregistered in a finally block. The independent checkpoint restore must remove the helper directory, test signer, package, marker and staging files. Check the report for the ordered Initial, Upgrade and Recovery phases as well as verified rollback.
 
 Probe results 1–7 identify account or arguments, activation, process identity, window, Gaming selection, Overview selection and clean exit respectively. Only 7100 means success. A timeout, missing phase, task failure or failed restore is incomplete. Keep failed reports and inspect them before retrying. This exercise cannot validate visual quality, user-data migration or recovery of other apps.
+
+### Optional performance export
+
+Only with fresh consent to sample the guest, set `$params.VerifyExport = $true` before the automated dry run and live confirmation. The guest profile must have no existing DaDebloater11-report-*.json files. On the first launch the probe opens Performance, measures for ten seconds and uses Save to profile. The helper requires schema 1 and ten readings. The guest compares the filename and report hash after upgrade, removal and recovery. No readings, paths or report digest leave the guest. The post-restore baseline requires the file to be absent. Steps 10–13 cover measurement, export readiness, file creation and report verification. This checks preservation of an external file only.
 
 ## Evidence and limits
 

@@ -18,11 +18,16 @@ function Invoke-LabCycle {
                 if (($Evidence.VerifiedLaunches -join ',') -cne 'Initial,Upgrade,Recovery') {
                     throw 'Incomplete automated launch evidence'
                 }
+                if ($Evidence.Contains('ReportChecks') -and
+                    ($Evidence.ReportChecks -join ',') -cne 'Exported,AfterUpgrade,AfterRemoval,AfterRecovery') {
+                    throw 'Incomplete guest export evidence'
+                }
                 $Evidence.Interactive = 'PackageActivationNavigationExitVerifiedThreeTimes'
             } else {
                 $Evidence.Interactive = 'OperatorConfirmedAndProcessVerifiedThreeTimes'
             }
             $Evidence.AppRecovery = 'OriginalRegistrationAndLaunchVerified'
+            $Evidence.BinaryRecovery = 'RevisionChangedAndOriginalHashesRestored'
         }
         $Evidence.Lifecycle = $result
         $Evidence.PrivilegedMarker = 'ReadBack'

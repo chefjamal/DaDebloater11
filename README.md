@@ -1,5 +1,5 @@
 # DaDebloater11
-[Download the Windows x64 portable ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.7.0-preview/DaDebloater11-0.7.0-preview-x64-Unsigned.zip) · [SHA-256 and release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.7.0-preview)
+[Download the Windows x64 portable ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.7.0-preview.2/DaDebloater11-0.7.0-preview-x64-Unsigned.zip) · [SHA-256 and release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.7.0-preview.2)
 
 Sign in to GitHub with an account that has access to this private repository. Use the ZIP under Assets. The source archives require a build.
 
@@ -11,6 +11,12 @@ The portable ZIP and MSIX exclude the lab helper and the separate disabled [main
 Use the [Microsoft .NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) or the .NET 10 SDK. Compare the ZIP with its SHA-256 file using Get-FileHash. Extract all files into a trusted folder and open DaDebloater11.exe as a regular user. Keep the DLLs together. Close and delete the extracted folder to uninstall. No service, scheduled task, account or telemetry.
 
 The initial scan runs automatically. Select Review plan for individual observations and reasons, Diagnostics for more hardware and Windows details, Session log for the last 100 events. Expert mode adds a CPU contention hypothesis and source information. Preferences and logs last only for this process. Scan PC refreshes the snapshot. Cancel keeps the previous results. A pending WMI read may finish on a background thread after cancellation.
+
+## Guided cleanup
+Open **Debloat → Guided cleanup**. Choose Apps, Suggestions, or Privacy & bandwidth. Each step describes a change, its tradeoff and where to review it. Review apps filters the current inventory to eligible candidates. Windows Settings handles actual changes. Check marks record your own progress until the next scan. They never apply a change or certify its result. See the [research notes](PROJECT_SPEC.md) for sources.
+
+## Saving reports
+After measuring or importing a run in Performance or Benchmarks, select **Save to profile** for a new JSON file in your Windows user folder. Enter `%USERPROFILE%` in File Explorer and look for the filename displayed after saving. Use **Export session JSON** to choose another local folder. Both options include the current session’s runs and labels. Keep reports private.
 
 ## Privacy, Network and Windows health
 Open Privacy to review eleven topics. On supported personal PCs, Open settings takes you to the relevant Windows page. Record the original preference there, make any change yourself and refresh when you return. Available controls vary with Windows edition, build, policy and app type. Clearing history can be permanent.

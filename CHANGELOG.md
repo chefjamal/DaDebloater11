@@ -1,3 +1,7 @@
+# 0.7.0 preview 2
+Added Save to profile beside the existing JSON export option. Each save uses a new filename in the Windows user folder.
+Added Guided cleanup under Debloat with per-scan review progress, three topic groups, optional app filtering and fixed Windows Settings routes. App removal and settings changes remain manual. The lab now builds versioned binaries and has a separate opt-in check for exported performance reports.
+
 # 0.7.0 preview
 Added optional automation for the isolated interactive upgrade and recovery cycle. The separate lab helper checks package activation, page navigation and clean exit for the initial, upgraded and recovered packages. The desktop release is unchanged.
 Verified an in-place package revision upgrade and recovery of the original registration and interactive launch before VM rollback on Windows 11 build 26300. Both earlier interrupted manual runs restored the VM baseline.

@@ -1,4 +1,8 @@
 # Test matrix
+## Guided cleanup
+- [x] Tested fixed destinations, missing and managed scan refusal, stale row rejection, group filters, session-only review progress and isolation from the removal plan. WPF smoke opened Debloat, switched to Guided cleanup, filtered the sections and returned to the inventory. No settings URI was launched in normal tests.
+- [ ] Verify individual Windows Settings routes across supported editions. No automatic changes, measured speedup or validation of a third-party preset is claimed.
+
 ## Phase 7
 - [x] Rebuilt the desktop from the release commit, ran 569 Release checks and verified both private assets by downloading them again. Offline tests rejected 13 unsafe storage and media cases.
 - [x] After restart, verified live Generation 2 provisioning, Secure Boot, virtual TPM, four virtual processors, 8 GiB RAM, one new VHDX, DVD first and no network adapter. Hyper-V reported the VM running. The first boot reached the UEFI summary.

@@ -149,10 +149,29 @@ public sealed class PerformanceLab(IMeter? meter) : INotifyPropertyChanged
         SystemMetrics,
         FrameMetrics
     }, new JsonSerializerOptions { WriteIndented = true });
-    public Task Export(string path) => Work("Saving local JSON…", async token =>
+    public static string ProfileReportPath()
+    {
+        string folder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!Path.IsPathFullyQualified(folder)) throw new InvalidDataException("The user profile is unavailable.");
+        return Path.Combine(folder, $"DaDebloater11-report-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");
+    }
+
+    public Task SaveToProfile() => !CanExport ? Task.CompletedTask : Work("Saving local JSON…", async token =>
+    {
+        string path = ProfileReportPath();
+        await WriteReport(path, token);
+        return $"Saved in %USERPROFILE% as {Path.GetFileName(path)}";
+    });
+
+    Task WriteReport(string path, CancellationToken token)
     {
         var bytes = Report();
-        await Task.Run(() => ReportFiles.Export(path, bytes), token);
+        return Task.Run(() => ReportFiles.Export(path, bytes), token);
+    }
+
+    public Task Export(string path) => Work("Saving local JSON…", async token =>
+    {
+        await WriteReport(path, token);
         return "Report saved locally.";
     });
 

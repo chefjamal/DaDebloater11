@@ -126,7 +126,11 @@
      <TextBlock Text="Run history" Style="{StaticResource Heading}"/>
      <ItemsControl x:Name="History"/>
      <TextBlock Text="Export includes both sets of runs, application and workload labels, and available hardware readings. Process rankings and source paths are excluded." Style="{StaticResource Hint}"/>
-     <Button Content="Export session JSON" Click="ExportClick" IsEnabled="{Binding CanExport}" HorizontalAlignment="Left"/>
+     <WrapPanel IsEnabled="{Binding CanExport}">
+      <Button Content="Export session JSON" Click="ExportClick" Margin="0,0,8,4"/>
+      <Button Content="Save to profile" Click="ProfileClick" Margin="0,0,0,4"
+              ToolTip="Save a new JSON file in your Windows user folder (%USERPROFILE%)"/>
+     </WrapPanel>
     </StackPanel>
    </StackPanel>
   </ScrollViewer>

@@ -99,8 +99,34 @@ try {
     if ($LASTEXITCODE) { throw 'MSIX unpack failed' }
     $outputs = @($zip,$msix)
     if ($LabUpgrade) {
-        # Same signed binaries and publisher, only the MSIX revision changes.
+        # Keep the publisher and dependencies fixed, but build distinct versioned binaries.
         $manifest.Package.Identity.Version = Get-LabRevision $lab.Version
+        $revision = $manifest.Package.Identity.Version
+        $buildArgs = @("-p:ArtifactsPath=$root/RevisionBuild","-p:FileVersion=$revision")
+        dotnet restore Desktop --locked-mode @buildArgs
+        if ($LASTEXITCODE) { throw 'Upgrade restore failed' }
+        dotnet publish Desktop -m:1 -c Release --no-restore @buildArgs -o "$root/RevisionPublish"
+        if ($LASTEXITCODE) { throw 'Upgrade publish failed' }
+        foreach ($name in $files) {
+            $item = Get-Item -LiteralPath "$root/RevisionPublish/$name"
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Redirected revision output' }
+            if ($name -in $owned) {
+                if ($item.VersionInfo.FileVersion -ne $revision) { throw "Stale revision file $name" }
+                Copy-Item -LiteralPath $item.FullName -Destination "$stage/$name"
+                Set-PublisherSignature "$stage/$name"
+            } elseif ($name -eq 'DaDebloater11.deps.json') {
+                $baseDeps = Get-Content -LiteralPath "$stage/$name" -Raw
+                $revised = Get-Content -LiteralPath $item.FullName -Raw
+                $oldField = '"fileVersion": "' + $lab.Version + '"'
+                $newField = '"fileVersion": "' + $revision + '"'
+                if (!$baseDeps.Contains($oldField) -or $baseDeps.Replace($oldField,$newField) -cne $revised) {
+                    throw 'Unexpected revision dependency manifest'
+                }
+                Copy-Item -LiteralPath $item.FullName -Destination "$stage/$name"
+            } elseif ((Get-FileHash $item.FullName).Hash -ne (Get-FileHash "$stage/$name").Hash) {
+                throw "Unexpected revision dependency change $name"
+            }
+        }
         $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
         $upgrade = Join-Path $root 'Revision-Lab.msix'
         & $makeAppx pack /d $stage /p $upgrade /h SHA256 /no

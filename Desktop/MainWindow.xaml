@@ -89,7 +89,9 @@
      <local:PerformancePanel xmlns:local="clr-namespace:DaDebloater11" x:Name="LabPanel" DataContext="{Binding Lab}"/>
     </Grid>
    </Grid>
-   <DockPanel x:Name="InventoryPanel" Visibility="Collapsed" DataContext="{Binding Apps}">
+   <TabControl x:Name="InventoryPanel" Visibility="Collapsed" DataContext="{Binding Apps}">
+    <TabItem Header="App inventory" Padding="14,6">
+    <DockPanel Margin="10">
     <StackPanel DockPanel.Dock="Top">
      <TextBlock Text="{Binding Summary}" Style="{StaticResource Title}"/>
      <TextBlock Text="{Binding Coverage}" Style="{StaticResource Hint}" Margin="0,3,0,6"/>
@@ -131,7 +133,40 @@
       </DataTemplate>
      </ListBox.ItemTemplate>
     </ListBox>
-   </DockPanel>
+    </DockPanel>
+    </TabItem>
+    <TabItem Header="Guided cleanup" Padding="14,6" x:Name="GuideTab">
+     <DockPanel Margin="12">
+      <StackPanel DockPanel.Dock="Top">
+       <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Progress}" VerticalAlignment="Center"/>
+        <ComboBox x:Name="SectionPicker" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}"
+                  Width="182" HorizontalAlignment="Left" AutomationProperties.Name="Cleanup section"/>
+       </DockPanel>
+       <TextBlock Margin="0,8,0,8" Text="You make changes in Windows Settings. Note your original choices first. Check off each review for this scan only."/>
+       <TextBlock x:Name="GuideNotice" Margin="0,0,0,6" Text="Settings shortcuts require a completed scan on a supported, unmanaged PC."/>
+      </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+       <ItemsControl x:Name="GuideSteps" ItemsSource="{Binding Guide}" Margin="0,0,8,0">
+        <ItemsControl.ItemTemplate><DataTemplate>
+         <Border Style="{StaticResource Card}">
+          <DockPanel>
+           <Button DockPanel.Dock="Right" Content="{Binding Step.Button}" Click="CleanupClick" VerticalAlignment="Center"
+                   Margin="14,0,0,0" IsEnabled="{Binding DataContext.GuideAvailable,RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                   AutomationProperties.Name="{Binding Step.Title}"/>
+           <StackPanel>
+            <CheckBox Content="{Binding Step.Title}" IsChecked="{Binding Reviewed}" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Step.Instructions}" Margin="0,6,0,0"/>
+            <TextBlock Text="{Binding Step.Tradeoff}" Style="{StaticResource Hint}" Margin="0,5,0,0"/>
+           </StackPanel>
+          </DockPanel>
+         </Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+       </ItemsControl>
+      </ScrollViewer>
+     </DockPanel>
+    </TabItem>
+   </TabControl>
    <ScrollViewer VerticalScrollBarVisibility="Auto" x:Name="Scroll">
     <Grid Margin="0,0,8,0" x:Name="Pages">
      <StackPanel>

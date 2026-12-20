@@ -71,6 +71,7 @@ public partial class PerformancePanel : UserControl
         panel.Children.Add(list);
         return dialog.ShowDialog() == true ? list.SelectedItem as StreamOption : null;
     }
+    async void ProfileClick(object sender, RoutedEventArgs e) => await Model.SaveToProfile();
     async void ExportClick(object sender, RoutedEventArgs e)
     {
         var dialog = new SaveFileDialog
