@@ -1,4 +1,18 @@
-# Observation catalog
+# Action and observation catalog
+## Phase 8
+|Option|Effect and tradeoff|Recovery|
+|---|---|---|
+|Task View button|Toggles the shortcut, preserving Win+Tab. Explorer may need a new session.|Restore the prior DWORD or remove it if originally absent.|
+|Menu animations|Changes transitions for supported menus. Less motion can feel abrupt.|Restore SPI_GETMENUANIMATION state.|
+|Drop-down animations|Changes sliding in classic combo boxes. Modern controls may ignore it.|Restore SPI_GETCOMBOBOXANIMATION state.|
+|Smooth list scrolling|Changes classic list motion. Scrolling may feel less fluid.|Restore SPI_GETLISTBOXSMOOTHSCROLLING state.|
+|Expert capture review|Review background recording if you never save recent clips. Disabling it loses that capability.|Record your original selection and restore in Captures.|
+|Expert optional features review|Check unused components. Removal can break dependent tools and reinstallation may need downloads.|Record the feature name and reinstall through Settings if available.|
+
+Only the first four use in-app Undo. These are interface preferences with no measured FPS benefit. See [Windows preference locations](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11), [SystemParametersInfoW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow) and [optional features](https://learn.microsoft.com/en-us/windows/client-management/client-tools/add-remove-hide-features). A documented read location does not guarantee future support for changing Explorer through the registry.
+
+Install apps uses the ten entries in Core/Software.cs. Review [WinGet install options](https://learn.microsoft.com/en-us/windows/package-manager/winget/install) and [source management](https://learn.microsoft.com/en-us/windows/package-manager/winget/source). Installer actions have no automated rollback.
+
 ## Phase 7 recovery review
 The optional lab probe navigates between Gaming and Overview. A separate, opt-in guest test samples for ten seconds and exports a report to check file preservation. No performance conclusion follows from this sample. The upgrade fixture rebuilds the same source with a new file revision. Recovery compares the original registration and installed binary hashes. It cannot establish internal data migration or recovery of unrelated Store applications.
 

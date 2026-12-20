@@ -15,6 +15,9 @@ function Invoke-LabCycle {
         if ($result -isnot [string] -or $result -cne $expected) { throw 'Guest verification did not complete' }
         if ($interactive) {
             if ($Evidence.Contains('ProbeSHA256')) {
+                if ($Evidence.Contains('Preferences') -and $Evidence.Preferences -cne 'FourRestoredAndInstallCanceled') {
+                    throw 'Missing preference recovery evidence'
+                }
                 if (($Evidence.VerifiedLaunches -join ',') -cne 'Initial,Upgrade,Recovery') {
                     throw 'Incomplete automated launch evidence'
                 }

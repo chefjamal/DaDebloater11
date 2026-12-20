@@ -33,20 +33,35 @@ internal static class Program
             using var self = Process.GetCurrentProcess();
             if (args.Length is not (2 or 3) || user.User?.Value != args[1] || self.SessionId == 0 ||
                 new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)) return step;
-            bool export = args.Length == 3;
+            bool preferences = args.Length == 3 && args[2] == "preferences";
+            bool export = args.Length == 3 && !preferences;
             if (export && !Regex.IsMatch(args[2], @"\A[0-9a-f]{32}\z")) return step;
             var match = Regex.Match(args[0], @"\ADaDebloater11\.Lab_[0-9]+\.[0-9]+\.[0-9]+\.[01]_x64__([a-z0-9]{13})\z");
             if (!match.Success) return step;
             step = 2;
-            var type = Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C"), true)!;
-            var manager = (IApplicationActivationManager)Activator.CreateInstance(type)!;
-            manager.ActivateApplication($"DaDebloater11.Lab_{match.Groups[1].Value}!Desktop", "", 0, out int pid);
+            int pid;
+            string portable = Path.Combine(AppContext.BaseDirectory,"Portable","DaDebloater11.exe");
+            if (preferences)
+            {
+                using var launched = Process.Start(new ProcessStartInfo(portable) {
+                    UseShellExecute=false, WorkingDirectory=Path.GetDirectoryName(portable)!
+                }) ?? throw new IOException();
+                pid = launched.Id;
+            }
+            else
+            {
+                var type = Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C"), true)!;
+                var manager = (IApplicationActivationManager)Activator.CreateInstance(type)!;
+                manager.ActivateApplication($"DaDebloater11.Lab_{match.Groups[1].Value}!Desktop", "", 0, out pid);
+            }
             step = 3;
             using var app = Process.GetProcessById(pid);
             uint size = 256;
             var name = new StringBuilder((int)size);
-            if (app.SessionId != self.SessionId || app.ProcessName != "DaDebloater11" ||
-                GetPackageFullName(app.Handle, ref size, name) != 0 || name.ToString() != args[0]) return step;
+            if (app.SessionId != self.SessionId || app.ProcessName != "DaDebloater11") return step;
+            int identity = GetPackageFullName(app.Handle, ref size, name);
+            if (preferences ? identity != 15700 || !string.Equals(app.MainModule?.FileName,portable,StringComparison.OrdinalIgnoreCase)
+                : identity != 0 || name.ToString() != args[0]) return step;
             step = 4;
             if (!SpinWait.SpinUntil(() => {
                 app.Refresh();
@@ -56,7 +71,9 @@ internal static class Program
             if (window.Current.ProcessId != pid) return step;
             step = 5;
             var nav = window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "Nav"));
-            foreach (var page in export ? new[] { "Performance", "Gaming", "Overview" } : new[] { "Gaming", "Overview" })
+            string[] pages = preferences ? ["Optimize","Install apps","Gaming","Overview"] :
+                export ? ["Performance","Gaming","Overview"] : ["Gaming","Overview"];
+            foreach (var page in pages)
             {
                 var target = nav.FindFirst(TreeScope.Descendants, new AndCondition(
                     new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
@@ -65,7 +82,18 @@ internal static class Program
                 if (item.Current.IsSelected) return step;
                 item.Select();
                 if (!SpinWait.SpinUntil(() => item.Current.IsSelected && app.Responding, 5000)) return step;
-                if (page == "Performance")
+                if (page == "Optimize")
+                {
+                    if (!PreferenceProbe.RoundTrip(window,ref step)) return step;
+                    step = 5;
+                }
+                else if (page == "Install apps")
+                {
+                    step = 70;
+                    if (!PreferenceProbe.CancelInstall(window)) return step;
+                    step = 5;
+                }
+                else if (page == "Performance")
                 {
                     if (!ExportSample(window, ref step)) return step;
                     step = 5;
@@ -73,7 +101,7 @@ internal static class Program
                 else step++;
             }
             if (!app.CloseMainWindow() || !app.WaitForExit(15000) || app.ExitCode != 0) return step;
-            return 7100; // Distinct from a task that has never run or an ordinary zero exit.
+            return preferences ? 7108 : 7100; // Separate receipt for a verified preference round trip.
         }
         catch (Exception) { return step; }
     }

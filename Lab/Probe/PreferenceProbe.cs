@@ -1,0 +1,80 @@
+using Microsoft.Win32;
+using System.Runtime.InteropServices;
+using System.Windows.Automation;
+
+namespace LabProbe;
+
+internal static class PreferenceProbe
+{
+    [DllImport("user32.dll", EntryPoint="SystemParametersInfoW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool Query(uint action,uint unused,out int value,uint flags);
+
+    private static int Read(int index)
+    {
+        if (index == 0)
+        {
+            using var explorer = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced");
+            if (explorer == null) throw new InvalidOperationException();
+            return explorer.GetValue("ShowTaskViewButton") switch
+            {
+                null => -1, 0 => 0, 1 => 1, _ => throw new InvalidOperationException()
+            };
+        }
+        if (!Query((uint)(0x1000 + index * 2),0,out int value,0)) throw new InvalidOperationException();
+        return value == 0 ? 0 : 1;
+    }
+
+    static void Press(AutomationElement window,string id,string? expected = null)
+    {
+        var condition = new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button),
+            new PropertyCondition(AutomationElement.AutomationIdProperty,id));
+        AutomationElement? button = null;
+        if (!SpinWait.SpinUntil(() => {
+            try
+            {
+                button = window.FindFirst(TreeScope.Descendants,condition);
+                return button?.Current.IsEnabled == true && (expected == null || button.Current.Name == expected);
+            }
+            catch (ElementNotAvailableException) { return false; }
+        }, 30000)) throw new TimeoutException();
+        ((InvokePattern)button!.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+    }
+
+    internal static bool RoundTrip(AutomationElement window,ref int step)
+    {
+        string[] names = ["TaskView","MenuAnimation","ComboAnimation","SmoothLists"];
+        var before = Enumerable.Range(0,names.Length).Select(Read).ToArray();
+        for (int i=0;i<names.Length;i++)
+        {
+            step = 20 + i*10;
+            Press(window,names[i]+"Change");
+            step++;
+            Press(window,"ConfirmAction","Apply change");
+            step++;
+            if (!SpinWait.SpinUntil(() => Read(i) == (before[i] == 0 ? 1 : 0),15000)) return false;
+            step++;
+            Press(window,names[i]+"Undo","Undo…");
+            step++;
+            Press(window,"ConfirmAction","Confirm undo");
+            step++;
+            if (!SpinWait.SpinUntil(() => Read(i) == before[i],15000)) return false;
+            step++;
+            // Reopening the preview after undo proves no outstanding record remains.
+            Press(window,names[i]+"Change");
+            Press(window,"CancelAction","Cancel");
+            if (!before.SequenceEqual(Enumerable.Range(0,names.Length).Select(Read))) return false;
+        }
+        return true;
+    }
+
+    internal static bool CancelInstall(AutomationElement window)
+    {
+        Press(window,"InstallDiscord.Discord");
+        if (!SpinWait.SpinUntil(() => window.FindFirst(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.AutomationIdProperty,"ConfirmAction"))?.Current.Name == "Download and install",5000))
+            return false;
+        Press(window,"CancelAction","Cancel");
+        return true;
+    }
+}

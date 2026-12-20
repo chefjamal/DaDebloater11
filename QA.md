@@ -1,4 +1,11 @@
 # Test matrix
+## Phase 8
+- [x] Local Debug passed 643 checks. Release passed 663 with WPF navigation, read-only scan, loopback and PresentMon fixtures. Synthetic tests cover exact originals, absent Task View state, missing backup, interrupted write, drift, malformed source metadata and forged catalog entries. Lab and release script checks passed.
+- [x] Read-only local export of the installed Microsoft WinGet source matched the expected name, URL, type and package identifiers. No host install or preference change.
+- [ ] Online package installation, license prompts, uninstall residue, edition matrix and post-login visual effects remain unverified.
+
+The first 26300 packaged preference test failed at step 22. The independent process did not observe the changed Task View value. Checkpoint restoration passed. Settings now require an unpackaged process because package registry virtualization can make self-readback unreliable.
+
 ## Guided cleanup
 - [x] Tested fixed destinations, missing and managed scan refusal, stale row rejection, group filters, session-only review progress and isolation from the removal plan. WPF smoke opened Debloat, switched to Guided cleanup, filtered the sections and returned to the inventory. No settings URI was launched in normal tests.
 - [ ] Verify individual Windows Settings routes across supported editions. No automatic changes, measured speedup or validation of a third-party preset is claimed.

@@ -126,6 +126,21 @@ foreach ($order in 'Initial,Upgrade,Recovery','Initial','Initial,Recovery,Upgrad
     if ($record.Rollback -ne 'BaselineVerified' -or $record.Broker -ne 'NotRun') { throw 'Unexpected probe rollback' }
 }
 Write-Output 'PASS ordered automatic launch evidence and rollback on partial results'
+foreach ($receipt in 'FourRestoredAndInstallCanceled','AppliedOnly','Pending','') {
+    $record = [ordered]@{
+        UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
+        Preferences=$receipt; Outcome='Incomplete'; Broker='NotRun'
+    }
+    if ($receipt -ceq 'FourRestoredAndInstallCanceled') {
+        & $cycle
+        if ($record.Outcome -ne 'DesktopCycleVerified') { throw 'Preference receipt rejected' }
+    } else {
+        Assert-ProvisioningBlock $cycle 'Missing preference recovery evidence'
+        if ($record.Outcome -ne 'Incomplete' -or $record.Contains('AppRecovery')) { throw 'False preference success' }
+    }
+    if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after preference test' }
+}
+Write-Output 'PASS simulated preference verification and rejection of partial evidence'
 foreach ($order in 'Exported,AfterUpgrade,AfterRemoval,AfterRecovery','Exported,AfterUpgrade,AfterRecovery','Exported','') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')

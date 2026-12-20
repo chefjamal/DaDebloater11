@@ -36,16 +36,19 @@ public partial class MainWindow : Window
     {
         if (Pages is null) return;
         bool apps = Nav.SelectedItem == DebloatPage;
+        bool actions = Nav.SelectedItem == OptimizePage || Nav.SelectedItem == InstallPage;
+        Actions.Visibility = actions ? Visibility.Visible : Visibility.Collapsed;
+        if (actions) Actions.ShowPage(Nav.SelectedItem == InstallPage);
         bool lab = Nav.SelectedItem==GamingPage || Nav.SelectedItem==PerformancePage || Nav.SelectedItem==BenchmarksPage;
         LabHost.Visibility=lab ? Visibility.Visible : Visibility.Collapsed;
         bool tools=SelectedTool!=null;
         ToolsHost.Visibility=tools ? Visibility.Visible:Visibility.Collapsed;
         if(SelectedTool is {} page) ToolsPanel.ShowPage(page);
-        ReviewBanner.Visibility=lab || tools ? Visibility.Collapsed : Visibility.Visible;
-        ScanButtons.Visibility=lab || tools ? Visibility.Collapsed : Visibility.Visible;
+        ReviewBanner.Visibility=lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
+        ScanButtons.Visibility=lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
         if(lab) LabPanel.ShowPage(Nav.SelectedItem==GamingPage,Nav.SelectedItem==BenchmarksPage);
         InventoryPanel.Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
-        Scroll.Visibility = apps || lab || tools ? Visibility.Collapsed : Visibility.Visible;
+        Scroll.Visibility = apps || lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
         for (int i = 0; i < Pages.Children.Count; i++)
             Pages.Children[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToTop();

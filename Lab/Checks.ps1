@@ -118,7 +118,7 @@ $guestCheck = {
 }
 
 $guestExercise = {
-    param($thumb,$tag,$hash,$version,$upgradeHash,$probeHash,$verifyExport)
+    param($thumb,$tag,$hash,$version,$upgradeHash,$probeHash,$verifyExport,$verifyPreferences)
     $ErrorActionPreference='Stop'
     $pc = Get-CimInstance Win32_ComputerSystem
     if ($pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
@@ -167,6 +167,8 @@ $guestExercise = {
         $task = "DaDebloater11Lab-$tag-$phase"
         $arguments = "$full $($identity.User.Value)"
         if ($verifyExport -and $phase -eq 'Initial') { $arguments += " $tag" }
+        $checkSettings = $verifyPreferences -and $phase -eq 'Portable'
+        if ($checkSettings) { $arguments += ' preferences' }
         $action = New-ScheduledTaskAction -Execute "$probeDir\LabProbe.exe" -WorkingDirectory $probeDir -Argument $arguments
         $principal = New-ScheduledTaskPrincipal -UserId $identity.Name -LogonType Interactive -RunLevel Limited
         $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -AllowStartIfOnBatteries
@@ -179,8 +181,10 @@ $guestExercise = {
                 $info = Get-ScheduledTaskInfo -TaskName $task
                 $state = (Get-ScheduledTask -TaskName $task).State
                 if ($state -eq 'Ready' -and $info.LastRunTime.Year -gt 2000 -and $info.LastTaskResult -ne 267009) {
-                    if ($info.LastTaskResult -ne 7100) { throw "$phase lab probe result $($info.LastTaskResult)" }
+                    $success = if ($checkSettings) { 7108 } else { 7100 }
+                    if ($info.LastTaskResult -ne $success) { throw "$phase lab probe result $($info.LastTaskResult)" }
                     if (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue) { throw 'Unexpected active desktop' }
+                    if ($checkSettings) { return 'FourRestoredAndInstallCanceled' }
                     return $phase
                 }
             } until ([datetime]::UtcNow -ge $deadline)
@@ -192,7 +196,23 @@ $guestExercise = {
     function Confirm-Launch($package,$phase) {
         $exe = Join-Path $package.InstallLocation 'DaDebloater11.exe'
         if (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue) { throw 'Unexpected running instance' }
-        if ($probeHash) { Invoke-UiProbe $package $phase; return }
+        if ($probeHash) {
+            Invoke-UiProbe $package $phase
+            if ($verifyPreferences -and $phase -eq 'Initial') {
+                $portable = (New-Item -ItemType Directory -Path "$probeDir\Portable").FullName
+                foreach ($name in 'DaDebloater11.exe','DaDebloater11.dll','Core.dll','Windows.dll','WinRT.Runtime.dll',
+                    'Microsoft.Windows.SDK.NET.dll','DaDebloater11.deps.json','DaDebloater11.runtimeconfig.json') {
+                    $sourceFile = Join-Path $package.InstallLocation $name
+                    $outputFile = Join-Path $portable $name
+                    Copy-Item -LiteralPath $sourceFile -Destination $outputFile
+                    if ((Get-FileHash -LiteralPath $sourceFile).Hash -ne (Get-FileHash -LiteralPath $outputFile).Hash) {
+                        throw 'Portable file mismatch'
+                    }
+                }
+                Invoke-UiProbe $package 'Portable'
+            }
+            return
+        }
         do {
             $answer = ([string](Read-Host "$phase - In VM Start open DaDebloater11 TEST ONLY. Change pages. Leave it open. Type OPEN here if responsive or STOP to abort")).Trim()
             if ($answer -eq 'STOP') { throw 'Operator did not confirm interactive UI' }

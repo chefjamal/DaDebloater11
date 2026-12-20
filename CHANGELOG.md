@@ -1,3 +1,6 @@
+# 0.8.0 preview
+Optimize previews one preference at a time and saves the original value for Undo. Expert adds two manual reviews. Install apps lists ten user-scope WinGet choices with individual confirmation. The offline lab can exercise Apply, Undo and installer cancellation separately from performance export.
+
 # 0.7.0 preview 2
 Verified a ten-reading performance report survived upgrade, uninstall and recovery in an offline Windows 11 VM. Restored all four original binary hashes before reverting the VM.
 Added Save to profile beside the existing JSON export option. Each save uses a new filename in the Windows user folder.

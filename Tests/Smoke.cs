@@ -31,6 +31,17 @@ static class Smoke
                 toggle.IsChecked = false;
                 window.UpdateLayout();
                 success &= items.Items.Count == 3 && !vm.Expert;
+                nav.SelectedItem=window.FindName("OptimizePage");
+                window.UpdateLayout();
+                var actions=(ActionsPanel)window.FindName("Actions");
+                success &= actions.IsVisible && ((ItemsControl)actions.FindName("Options")).Items.Count==4;
+                nav.SelectedItem=window.FindName("InstallPage");
+                window.UpdateLayout();
+                var catalog=(ItemsControl)actions.FindName("Catalog");
+                success &= catalog.IsVisible && catalog.Items.Count==10;
+                ((TextBox)actions.FindName("Search")).Text="discord";
+                window.UpdateLayout();
+                success &= catalog.Items.Count==1;
                 nav.SelectedItem = window.FindName("DebloatPage");
                 window.UpdateLayout();
                 var apps = (ListBox)window.FindName("Applications");

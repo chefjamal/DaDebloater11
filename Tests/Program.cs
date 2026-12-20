@@ -28,6 +28,7 @@ void Reject(string name, string json)
 }
 
 var host = new Snapshot(26300,"26H2","Professional",true,"X64",false,85,91,5,4,[]);
+PreferenceTests.Run(Check);
 var date = new DateOnly(2026,12,19);
 var catalog = Planner.Preview(host,true).Select(d => d.Rule).ToArray();
 string Encode(params Rule[] rules) => JsonSerializer.Serialize(rules,

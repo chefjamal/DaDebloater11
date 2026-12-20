@@ -7,6 +7,7 @@
 5. Implemented Settings-based privacy review, opt-in echo tests, adapter and DNS inventory, local health checks and gated SFC/DISM workflows. Pending authorized external path trials, Windows edition and policy checks, isolated servicing and recovery validation.
 6. Completed internal review, dependency and packaging gates, compatibility policy tests, portable and MSIX preparation and disposable signing rehearsal. Pending independent review, trusted publisher signing and Windows 11 installation, upgrade and removal tests. See AUDIT.md and RELEASE.md.
 7. Hardened registration and servicing checkpoints and added a Hyper-V desktop validation workflow. The private ZIP and checksum are published. Live Windows 11 installation, automated interactive launch, MSIX revision upgrade, original registration recovery, privileged marker readback and checkpoint rollback passed. Trusted signing, protected provisioning, independent assessment and broker validation remain open. See Lab/README.md and QA.md.
+8. Add four individually confirmed user preferences with persistent Undo, a limited-token VM round trip and a searchable catalog of ten WinGet installs. Leave online vendor installation and uninstall testing, cross-build coverage and post-sign-in visual checks open. Expert review covers capture history and optional Windows components. Machine-wide changes remain gated.
 ## Feature priorities
 |Feature|Expected value|Safety and compatibility|Recovery|Cost|
 |---|---|---|---|---|

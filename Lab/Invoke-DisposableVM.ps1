@@ -9,6 +9,7 @@ param(
     [string]$UpgradeSha256,
     [string]$ProbeSha256,
     [switch]$VerifyExport,
+    [switch]$VerifyPreferences,
     [guid[]]$ParentCheckpoint = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -19,6 +20,7 @@ $signer = Confirm-LabPackage $Package $Sha256
 $interactive = [bool]($UpgradePackage -or $UpgradeSha256)
 $automated = $PSBoundParameters.ContainsKey('ProbeSha256')
 if ($VerifyExport -and !$automated) { throw 'Report test requires the signed automatic probe' }
+if ($VerifyPreferences -and (!$automated -or $VerifyExport)) { throw 'Preference testing requires its own automated cycle' }
 if ($automated) {
     if (!$interactive) { throw 'Automated launch requires an upgrade pair' }
     $probePath = Join-Path (Split-Path -Parent $Package) 'LabProbe.zip'
@@ -78,6 +80,7 @@ if ($interactive) {
         $evidence.ProbeSHA256=$ProbeSha256
         $evidence.VerifiedLaunches=@()
         if ($VerifyExport) { $evidence.ReportChecks=@() }
+        if ($VerifyPreferences) { $evidence.Preferences='Pending' }
     }
 }
 function Open-GuestSession([switch]$AfterRestore) {
@@ -93,6 +96,7 @@ function Test-GuestBaseline {
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
+if ($VerifyPreferences) { $steps += ' with Task View, menu, combo and list effect toggles and Undo plus canceled WinGet preview' }
 if (!$PSCmdlet.ShouldProcess("DaDebloater11-Disposable ($VMId)",
     "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
 $reports = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '../artifacts/lab')).FullName
@@ -131,11 +135,13 @@ try {
             if ($automated) {
                 Copy-Item -LiteralPath $probePath -Destination "$folder\LabProbe.zip" -ToSession $session
             }
-            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport) |
+            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences) |
                 ForEach-Object {
                     if ($automated -and $_ -cin 'Initial','Upgrade','Recovery') {
                         $evidence.VerifiedLaunches += [string]$_
                         Write-Host "Verified guest UI and clean exit for $_"
+                    } elseif ($VerifyPreferences -and $_ -ceq 'FourRestoredAndInstallCanceled') {
+                        $evidence.Preferences = [string]$_
                     } elseif ($VerifyExport -and $_ -cin 'Exported','AfterUpgrade','AfterRemoval','AfterRecovery') {
                         $evidence.ReportChecks += [string]$_
                     } else { $_ }

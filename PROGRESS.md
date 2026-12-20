@@ -1,3 +1,8 @@
+# Phase 8 handoff
+Use the portable build for Optimize. The packaged build blocks preference writes. The first signed lab attempt failed independent Task View readback and restored the guest. The revised lab copies eight files from the verified installation into a fresh protected subdirectory, compares hashes and launches the portable copy under a limited token. MSIX activation checks remain separate.
+
+Keep the broker unenrolled. Do not connect this guest for installer validation. Online WinGet downloads, publisher prompts and uninstall residue need separate authorized testing. Keep credentials, raw reports and lab packages out of Git.
+
 # Guided cleanup and report preservation
 
 The Windows x64 preview 2 adds ten manual reviews under Debloat and a Save to profile action in Performance and Benchmarks. See PROJECT_SPEC.md for the WinUtil, Win11Debloat, CrapFixer and Microsoft reference comparison. No third-party scripts or automatic settings changes were added. Keep credentials, exports and raw reports out of Git.
