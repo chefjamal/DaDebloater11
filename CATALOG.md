@@ -1,6 +1,17 @@
 # Install apps
 
+[Back to the download and setup guide](README.md) · [How to install a batch](README.md#install-apps)
+
 The portable preview includes 223 apps. Search by app name, category, format or package ID. Select multiple apps for one queue confirmation or install just one. All requests use user scope. Decline any elevation prompt. WinGet may reject a package if its installer has changed. See [test coverage](QA.md) for the limits of validation.
+
+| Browse by category | | |
+|---|---|---|
+| [AI tools (18)](#ai-tools-18) | [Browsers (14)](#browsers-14) | [Communication (17)](#communication-17) |
+| [Design & photos (16)](#design--photos-16) | [Desktop tools (13)](#desktop-tools-13) | [Development (44)](#development-44) |
+| [Files (18)](#files-18) | [Gaming (18)](#gaming-18) | [Music & video (13)](#music--video-13) |
+| [Passwords (4)](#passwords-4) | [Productivity (22)](#productivity-22) | [Terminal & CLI (26)](#terminal--cli-26) |
+
+Select an ID below to inspect Microsoft's package metadata. To install, open **Install apps** in DaDebloater11 and search for the name or ID. The expected host is where the publisher usually provides the download. Redirects and package versions can change.
 
 ## AI tools (18)
 

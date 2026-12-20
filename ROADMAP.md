@@ -11,6 +11,8 @@
 9. Expand Optimize to ten personal preferences and Install apps to 223 packages across 12 categories. Check the two pinned offline install/removal pairs separately from online discovery. Remaining work includes more Windows builds, post-login visual effects, vendor residue checks and end-to-end testing of other user installers.
 10. Add one reviewed queue across categories, sequential user installs, per-item results and stop after current app. Validate every catalog lookup separately from the representative install and removal pair. Investigate small gaming gains through controlled recording, filter and background workload comparisons in BENCHMARKS.md. Hardware-specific replication remains open.
 ## Feature priorities
+Keep the [public feature guide](README.md#find-the-right-tool) and [app catalog](CATALOG.md) in sync with each preview. Distinguish manual Windows Settings steps, direct changes and test-only workflows.
+
 |Feature|Expected value|Safety and compatibility|Recovery|Cost|
 |---|---|---|---|---|
 |Evidence grades and skip reasons|Avoid unjustified changes|Local, all devices|Read only|Low|

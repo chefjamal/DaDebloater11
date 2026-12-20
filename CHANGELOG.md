@@ -1,4 +1,5 @@
 # 0.10.0 preview
+Added a visual setup guide, a feature map and category links for browsing the app catalog on GitHub.
 The repository and portable preview download are now public.
 Verified all 223 online lookups, a live VS Code and Telegram Desktop queue, both removals and checkpoint rollback on Windows 11 build 26300.
 Select multiple apps across searches, review their exact IDs and expected hosts, and install sequentially. Stop after the active installer or review individual results before retrying. Added online catalog and two-app VM automation plus a repeatable small-gain gaming test plan.

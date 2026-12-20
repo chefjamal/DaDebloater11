@@ -1,4 +1,5 @@
 # Public preview handoff
+The README is the public setup and feature guide. Build instructions live in BUILD.md. The two WPF screenshots in docs use a sample scan with no personal inventory. When the navigation or catalog changes, refresh the guide and category links.
 The owner requested public source and downloads. The Windows ZIP remains an unsigned preview. Keep the broker disabled and lab evidence private. Public visibility grants no new permission for live tests.
 
 # Phase 10 handoff
