@@ -32,25 +32,59 @@ public static class PersonalSettings
     {
         get { uint length = 0; return GetCurrentPackageFullName(ref length,0) == 15700; } // APPMODEL_ERROR_NO_PACKAGE
     }
-    public static Change Inspect(Preference id) => IsPortable ? Preferences.Preview(new LocalStore(),id)
+    static Change Single(LocalStore store, Preference id)
+    {
+        if (!IsPortable) throw new InvalidOperationException("Use the portable build for settings.");
+        if (store.LoadProfile() is { } saved && GameProfiles.Keys(saved.Profile).Contains(id))
+            throw new InvalidOperationException("Undo the gaming profile first.");
+        return Preferences.Preview(store, id);
+    }
+    public static Change Inspect(Preference id) => Single(new LocalStore(), id);
+    public static GamePlan InspectGame(GameProfile profile) => IsPortable ? GameProfiles.Preview(new LocalStore(), profile)
         : throw new InvalidOperationException("Use the portable build for settings.");
-    public static void Apply(Change plan)
+    public static void Apply(Change plan) => Locked(store =>
+    {
+        Single(store, plan.Id);
+        Preferences.Commit(store, plan);
+    });
+    public static void ApplyGame(GamePlan plan) => Locked(store => GameProfiles.Commit(store, plan));
+    static void Locked(Action<LocalStore> commit)
     {
         if (!IsPortable || !WindowsScanner.PersonalSession()) throw new InvalidOperationException("A verified, non-elevated portable session is required.");
         using var mutex = new Mutex(false,@"Local\DaDebloater11.Personal.v1");
         try { if (!mutex.WaitOne(0)) throw new InvalidOperationException("Another change is in progress."); }
         catch (AbandonedMutexException) { mutex.ReleaseMutex(); throw new InvalidOperationException("Previous change interrupted. Refresh."); }
-        try { Preferences.Commit(new LocalStore(),plan); }
+        try { commit(new LocalStore()); }
         finally { mutex.ReleaseMutex(); }
     }
 
-    private sealed class LocalStore : IPreferenceStore
+    private sealed class LocalStore : IGameStore
     {
         const string Journal = @"Software\DaDebloater11\UserUndo";
         const string Explorer = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
-        static string? ExplorerName(Preference id) => id switch
+        const string GameBar = @"Software\Microsoft\GameBar";
+        const string ProfileRecord = "Gaming.v1";
+        static byte[] ProfileEntropy => Encoding.UTF8.GetBytes($"DaDebloater11/{ProfileRecord}/{Environment.MachineName}");
+        public GameBackup? LoadProfile()
         {
-            Preference.TaskView => "ShowTaskViewButton", Preference.TaskbarCenter => "TaskbarAl",
+            using var key = Registry.CurrentUser.OpenSubKey(Journal);
+            if (key == null || !key.GetValueNames().Contains(ProfileRecord, StringComparer.OrdinalIgnoreCase)) return null;
+            if (key.GetValue(ProfileRecord) is not byte[] { Length: >0 and <=4096 } bytes) throw new InvalidDataException();
+            var data = ProtectedData.Unprotect(bytes, ProfileEntropy, DataProtectionScope.CurrentUser);
+            if (data.Length < 2) throw new InvalidDataException();
+            return new((GameProfile)data[0], [.. data.Skip(1).Select(x => (Choice)x)]);
+        }
+        public void SaveProfile(GameBackup? backup)
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(Journal);
+            if (backup == null) key.DeleteValue(ProfileRecord);
+            else key.SetValue(ProfileRecord, ProtectedData.Protect([(byte)backup.Profile, .. backup.Originals.Select(x => (byte)x)],
+                ProfileEntropy, DataProtectionScope.CurrentUser), RegistryValueKind.Binary);
+            key.Flush();
+        }
+        static string? ValueName(Preference id) => id switch
+        {
+            Preference.GameMode => "AutoGameModeEnabled", Preference.TaskView => "ShowTaskViewButton", Preference.TaskbarCenter => "TaskbarAl",
             Preference.TaskbarFlash => "TaskbarFlashing", Preference.ShowDesktop => "TaskbarSd", _ => null
         };
         [DllImport("user32.dll", EntryPoint="SystemParametersInfoW", SetLastError=true)]
@@ -66,14 +100,16 @@ public static class PersonalSettings
         };
         public Choice Read(Preference id)
         {
-            if (ExplorerName(id) is string name)
+            if (ValueName(id) is string name)
             {
                 foreach (var hive in new[] {Registry.LocalMachine, Registry.CurrentUser})
                 {
                     using var policy = hive.OpenSubKey(@"Software\Policies\Microsoft\Windows\Explorer");
                     if (policy?.GetValue("HideTaskViewButton") != null) throw new InvalidOperationException("Task View is managed.");
                 }
-                using var key = Registry.CurrentUser.OpenSubKey(Explorer) ?? throw new IOException();
+                using var key = Registry.CurrentUser.OpenSubKey(id == Preference.GameMode ? GameBar : Explorer);
+                if (key == null && id == Preference.GameMode) return Choice.Default;
+                if (key == null) throw new IOException();
                 if (!key.GetValueNames().Contains(name,StringComparer.OrdinalIgnoreCase)) return Choice.Default;
                 if (key.GetValueKind(name) != RegistryValueKind.DWord) throw new InvalidDataException();
                 return key.GetValue(name) switch { 0 => Choice.Off, 1 => Choice.On, _ => throw new InvalidDataException() };
@@ -83,9 +119,10 @@ public static class PersonalSettings
         }
         public void Write(Preference id, Choice value)
         {
-            if (ExplorerName(id) is string name)
+            if (ValueName(id) is string name)
             {
-                using var key = Registry.CurrentUser.OpenSubKey(Explorer,true) ?? throw new IOException();
+                using var key = id == Preference.GameMode ? Registry.CurrentUser.CreateSubKey(GameBar)
+                    : Registry.CurrentUser.OpenSubKey(Explorer,true) ?? throw new IOException();
                 if (value == Choice.Default) key.DeleteValue(name);
                 else key.SetValue(name,(int)value,RegistryValueKind.DWord);
                 key.Flush();

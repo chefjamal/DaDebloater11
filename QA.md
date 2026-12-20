@@ -1,4 +1,9 @@
 # Test matrix
+## Phase 11
+- Local locked restore, Debug (1,683 checks) and extended Release (1,703 checks including navigation, scan and PresentMon fixtures) passed with zero build warnings. Lab simulation and release checks passed. Synthetic tests include lost backups, forged plans, failures during each write and Undo, external changes, CPU grouping and mismatched trials.
+- The offline Windows 11 build 26300 guest passed on 2026-12-20. The limited desktop probe compared independent registry and SPI reads before, during and after both profiles, verified journal removal, and confirmed one ten-second sample per side for Focused play. The ten individual preferences and installer cancellation passed. Packaged launch, upgrade from 0.11.0.0 to 0.11.0.1, recovery launch and checkpoint baseline verification passed. The broker stayed disabled.
+- A single pair verifies the workflow only. Hardware FPS, game-specific effects, other builds and post-sign-in visuals remain unverified.
+
 ## Phase 10
 - [x] Local locked restore and both builds passed without warnings. Debug passed 1,612 checks and extended Release passed 1,632 including WPF, scan and PresentMon fixtures. Synthetic queue tests covered all 223 entries, forged and duplicate rows, snapshot ordering, replay, ordinary failure, guard failure, pre-cancellation and stop after the current app. The lab and packaging scripts passed.
 - [x] On 2026-12-20 the Windows 11 build 26300 guest passed all ten preference round trips, preview cancellation, three packaged launches, 0.10.0.0 to 0.10.0.1 upgrade and original registration and binary recovery.

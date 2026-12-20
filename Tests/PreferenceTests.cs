@@ -31,9 +31,10 @@ internal static class PreferenceTests
     internal static void Run(Action<string,bool> check)
     {
         BatchChecks(check).GetAwaiter().GetResult();
-        check("Exactly one row per preference", Preferences.Options.Select(o=>o.Id).Order().SequenceEqual(Enum.GetValues<Preference>()));
+        check("Exactly one row per preference", Preferences.Options.Select(o=>o.Id).Order().SequenceEqual(Enum.GetValues<Preference>().Except([Preference.GameMode])));
         check("Unique WinGet identities", SoftwareCatalog.Items.Select(i=>i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count()==SoftwareCatalog.Items.Length);
-        foreach (var id in Enum.GetValues<Preference>())
+        GameTests.Run(check);
+        foreach (var id in Preferences.Options.Select(x => x.Id))
         {
             foreach (var original in Enum.GetValues<Choice>())
             {

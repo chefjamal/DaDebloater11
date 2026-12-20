@@ -1,4 +1,7 @@
 # Windows 11 isolated validation
+## Phase 11 offline validation
+Use the signed upgrade pair and limited UI probe with `-VerifyPreferences -VerifyGaming` only in the authorized guest. The eleven-parent exception requires the complete verified chain with the successful offline-restored Phase 10 parent. No installer or online switches are permitted. The probe checks the ten preferences, cancels an install preview, reads independent registry and SPI baselines, verifies both profiles and Undo, and checks one ten-second sample per side for Focused play. Require receipt 7111 plus verified checkpoint restoration. No raw samples leave the guest. The exception is exhausted after one additional checkpoint.
+
 
 **Status** — The initial deployment cycle and the automated upgrade and recovery cycle passed on Windows 11 build 26300. See [QA](../QA.md) for the scope. GitHub Actions only builds the helper and runs non-destructive tests. Both desktop packages exclude the helper. No code here enrolls the maintenance signer.
 

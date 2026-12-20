@@ -1,4 +1,9 @@
 # Security boundaries
+## Phase 11 gaming profiles
+The portable desktop shares the Optimize lock and rechecks the supported, unmanaged, non-elevated session. One fixed profile can be active. A versioned current-user DPAPI record stores the profile ID and original choices before writes. Validate it against the fixed table before recovery. Never load registry paths or commands from the record. DPAPI cannot defend against malicious code in the same account.
+
+Block overlapping Optimize backups. Skip matching preferences, verify each write and check the final state. A failed apply attempts reverse recovery of attempted writes that still match their targets. Undo accepts originals already restored, blocks unexpected values and retains incomplete recovery data for retry. External writes can still race verification. Nothing reapplies on startup. Resetting samples leaves the backup intact.
+
 ## Phase 10 bulk installation
 One confirmation covers the exact reviewed list, including any selections hidden by a filter. Each immutable list is single use. Unknown and duplicate entries fail before the first launch. Revalidate the session and official source for each app. Never accept agreements, approve elevation, override installer options or run concurrent installers automatically. A WinGet exit failure leaves a visible result and the next package can proceed. A guard or launch exception stops the queue. A zero exit code is a WinGet report and cannot establish usability. Batch removal is confined to the two authorized test targets in the disposable guest. The app does not undo installations.
 

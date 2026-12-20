@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 
 namespace DaDebloater11;
 
-public enum Preference { TaskView, MenuAnimation, ComboAnimation, SmoothLists, TaskbarCenter, TaskbarFlash, ShowDesktop, Tooltips, ClientAnimations, DragContents }
+public enum Preference { TaskView, MenuAnimation, ComboAnimation, SmoothLists, TaskbarCenter, TaskbarFlash, ShowDesktop, Tooltips, ClientAnimations, DragContents, GameMode }
 public enum Choice : byte { Off, On, Default }
 public sealed record Option(Preference Id, string Title, string Detail);
 public sealed record SavedChoice(Choice Original, Choice Applied);
@@ -33,11 +33,11 @@ public static class Preferences
     ];
 
     public static bool SupportsDefault(Preference id) => id is Preference.TaskView or Preference.TaskbarCenter
-        or Preference.TaskbarFlash or Preference.ShowDesktop;
+        or Preference.TaskbarFlash or Preference.ShowDesktop or Preference.GameMode;
 
     public static Change Preview(IPreferenceStore store, Preference id)
     {
-        if (!Enum.IsDefined(id)) throw new ArgumentOutOfRangeException(nameof(id));
+        if (!Enum.IsDefined(id) || id == Preference.GameMode) throw new ArgumentOutOfRangeException(nameof(id));
         bool Valid(Choice value) => value is Choice.On or Choice.Off || (SupportsDefault(id) && value == Choice.Default);
         var current = store.Read(id);
         if (!Valid(current)) throw new InvalidDataException("Unknown preference value.");

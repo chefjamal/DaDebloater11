@@ -12,6 +12,8 @@ public sealed record Activity(string Process, double CpuPercent);
 public sealed record SystemRun(ImmutableArray<Reading> Readings, ImmutableArray<Activity> TopCpu, string? Plan,
     string? Power, bool PowerChanged, int? Startup)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ImmutableArray<WorkloadGroup>? Background { get; init; }
     public double? Mean(Func<Reading, double?> field)
     {
         if (Readings.IsDefaultOrEmpty || Readings.Any(r => !field(r).HasValue)) return null;
@@ -26,7 +28,12 @@ public interface IMeter
 
 public sealed record Run<T>(DateTimeOffset Recorded, bool After, string Workload, string Cache, T Data);
 public sealed record Metric(string Label, string Unit, double? Before, double? After, double? Delta,
-    double? BeforeMad, double? AfterMad, string Note);
+    double? BeforeMad, double? AfterMad, string Note)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double? RelativePercent => Before is > 0 && Delta is double d && double.IsFinite(d / Before.Value * 100)
+        ? d / Before.Value * 100 : null;
+}
 
 public static class Compare
 {
@@ -71,7 +78,7 @@ public static class Compare
     public static Metric[] SystemLoad(Run<SystemRun>[] runs)
     {
         bool mixed = Mixed(runs) || runs.Any(r => r.Data.PowerChanged) ||
-            runs.Select(r => (r.Data.Readings.Length, r.Data.Power)).Distinct().Skip(1).Any();
+            runs.Select(r => (r.Data.Readings.Length, r.Data.Power, r.Data.Plan)).Distinct().Skip(1).Any();
         Metric F(string label, string unit, Func<Reading, double?> read) => Row(runs, label, unit, r => r.Mean(read), mixed);
         return [F("CPU","%",x=>x.Cpu),F("RAM used","GiB",x=>x.UsedGiB),F("Available","GiB",x=>x.AvailableGiB),
             F("Commit","%",x=>x.CommitPercent),F("Disk I/O","MiB/s",x=>x.DiskMiBs),F("Disk queue","requests",x=>x.Queue),

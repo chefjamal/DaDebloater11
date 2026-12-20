@@ -1,3 +1,9 @@
+# 0.11.0 preview
+
+- Gaming now previews and restores two account-wide profiles with a protected recovery record.
+- Compare ten-second system samples, see possible background CPU activity and review separate imported FPS and frame-time changes.
+- Added offline VM verification of both profiles, paired samples and recovery. No measured gaming gain claimed.
+
 # 0.10.0 preview
 Added a visual setup guide, a feature map and category links for browsing the app catalog on GitHub.
 The repository and portable preview download are now public.

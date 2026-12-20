@@ -1,0 +1,116 @@
+using DaDebloater11;
+using System.IO;
+
+internal static class GameTests
+{
+    sealed class Fake : IGameStore
+    {
+        internal readonly Dictionary<Preference, Choice> Values = [];
+        internal GameBackup? Journal;
+        internal bool Lose, Conflict, Ignore;
+        internal int Writes, FailAt;
+        public Choice Read(Preference id) => Values.GetValueOrDefault(id, Preferences.SupportsDefault(id) ? Choice.Default : Choice.On);
+        public SavedChoice? Backup(Preference id) => Conflict ? new(Choice.On, Choice.Off) : null;
+        public void Save(Preference id, SavedChoice? value) => throw new Exception("Manual record modified");
+        public GameBackup? LoadProfile() => Journal;
+        public void SaveProfile(GameBackup? backup) { if (!Lose) Journal = backup; }
+        public void Write(Preference id, Choice value)
+        {
+            if (Journal == null) throw new Exception("Missing journal");
+            if (!Ignore) Values[id] = value;
+            if (++Writes == FailAt) throw new IOException();
+        }
+    }
+
+    static bool Blocked(Action action)
+    {
+        try { action(); return false; }
+        catch (Exception e) when (e is IOException or InvalidOperationException or ArgumentException or InvalidDataException)
+        { return true; }
+    }
+
+    internal static void Run(Action<string,bool> check)
+    {
+        foreach (var profile in Enum.GetValues<GameProfile>())
+        {
+            GamePlan Read(Fake store) => GameProfiles.Preview(store, profile);
+            void Toggle(Fake store) => GameProfiles.Commit(store, Read(store));
+            var keys = GameProfiles.Keys(profile);
+            foreach (var original in Enum.GetValues<Choice>())
+            {
+                var store = new Fake();
+                store.Values[Preference.GameMode] = original;
+                var start = Read(store);
+                Toggle(store);
+                check($"Targets {profile} from {original}", keys.All(k => store.Read(k) ==
+                    (k == Preference.GameMode ? Choice.On : Choice.Off)));
+                check($"Stale {profile} refused", Blocked(() => GameProfiles.Commit(store, start)));
+                check($"Only owned settings {profile}", Read(store).Changes.Length == keys.Length - (original == Choice.On ? 1 : 0));
+                Toggle(store);
+                check($"Exact restore {profile} to {original}", start.Matches(Read(store)) && store.Journal == null);
+            }
+
+            for (int i = 1; i <= keys.Length; i++)
+            {
+                var store = new Fake { FailAt = i };
+                var start = Read(store);
+                check($"Compensate {profile} write {i}", Blocked(() => Toggle(store)) && start.Matches(Read(store)));
+                Toggle(store);
+                store.FailAt = store.Writes + i;
+                check($"Interrupted undo {profile} {i}", Blocked(() => Toggle(store)) && Read(store).Undo);
+                Toggle(store);
+                check($"Retry undo {profile} {i}", start.Matches(Read(store)));
+            }
+
+            var f = new Fake { Lose = true };
+            check("Lost profile backup", Blocked(() => Toggle(f)) && f.Writes == 0);
+            f.Lose = false;
+            f.Conflict = true;
+            check("Respect manual backup", Blocked(() => Toggle(f)) && f.Writes == 0);
+            f.Conflict = false;
+            f.Ignore = true;
+            check("Readback required", Blocked(() => Toggle(f)) && f.Journal == null);
+            f.Ignore = false;
+            var plan = Read(f);
+            check("Reject forged plan", Blocked(() => GameProfiles.Commit(f, plan with { Changes = [] })));
+            f.Journal = new(profile, [Choice.On]);
+            check("Truncated record", Blocked(() => Toggle(f)));
+            f.Journal = new(profile, plan.Backup.Originals.SetItem(0,(Choice)99));
+            check("Invalid original", Blocked(() => Toggle(f)));
+            f.Journal = null;
+            Toggle(f);
+            f.Values[Preference.GameMode] = Choice.Off;
+            check("External change blocks undo", Blocked(() => Toggle(f)) && f.Journal != null);
+            f.Values[Preference.GameMode] = Choice.On;
+            f.Journal = null;
+            check("Already configured", !Read(f).CanCommit && Blocked(() => Toggle(f)));
+        }
+
+        check("Game Mode is profile only", Blocked(() => Preferences.Preview(new Fake(), Preference.GameMode)));
+        var groups = WorkloadDetection.Detect([new("Chrome",2),new("chrome",4.5),new("OBS64",3),
+            new("steam",0),new("discord",double.NaN),new("chrome-copy",10),new("game",70)]);
+        check("Group only active exact matches", groups.Length == 2 && groups[0] == new WorkloadGroup("Browsers",2,6.5));
+        var trial = new GameTrial();
+        var fake = new Fake();
+        GamePlan ReadFocus() => GameProfiles.Preview(fake, GameProfile.Focus);
+        var before = ReadFocus();
+        var sample = new SystemRun([.. Enumerable.Range(1,10).Select(i => new Reading(i,20,2,3,4,5,6,7))], [], "plan","AC",false,0);
+        GameProfiles.Commit(fake,before);
+        var after = ReadFocus();
+        check("Require paired baseline", Blocked(() => trial.Check(after)));
+        check("Reject interrupted sample", Blocked(() => trial.Record(before,after,sample)));
+        check("Reject short sample", Blocked(() => trial.Record(before,before,sample with { Readings=[] })));
+        for (int i=0; i<3; i++)
+        {
+            trial.Record(before,before,sample);
+            trial.Record(after,after,sample with { Readings=[.. sample.Readings.Select(r=>r with { Cpu=15 })] });
+        }
+        check("Paired median delta and percent", trial.Results[0] is { Delta:-5, RelativePercent:-25, BeforeMad:0 });
+        check("Never mix profiles", Blocked(() => trial.Check(GameProfiles.Preview(new Fake(),GameProfile.LowMotion))));
+        trial.Record(after,after,sample with { Plan="other" });
+        check("Mixed plans block comparison", trial.Results[0].Delta == null);
+        trial.Clear();
+        check("Reset trial", trial.Profile == null && trial.Latest == null && trial.Before + trial.After == 0);
+        check("Zero baseline", new Metric("CPU","%",0,1,1,null,null,"").RelativePercent == null);
+    }
+}

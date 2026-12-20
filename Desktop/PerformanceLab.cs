@@ -98,6 +98,54 @@ public sealed class PerformanceLab(IMeter? meter) : INotifyPropertyChanged
         { Message("Operation failed. Check file access and use a new name when exporting."); }
         finally { active = null; Refresh(); }
     }
+    public GameTrial Trial { get; } = new();
+    public IEnumerable<Fact> Background => Describe(Trial.Latest ?? LastSample);
+    static IEnumerable<Fact> Describe(SystemRun? run)
+    {
+        if (run == null) yield break;
+        if (run.Background is not { } groups)
+            yield return new("Unavailable", "The foreground app could not be tracked throughout this sample.");
+        else if (groups.Length == 0)
+            yield return new("No matches", "No measurable CPU use from recognized background candidates.");
+        else foreach (var group in groups)
+            yield return new(group.Category, $"{group.CpuPercent:F2}% of one logical CPU across {group.Count} process(es)");
+    }
+    public IEnumerable<Fact> GameFrames => FrameMetrics.Where(m => m.Label is "Average" or "1% low" or "P99")
+        .Select(m => new Fact($"{m.Label} · {m.Unit}", $"{m.Before:0.##} → {m.After:0.##}   " +
+            (m.RelativePercent is double p ? $"{p:+0.##;-0.##;0}%   " : "") + m.Note));
+    public Task ChangeGame(GamePlan plan) => Work("Checking your Windows session…", async _ =>
+    {
+        try
+        {
+            await Task.Run(() => PersonalSettings.ApplyGame(plan));
+            return plan.Undo ? "Original settings restored." : "Profile verified. Undo is available here, even after restart.";
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        { return "Could not verify the change. Review the current settings and any pending Undo below."; }
+    });
+
+    public Task SampleGame(Func<GamePlan> read, bool after) => Work("Sampling activity for 10 seconds…", async token =>
+    {
+        try
+        {
+            var start = read();
+            if (start.Undo != after) return "Profile state changed. Review again.";
+            Trial.Check(start);
+            var progress = new Progress<int>(value =>
+            {
+                if (active?.Token != token) return;
+                Progress = value * 10;
+                PropertyChanged?.Invoke(this, new(nameof(Progress)));
+            });
+            var data = await meter!.MeasureAsync(10, progress, token).WaitAsync(token);
+            token.ThrowIfCancellationRequested();
+            Trial.Record(start, read(), data);
+            return after ? "After sample recorded." : "Before sample recorded.";
+        }
+        catch (InvalidOperationException ex) { return ex.Message; }
+        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+        { return "Could not verify this activity sample."; }
+    });
     public Task Inspect() => Work("Checking gaming hardware…", async token =>
     {
         var info = await meter!.InspectAsync(token).WaitAsync(token);

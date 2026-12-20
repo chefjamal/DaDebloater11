@@ -1,4 +1,11 @@
 # Gaming and measurement guide
+## Compare a gaming profile
+Choose a profile in Gaming, run **Sample before** on a repeatable scene, review and apply, then run **Sample after**. Repeat at least three times per side. Undo before switching profiles. Reset samples to start a new experiment. Trials hold up to 40 ten-second samples in memory, separate from Performance exports. Profile checks cover the endpoints. Keep scene, driver, cache and power conditions constant yourself. Changed plans or power sources suppress deltas. Unknown power readings cannot verify stability.
+
+Possible background work groups CPU deltas across recognized processes present at both endpoints by PID and start time. A process seen in the foreground at any poll is excluded. Inaccessible processes and brief activity can be missed. Browser and launcher helpers may serve the foreground app. A total of 100% represents one logical CPU. No app is stopped.
+
+Use Benchmarks for separate PresentMon comparisons. Gaming summarizes imported average FPS, 1% lows and P99 frame time. Relative change equals 100 × (after − before) / before when a comparable positive baseline exists. Lower P99 means shorter long frames. No automatic association with a profile or claim of causation.
+
 
 ## Can cleanup recover 1%?
 

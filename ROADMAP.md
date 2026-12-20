@@ -10,6 +10,7 @@
 8. Add four individually confirmed user preferences with persistent Undo, a limited-token VM round trip and a searchable catalog of ten WinGet installs. Leave online vendor installation and uninstall testing, cross-build coverage and post-sign-in visual checks open. Expert review covers capture history and optional Windows components. Machine-wide changes remain gated.
 9. Expand Optimize to ten personal preferences and Install apps to 223 packages across 12 categories. Check the two pinned offline install/removal pairs separately from online discovery. Remaining work includes more Windows builds, post-login visual effects, vendor residue checks and end-to-end testing of other user installers.
 10. Add one reviewed queue across categories, sequential user installs, per-item results and stop after current app. Validate every catalog lookup separately from the representative install and removal pair. Investigate small gaming gains through controlled recording, filter and background workload comparisons in BENCHMARKS.md. Hardware-specific replication remains open.
+11. Gaming adds reversible Focused play and Low motion profiles, foreground-aware workload grouping and separate before/after system trials. Physical GPU tests, additional Windows builds and per-game experiments remain open.
 ## Feature priorities
 Keep the [public feature guide](README.md#find-the-right-tool) and [app catalog](CATALOG.md) in sync with each preview. Distinguish manual Windows Settings steps, direct changes and test-only workflows.
 
@@ -19,5 +20,5 @@ Keep the [public feature guide](README.md#find-the-right-tool) and [app catalog]
 |Snapshots and drift comparison|Separate regressions from updates|Redact identifiers|Delete local data|Medium|
 |Startup impact ranking|Find measured contention|Avoid protected processes|Read only|Medium|
 |Benchmark confidence and stutter timeline|Correlate CPU, disk and frame spikes|External imports, no injection|Read only|High|
-|Game profiles|Repeatable per-title tests|Respect launchers and anti-cheat|Journal per session|High|
+|Per-title profiles (future)|Repeatable per-title tests|Respect launchers and anti-cheat|Journal per session|High|
 |Standalone recovery|Recover after UI failure|Signed, authenticated local data|Verify prior state|High|

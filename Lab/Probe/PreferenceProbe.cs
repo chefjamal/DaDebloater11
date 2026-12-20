@@ -71,6 +71,63 @@ internal static class PreferenceProbe
         return true;
     }
 
+    internal static bool Gaming(AutomationElement window, ref int step)
+    {
+        static int[] Snapshot()
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\GameBar");
+            int mode = key?.GetValue("AutoGameModeEnabled") switch
+            {
+                null => -1, 0 => 0, 1 => 1, _ => throw new InvalidOperationException()
+            };
+            return [.. Enumerable.Range(0,10).Select(Read), mode];
+        }
+        static bool Saved()
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\DaDebloater11\UserUndo");
+            return key?.GetValue("Gaming.v1") != null;
+        }
+        bool Count(string expected) => SpinWait.SpinUntil(() =>
+            window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty,
+                "TrialCount"))?.Current.Name.EndsWith(expected, StringComparison.Ordinal) == true, 30000);
+
+        step = 130;
+        var original = Snapshot();
+        if (Saved()) return false;
+        foreach (bool focus in new[] { true, false })
+        {
+            step = focus ? 131 : 141;
+            Press(window, focus ? "FocusProfile" : "MotionProfile");
+            var expected = (int[])original.Clone();
+            expected[10] = 1;
+            foreach (int i in focus ? new[] { 5,6 } : new[] { 1,2,8 }) expected[i] = 0;
+            if (expected.SequenceEqual(original)) return false;
+            step++;
+            if (focus)
+            {
+                Press(window,"TrialSample","Sample before");
+                if (!Count("Before 1   /   After 0")) return false;
+            }
+            step++;
+            Press(window,"ReviewProfile","Review changes");
+            Press(window,"ConfirmProfile","Apply profile");
+            step++;
+            if (!SpinWait.SpinUntil(() => Saved() && expected.SequenceEqual(Snapshot()), 30000)) return false;
+            step++;
+            if (focus)
+            {
+                Press(window,"TrialSample","Sample after");
+                if (!Count("Before 1   /   After 1")) return false;
+            }
+            step++;
+            Press(window,"ReviewProfile","Review undo");
+            Press(window,"ConfirmProfile","Confirm undo");
+            step++;
+            if (!SpinWait.SpinUntil(() => !Saved() && original.SequenceEqual(Snapshot()), 30000)) return false;
+        }
+        return true;
+    }
+
     internal static bool CancelInstall(AutomationElement window)
     {
         var search = window.FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.AutomationIdProperty,"Search"));

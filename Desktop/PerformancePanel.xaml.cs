@@ -16,6 +16,7 @@ public partial class PerformancePanel : UserControl
     public void ShowPage(bool gaming, bool frames)
     {
         benchmark = frames;
+        if (gaming) LoadProfile();
         Gaming.Visibility = gaming ? Visibility.Visible : Visibility.Collapsed;
         Lab.Visibility = gaming ? Visibility.Collapsed : Visibility.Visible;
         Import.Visibility = FrameDetail.Visibility = frames ? Visibility.Visible : Visibility.Collapsed;

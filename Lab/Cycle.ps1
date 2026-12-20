@@ -22,6 +22,8 @@ function Invoke-LabCycle {
         if ($result -isnot [string] -or $result -cne $expected) { throw 'Guest verification did not complete' }
         if ($interactive) {
             if ($Evidence.Contains('ProbeSHA256')) {
+                if ($Evidence.Contains('Gaming') -and (!$Evidence.Contains('Preferences') -or
+                    $Evidence.Gaming -cne 'ProfilesRestoredAndSamplesVerified')) { throw 'Missing gaming verification' }
                 if ($Evidence.Contains('Preferences') -and $Evidence.Preferences -cne 'TenRestoredAndInstallCanceled') {
                     throw 'Missing preference recovery evidence'
                 }

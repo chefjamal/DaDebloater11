@@ -35,7 +35,8 @@ internal static class Program
                 new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)) return step;
             if (args.Length == 3 && args[0] is "Code" or "Telegram" or "Catalog" or "Batch")
                 return SoftwareProbe.Run(args[0],args[2]);
-            bool preferences = args.Length == 3 && args[2] == "preferences";
+            bool gaming = args.Length == 3 && args[2] == "gaming";
+            bool preferences = gaming || args.Length == 3 && args[2] == "preferences";
             bool export = args.Length == 3 && !preferences;
             if (export && !Regex.IsMatch(args[2], @"\A[0-9a-f]{32}\z")) return step;
             var match = Regex.Match(args[0], @"\ADaDebloater11\.Lab_[0-9]+\.[0-9]+\.[0-9]+\.[01]_x64__([a-z0-9]{13})\z");
@@ -95,6 +96,11 @@ internal static class Program
                     if (!PreferenceProbe.CancelInstall(window)) return step;
                     step = 5;
                 }
+                else if (page == "Gaming" && gaming)
+                {
+                    if (!PreferenceProbe.Gaming(window, ref step)) return step;
+                    step = 5;
+                }
                 else if (page == "Performance")
                 {
                     if (!ExportSample(window, ref step)) return step;
@@ -103,7 +109,7 @@ internal static class Program
                 else step++;
             }
             if (!app.CloseMainWindow() || !app.WaitForExit(15000) || app.ExitCode != 0) return step;
-            return preferences ? 7109 : 7100; // Separate receipt for a verified preference round trip.
+            return gaming ? 7111 : preferences ? 7109 : 7100; // Separate receipt for a verified preference round trip.
         }
         catch (Exception) { return step; }
     }

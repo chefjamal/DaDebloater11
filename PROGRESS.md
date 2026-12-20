@@ -1,4 +1,7 @@
 # Public preview handoff
+## Phase 11 handoff
+The portable Gaming page adds two reversible profiles, opt-in activity comparisons and possible background workloads. See QA.md for the completed offline build 26300 cycle. The extra checkpoint authorization is consumed. Preserve all twelve checkpoints. Physical GPU comparisons and broader compatibility remain open. No host settings were optimized.
+
 The README is the public setup and feature guide. Build instructions live in BUILD.md. The two WPF screenshots in docs use a sample scan with no personal inventory. When the navigation or catalog changes, refresh the guide and category links.
 The owner requested public source and downloads. The Windows ZIP remains an unsigned preview. Keep the broker disabled and lab evidence private. Public visibility grants no new permission for live tests.
 

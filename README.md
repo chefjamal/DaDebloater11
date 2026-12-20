@@ -2,11 +2,11 @@
 
 Review what starts with Windows, adjust your taskbar and animations, and install multiple apps from one list. DaDebloater11 also helps you measure whether a change made a difference in your games.
 
-**[Download the Windows 11 x64 ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.10.0-preview/DaDebloater11-0.10.0-preview-x64-Unsigned.zip)** · [Release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.10.0-preview) · [Browse 223 apps](CATALOG.md)
+**[Download the Windows 11 x64 ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.11.0-preview/DaDebloater11-0.11.0-preview-x64-Unsigned.zip)** · [Release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.11.0-preview) · [Browse 223 apps](CATALOG.md)
 
-**v0.10.0 · Unsigned preview** · Portable · Requires [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+**v0.11.0 · Unsigned preview** · Portable · Requires [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
-The first scan only reads information. **Debloat** helps you decide what to remove in Windows Settings. **Optimize** changes individual preferences with Undo. **Install apps** runs the software installers you approve.
+The first scan only reads information. **Debloat** helps you decide what to remove in Windows Settings. **Optimize** changes individual preferences with Undo. **Gaming** lets you try and undo a profile. **Install apps** runs the software installers you approve.
 
 ## Get started
 
@@ -21,10 +21,10 @@ The first scan only reads information. **Debloat** helps you decide what to remo
 Open PowerShell in the folder containing the ZIP and run
 
 ```powershell
-Get-FileHash .\DaDebloater11-0.10.0-preview-x64-Unsigned.zip -Algorithm SHA256
+Get-FileHash .\DaDebloater11-0.11.0-preview-x64-Unsigned.zip -Algorithm SHA256
 ```
 
-Compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.10.0-preview/DaDebloater11-0.10.0-preview-x64-Unsigned.zip.sha256). Stop if they differ. Matching hashes verify the file contents against this release. The preview has no trusted publisher signature. Keep Windows security protections enabled.
+Compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.11.0-preview/DaDebloater11-0.11.0-preview-x64-Unsigned.zip.sha256). Stop if they differ. Matching hashes verify the file contents against this release. The preview has no trusted publisher signature. Keep Windows security protections enabled.
 
 </details>
 
@@ -84,6 +84,15 @@ Choose a setting, review its current and proposed values, then select **Apply ch
 [Read the effects and recovery limits for each setting](TWEAKS.md)
 
 ## Gaming and performance
+
+Open **Gaming** in the portable app and choose **Focused play** for fewer taskbar distractions or **Low motion** for shorter desktop transitions. Both enable Game Mode. Changes affect your Windows account across games and continue after closing the app.
+
+1. Choose **Sample before** for an optional ten-second baseline.
+2. Select **Review changes**, check every setting and apply the profile.
+3. Repeat the same workload with **Sample after**. Compare system load and possible background CPU activity. No processes are closed.
+4. Choose **Review undo** and confirm to restore the saved settings. Reset samples separately to start another trial.
+
+See the [benchmark guide](BENCHMARKS.md) for repeated measurements and limitations. Use separate PresentMon recordings for game FPS.
 
 - **Gaming** checks your display, drivers and power configuration. Open Game Mode, Captures, Graphics, Display or Power in Windows Settings.
 - **Performance** records a 10, 30 or 60 second sample of CPU, memory and disk activity. Look for processes competing with your game.

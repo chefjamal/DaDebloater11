@@ -1,4 +1,14 @@
 # Action and observation catalog
+## Phase 11 · Gaming
+Both profiles set [Game Mode](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11) to On through the current user's `Software\Microsoft\GameBar\AutoGameModeEnabled` DWORD. Undo restores 0 or removes a previously absent value. An empty GameBar key may remain. An existing 1 is left alone.
+
+|Profile|Additional settings turned off|Tradeoff|
+|---|---|---|
+|Focused play|Taskbar flashing and Show desktop corner|Urgent flashes may be missed. Sign out if needed.|
+|Low motion|Menu, combo box and client animations|Transitions can feel abrupt. Apps vary in support.|
+
+These are global account preferences. Test one profile at a time. No assumed FPS benefit. See [measurement protocol](BENCHMARKS.md).
+
 ## Phase 10
 Install apps now queues selected packages in the order checked. Removing a package is still a separate Windows Settings operation. See the [catalog](CATALOG.md) for all 223 IDs. The [gaming research plan](BENCHMARKS.md) prioritizes active workloads over idle package counts. No automatic gaming changes, service edits, driver tweaks or process termination were added.
 

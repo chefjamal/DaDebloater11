@@ -10,6 +10,7 @@ param(
     [string]$ProbeSha256,
     [switch]$VerifyExport,
     [switch]$VerifyPreferences,
+    [switch]$VerifyGaming,
     [switch]$VerifyInstallers,
     [switch]$OnlineCatalog,
     [switch]$OnlineBatch,
@@ -20,6 +21,7 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/../Release/Tools.ps1"
 . "$PSScriptRoot/Checks.ps1"
 . "$PSScriptRoot/Software.ps1"
+if ($VerifyGaming -and (!$VerifyPreferences -or $VerifyInstallers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Gaming requires offline preference cycle' }
 if ($OnlineBatch -and (!$OnlineCatalog -or !$VerifyPreferences -or $VerifyInstallers)) {
     throw 'Online batch requires a separate catalog and preference cycle'
 }
@@ -52,11 +54,12 @@ $child = $ParentCheckpoint.Count -gt 0
 Confirm-LabMachine $vm $VMId $adapters $disks -ChildDisk:$child
 $existing = @(Get-VMSnapshot -VM $vm)
 if ($existing.Count -gt 8 -and (!$child -or $vm.ParentSnapshotId -ne $ParentCheckpoint[0] -or
-    !(($existing.Count -eq 9 -and $VerifyInstallers) -or ($existing.Count -eq 10 -and $OnlineBatch)))) {
-    throw 'Only the approved software cycles may extend this chain'
+    !(($existing.Count -eq 9 -and $VerifyInstallers) -or ($existing.Count -eq 10 -and $OnlineBatch) -or
+      ($existing.Count -eq 11 -and $VerifyGaming)))) {
+    throw 'Only the approved software or gaming cycles may extend this chain'
 }
 if ($child) {
-    if ($existing.Count -ne $ParentCheckpoint.Count -or $existing.Count -gt 10 -or
+    if ($existing.Count -ne $ParentCheckpoint.Count -or $existing.Count -gt 11 -or
         @($ParentCheckpoint | Sort-Object -Unique).Count -ne $existing.Count) {
         throw 'Expected the complete approved checkpoint chain'
     }
@@ -68,6 +71,10 @@ if ($child) {
             throw 'Unexpected snapshot identity'
         }
         $prior = Get-Content -LiteralPath "$PSScriptRoot/../artifacts/lab/$($Matches[1]).json" -Raw | ConvertFrom-Json
+        if ($existing.Count -eq 11 -and $approved -eq $ParentCheckpoint[0] -and
+            ($prior.Version -cne '0.10.0.0' -or $prior.Preferences -cne 'TenRestoredAndInstallCanceled' -or
+             $prior.Batch -cne 'BothInstalledAndRemoved' -or !$prior.Disconnected -or $prior.Catalog.Count -ne 223 -or
+             $prior.Outcome -cne 'DesktopCycleVerified')) { throw 'Expected verified Phase 10 parent' }
         if ($existing.Count -eq 10 -and $approved -eq $ParentCheckpoint[0] -and
             ($prior.Version -cne '0.9.0.0' -or $prior.Preferences -cne 'TenRestoredAndInstallCanceled' -or
             $prior.Outcome -cne 'DesktopCycleVerified' -or !$prior.Disconnected -or
@@ -107,6 +114,7 @@ if ($interactive) {
         $evidence.ProbeSHA256=$ProbeSha256
         $evidence.VerifiedLaunches=@()
         if ($VerifyExport) { $evidence.ReportChecks=@() }
+        if ($VerifyGaming) { $evidence.Gaming='Pending' }
         if ($VerifyPreferences) { $evidence.Preferences='Pending' }
         if ($VerifyInstallers) { $evidence.Installers=@() }
         if ($OnlineCatalog) { $evidence.Catalog=@(); $evidence.Disconnected=$false }
@@ -137,6 +145,7 @@ function Test-GuestBaseline {
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
+if ($VerifyGaming) { $steps += ' with two gaming profiles, Undo and two 10-second guest samples' }
 if ($VerifyPreferences) { $steps += ' with ten taskbar and visual preference toggles and Undo plus canceled WinGet preview' }
 if ($VerifyInstallers) { $steps += ', offline VS Code and Telegram installation and removal' }
 if ($OnlineCatalog) { $steps += ', temporary Default Switch for Microsoft WinGet catalog lookups and Windows background traffic, then disconnect' }
@@ -183,11 +192,14 @@ try {
             if ($automated) {
                 Copy-Item -LiteralPath $probePath -Destination "$folder\LabProbe.zip" -ToSession $session
             }
-            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences) |
+            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences),([bool]$VerifyGaming) |
                 ForEach-Object {
                     if ($automated -and $_ -cin 'Initial','Upgrade','Recovery') {
                         $evidence.VerifiedLaunches += [string]$_
                         Write-LabStage "Verified guest UI and clean exit for $_"
+                    } elseif ($VerifyGaming -and $_ -ceq 'ProfilesRestoredAndSamplesVerified') {
+                        $evidence.Gaming = [string]$_
+                        Write-LabStage 'Both gaming profiles restored and samples verified'
                     } elseif ($VerifyPreferences -and $_ -ceq 'TenRestoredAndInstallCanceled') {
                         $evidence.Preferences = [string]$_
                         Write-LabStage 'Ten preference round trips and installer cancellation passed'

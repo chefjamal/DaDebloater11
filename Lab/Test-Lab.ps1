@@ -142,6 +142,15 @@ foreach ($receipt in 'TenRestoredAndInstallCanceled','AppliedOnly','Pending','')
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after preference test' }
 }
 Write-Output 'PASS simulated preference verification and rejection of partial evidence'
+foreach ($receipt in 'Pending','ProfilesRestoredAndSamplesVerified') {
+    $record = [ordered]@{
+        UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
+        Preferences='TenRestoredAndInstallCanceled'; Gaming=$receipt; Outcome='Incomplete'; Broker='NotRun'
+    }
+    if ($receipt -eq 'Pending') { Assert-ProvisioningBlock $cycle 'Missing gaming verification' }
+    else { & $cycle }
+    if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after gaming test' }
+}
 foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')

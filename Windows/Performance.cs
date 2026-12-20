@@ -55,6 +55,20 @@ public sealed partial class WindowsScanner
     static string? Supply() => GetSystemPowerStatus(out var power) ?
         power.Ac switch { 0 => "Battery", 1 => "Plugged in", _ => null } : null;
 
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    static extern uint GetWindowThreadProcessId(nint window, out int pid);
+
+    static bool TrackForeground(HashSet<int> seen)
+    {
+        if (GetWindowThreadProcessId(GetForegroundWindow(), out var pid) == 0 || pid <= 0) return false;
+        seen.Add(pid);
+        return true;
+    }
+
     static Dictionary<(int Pid, long Start), (string Name, double Cpu)> Processes(out int count)
     {
         var items = Process.GetProcesses();
@@ -82,6 +96,8 @@ public sealed partial class WindowsScanner
             var supply = Supply();
             var startup = RunCount(Registry.CurrentUser) + RunCount(Registry.LocalMachine);
             var before = Processes(out _);
+            HashSet<int> foreground = [];
+            bool known = TrackForeground(foreground);
             bool changed = false;
             using var counters = new Counters();
             var samples = ImmutableArray.CreateBuilder<Reading>();
@@ -90,6 +106,7 @@ public sealed partial class WindowsScanner
             for (int i = 1; i <= seconds; i++)
             {
                 await Task.Delay(1000, stop);
+                known &= TrackForeground(foreground);
                 var elapsed = timer.Elapsed.TotalSeconds;
                 var now = CpuNow();
                 double? cpu = prior is Times a && now is Times b ? CpuDelta(b.Idle - a.Idle, b.Kernel - a.Kernel, b.User - a.User) : null;
@@ -107,9 +124,13 @@ public sealed partial class WindowsScanner
             stop.ThrowIfCancellationRequested();
             var end = Processes(out _);
             double duration = timer.Elapsed.TotalSeconds;
-            var top = end.Where(k => before.ContainsKey(k.Key))
-                .Select(k => new DaDebloater11.Activity(k.Value.Name, (k.Value.Cpu - before[k.Key].Cpu) * 100 / duration))
-                .Where(x => x.CpuPercent > 0).OrderByDescending(x => x.CpuPercent).Take(6);
-            return new SystemRun(samples.ToImmutable(), [.. top], plan, supply, changed, startup);
+            var active = end.Where(k => before.ContainsKey(k.Key))
+                .Select(k => (k.Key.Pid, Load: new DaDebloater11.Activity(k.Value.Name, (k.Value.Cpu - before[k.Key].Cpu) * 100 / duration)))
+                .Where(x => x.Load.CpuPercent > 0).ToArray();
+            var top = active.Select(x => x.Load).OrderByDescending(x => x.CpuPercent).Take(6);
+            return new SystemRun(samples.ToImmutable(), [.. top], plan, supply, changed, startup)
+            {
+                Background = known ? WorkloadDetection.Detect(active.Where(x => !foreground.Contains(x.Pid)).Select(x => x.Load)) : null
+            };
         }, stop);
 }

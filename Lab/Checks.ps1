@@ -120,7 +120,7 @@ $guestCheck = {
 }
 
 $guestExercise = {
-    param($thumb,$tag,$hash,$version,$upgradeHash,$probeHash,$verifyExport,$verifyPreferences)
+    param($thumb,$tag,$hash,$version,$upgradeHash,$probeHash,$verifyExport,$verifyPreferences,$verifyGaming)
     $ErrorActionPreference='Stop'
     $pc = Get-CimInstance Win32_ComputerSystem
     if ($pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
@@ -170,22 +170,24 @@ $guestExercise = {
         $arguments = "$full $($identity.User.Value)"
         if ($verifyExport -and $phase -eq 'Initial') { $arguments += " $tag" }
         $checkSettings = $verifyPreferences -and $phase -eq 'Portable'
-        if ($checkSettings) { $arguments += ' preferences' }
+        if ($checkSettings -and $verifyGaming) { $arguments += ' gaming' }
+        elseif ($checkSettings) { $arguments += ' preferences' }
         $action = New-ScheduledTaskAction -Execute "$probeDir\LabProbe.exe" -WorkingDirectory $probeDir -Argument $arguments
         $principal = New-ScheduledTaskPrincipal -UserId $identity.Name -LogonType Interactive -RunLevel Limited
-        $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -AllowStartIfOnBatteries
+        $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 4) -AllowStartIfOnBatteries
         $null = Register-ScheduledTask -TaskName $task -Action $action -Principal $principal -Settings $settings
         try {
             Start-ScheduledTask -TaskName $task
-            $deadline = [datetime]::UtcNow.AddSeconds(135)
+            $deadline = [datetime]::UtcNow.AddSeconds(255)
             do {
                 Start-Sleep -Seconds 1
                 $info = Get-ScheduledTaskInfo -TaskName $task
                 $state = (Get-ScheduledTask -TaskName $task).State
                 if ($state -eq 'Ready' -and $info.LastRunTime.Year -gt 2000 -and $info.LastTaskResult -ne 267009) {
-                    $success = if ($checkSettings) { 7109 } else { 7100 }
+                    $success = if ($checkSettings -and $verifyGaming) { 7111 } elseif ($checkSettings) { 7109 } else { 7100 }
                     if ($info.LastTaskResult -ne $success) { throw "$phase lab probe result $($info.LastTaskResult)" }
                     if (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue) { throw 'Unexpected active desktop' }
+                    if ($checkSettings -and $verifyGaming) { 'ProfilesRestoredAndSamplesVerified' }
                     if ($checkSettings) { return 'TenRestoredAndInstallCanceled' }
                     return $phase
                 }
