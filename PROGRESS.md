@@ -4,7 +4,7 @@ The Windows x64 preview 2 adds ten manual reviews under Debloat and a Save to pr
 
 Debug passed 557 checks and extended Release passed 577. Both builds completed without warnings. Sixteen lab groups and ten release checks passed. Verified the new unsigned eight-file ZIP after extraction. The private preview 2 release uses the same internal 0.7.0-preview version. The original release stays available separately.
 
-The lab now rebuilds versioned binaries and has a separate opt-in export check. Two attempts using the Windows file dialog stopped at helper steps 12 and 15 and both restored the baseline. The new helper uses Save to profile. See QA.md for the most recent result. Earlier runs below used a manifest-only upgrade fixture.
+The lab now rebuilds versioned binaries and has a separate opt-in export check. Two attempts using the Windows file dialog stopped at helper steps 12 and 15 and both restored the baseline. The new helper used Save to profile successfully at e79efd4. Verified a guest sample, report preservation, changed binary revisions, byte-identical binary recovery, three launches and final VM rollback. The seven preserved checkpoints are near the eight-parent preflight limit. Never remove them automatically. See QA.md for scope. Earlier runs below used a manifest-only upgrade fixture.
 
 # Phase 7 · Automated desktop upgrade and recovery verified
 

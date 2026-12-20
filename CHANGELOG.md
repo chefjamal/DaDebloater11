@@ -1,4 +1,5 @@
 # 0.7.0 preview 2
+Verified a ten-reading performance report survived upgrade, uninstall and recovery in an offline Windows 11 VM. Restored all four original binary hashes before reverting the VM.
 Added Save to profile beside the existing JSON export option. Each save uses a new filename in the Windows user folder.
 Added Guided cleanup under Debloat with per-scan review progress, three topic groups, optional app filtering and fixed Windows Settings routes. App removal and settings changes remain manual. The lab now builds versioned binaries and has a separate opt-in check for exported performance reports.
 

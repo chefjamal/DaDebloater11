@@ -3,6 +3,12 @@
 - [x] Tested fixed destinations, missing and managed scan refusal, stale row rejection, group filters, session-only review progress and isolation from the removal plan. WPF smoke opened Debloat, switched to Guided cleanup, filtered the sections and returned to the inventory. No settings URI was launched in normal tests.
 - [ ] Verify individual Windows Settings routes across supported editions. No automatic changes, measured speedup or validation of a third-party preset is claimed.
 
+## Preview 2 live report preservation
+- [x] On 2026-12-20 UTC the isolated Windows 11 build 26300 guest passed the automated cycle at e79efd4. The signed initial app used Performance to measure for ten seconds and Save to profile to export schema 1 with one system run and ten readings. The report filename and SHA-256 stayed unchanged through in-place upgrade, removal and recovery. The final VM restore verified its absence.
+- [x] The four project files changed revision and hash on upgrade from 0.7.0.0 to 0.7.0.1. All four recovered hashes matched the initial files. The helper verified activation, page navigation and clean exit three times. The guest read back the registry marker. The broker remained NotRun. Same-source revisions do not test migration between different data schemas.
+- [x] Two earlier automated attempts using the file picker ended Incomplete at dialog lookup and report verification. Both restored the baseline. The successful test used the new profile action. Automated file picker export remains unverified.
+- [x] Re-downloaded the private preview 2 portable ZIP and checksum and compared both with build outputs. The unsigned ZIP SHA-256 was 56C4F09D1F1553A38EB36D4ACBDD261E15C1BC4049B6F51C4BD5261CA9EB8F51.
+
 ## Phase 7
 - [x] Rebuilt the desktop from the release commit, ran 569 Release checks and verified both private assets by downloading them again. Offline tests rejected 13 unsafe storage and media cases.
 - [x] After restart, verified live Generation 2 provisioning, Secure Boot, virtual TPM, four virtual processors, 8 GiB RAM, one new VHDX, DVD first and no network adapter. Hyper-V reported the VM running. The first boot reached the UEFI summary.
