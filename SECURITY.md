@@ -1,4 +1,11 @@
 # Security boundaries
+## 0.13 development · per-user app removal
+The separately confirmed Overview action is independent of the read-only inventory. The portable client checks the non-elevated session, current-user package graph, build, management, removable flag and Store availability before deployment. An in-process fixed table defines tier, family, name and Store product. The package check invokes a fixed inbox Appx query with no interpolated inputs. No command field, executable path or recovery URL comes from inventory or saved data.
+
+Each removal saves and reads back the precise package identity under a versioned per-family current-user DPAPI entry. The app verifies the current graph again, calls [RemovePackageAsync](https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.removepackageasync) for this account and verifies absence. The first unverified result stops the queue. Completed removals remain individually recoverable. Settings can already have been applied. No replay on launch.
+
+Restore attempts [RegisterPackageByFullNameAsync](https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.registerpackagebyfullnameasync) only if the family is missing. A healthy Store install of the same family can reconcile an interrupted attempt. Store fallback opens a fixed [product page](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/launch-store-app) only on request. Records are recovery hints, never app binaries or user data backups. Same-user code, races with package updates and local data loss remain risks. The broker and machine provisioning stay outside this path.
+
 ## 0.12 development boundaries
 Three preset IDs extend the existing per-user journal. Original values and target membership use a fixed order. The nine new DWORDs must be absent, 0 or 1. Access errors and missing parent keys block applying those presets. Unsupported builds, managed devices and elevated sessions remain blocked. Review-only app inventory is unchanged.
 

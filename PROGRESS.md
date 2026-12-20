@@ -1,4 +1,7 @@
 # Public preview handoff
+## 0.13 development handoff
+Development stays on codex/debloat-presets. Overview owns the new removal selector and Restore apps list. The inventory selection remains review-only. Checked apps stay installed. App recovery entries are separate from settings Undo. The public ZIP remains on 0.11. Live testing is paused by request. No new VM, guest or host deployment was performed. See QA.md for remaining checks.
+
 ## 0.12 development handoff
 The presets and installer expansion are on codex/debloat-presets. Keep the public ZIP on 0.11 until live tests are authorized. Do not start a VM automatically. Check new HKCU DWORD behavior after sign-in, all three presets and recovery after restart. Validate the additional machine confirmation, UAC refusal, every new ID and authorized sample installs separately. The existing lab cycle tests the original ten preferences and gaming only.
 

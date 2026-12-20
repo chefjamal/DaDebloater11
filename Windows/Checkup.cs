@@ -123,7 +123,7 @@ public sealed partial class WindowsScanner : ICheckup
             var disk = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
             return disk.AvailableFreeSpace * 100d / disk.TotalSize;
         });
-        Add("System volume", free.HasValue ? $"{free:F1}% available" + (free < 10 ? " · review space before servicing" : "") : null);
+        if (free < 10) Add("Low disk space", "Free up space before servicing Windows.");
         var disks = Query("MSFT_PhysicalDisk", "FriendlyName,HealthStatus", @"root\Microsoft\Windows\Storage");
         Add("Physical disk health", disks == null ? null : string.Join(Environment.NewLine, disks.Split(Environment.NewLine).Select(DiskState)));
         Add("Devices with errors", DeviceIssues());

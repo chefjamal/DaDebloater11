@@ -13,6 +13,7 @@
 11. Gaming adds reversible Focused play and Low motion profiles, foreground-aware workload grouping and separate before/after system trials. Physical GPU tests, additional Windows builds and per-game experiments remain open.
 12. Development adds three reversible debloat presets, impact and risk filters, category icons and 258 catalog entries. Validate settings and machine-scope install behavior before promotion. Automatic package deletion and system service changes stay outside the presets.
 
+13. Overview now supports explicit removal for five exact app families, per-app recovery and Store fallback. Verify true package eligibility, interrupted deployment, local registration, Store reinstall and data-loss warnings on an authorized disposable Windows client before release.
 ## Feature priorities
 Keep the [public feature guide](README.md#find-the-right-tool) and [app catalog](CATALOG.md) in sync with each preview. Distinguish manual Windows Settings steps, direct changes and test-only workflows.
 

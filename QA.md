@@ -1,4 +1,9 @@
 # Test matrix
+## 0.13 development checks
+Debug passed 2,150 checks and extended Release passed 2,170 with locked restore, WPF navigation, read-only scan and PresentMon fixtures. The lab simulation and release script checks passed. Synthetic package cases verify tier membership, keeping every other app, identity drift, duplicate or untrusted requests, missing dependency evidence, management, nonremovability, lost or substituted receipts, interrupted removal, retained recovery after registration failure and external reinstall reconciliation. UI checks toggle a keep checkbox only if eligible apps are present. They never confirm deployment.
+
+No live uninstall or registration occurred. Verify current-user removability and Store availability on real Windows builds, local registration with and without retained dependencies, Store fallback and confirmation behavior in a future authorized disposable lab. No guarantee of local data recovery.
+
 ## 0.12 development checks
 Locked restore and both builds passed with zero warnings. Debug passed 2,107 checks. Extended Release passed 2,127 including scan, WPF navigation, preset previews, filtering and PresentMon fixtures. Synthetic preference tests cover all three presets, write failure at each step, retries and recovery. The mock installer queue covers all 258 entries. Release and simulated lab checks passed. Local unsigned packaging passed.
 

@@ -1,3 +1,9 @@
+# 0.13.0 development
+
+- Choose which eligible Store apps to keep in each profile. Review exact identities and confirm current-user removals. Restore individual apps from a saved registration or open their Microsoft Store pages.
+- Removed the PC details block and routine system drive rows. Low-space warnings remain. Passed review checks are hidden by default.
+- Validated with simulated deployments. Live uninstall and restore testing remains pending.
+
 # 0.12.0 development
 
 - Choose Light, Medium or Heavy Debloat on Overview and apply or undo the reviewed set together. Filter 19 individual preferences by impact and risk.

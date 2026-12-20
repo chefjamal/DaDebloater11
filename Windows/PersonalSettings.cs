@@ -10,19 +10,19 @@ namespace DaDebloater11;
 
 public sealed partial class WindowsScanner
 {
-    public static bool PersonalSession()
+    public static bool PersonalSession() => Cleanup.Available(PersonalSnapshot(),DateOnly.FromDateTime(DateTime.Today));
+    internal static Snapshot? PersonalSnapshot()
     {
         using var identity = WindowsIdentity.GetCurrent();
-        if (!Environment.UserInteractive || new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)) return false;
+        if (!Environment.UserInteractive || new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)) return null;
         const string key = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
-        var snapshot = new Snapshot(Environment.OSVersion.Version.Build, Value(key,"DisplayVersion") ?? "",
+        return new Snapshot(Environment.OSVersion.Version.Build, Value(key,"DisplayVersion") ?? "",
             Value(key,"EditionID") ?? "", Value(key,"InstallationType") == "Client", RuntimeInformation.OSArchitecture.ToString(),
             Management(Query("Win32_ComputerSystem","PartOfDomain")),null,null,null,null,[]);
-        return Cleanup.Available(snapshot,DateOnly.FromDateTime(DateTime.Today));
     }
 }
 
-public static class PersonalSettings
+public static partial class PersonalSettings
 {
     // Packaged registry virtualization can make an app's own readback misleading.
     [DllImport("kernel32.dll", ExactSpelling=true)]

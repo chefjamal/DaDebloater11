@@ -13,7 +13,12 @@ public partial class MainWindow
         preset = sender == HeavyPreset ? GameProfile.Heavy : sender == MediumPreset ? GameProfile.Medium : GameProfile.Light;
         ShowPreset();
     }
-    void RefreshPreset(object sender, RoutedEventArgs e) => ShowPreset();
+    async void RefreshPreset(object sender, RoutedEventArgs e)
+    {
+        if (runningPreset) return;
+        await model.Scan();
+        ShowPreset();
+    }
     void OpenApps(object sender, RoutedEventArgs e)
     {
         model.Apps.Group = "Optional";
@@ -28,6 +33,12 @@ public partial class MainWindow
     {
         if (runningPreset) return;
         approvedPreset = null;
+        KeepRows.Children.Clear();
+        RecoveryRows.Children.Clear();
+        RecoveryPanel.Visibility = UndoOnly.Visibility = Visibility.Collapsed;
+        RemovalSummary.Text = "";
+        KeepAll.IsEnabled = false;
+        AppHint.Text = "Complete a supported personal scan to review apps.";
         Presets.IsEnabled = true;
         ApplyPreset.IsEnabled = false;
         ApplyPreset.Content = "Apply preset";
@@ -37,20 +48,22 @@ public partial class MainWindow
             new Fact(GameProfiles.Label(id), Preferences.Rating(id)));
         PresetHint.Text = "Requires a completed scan in the portable app on a supported, unmanaged PC.";
         if (!model.Ready || !model.Tools.Personal || !PersonalSettings.IsPortable) return;
+        LoadRecovery();
         try
         {
             var plan = PersonalSettings.InspectGame(preset);
             if (!GameProfiles.Debloating(plan.Backup.Profile))
             {
-                PresetHint.Text = "Undo the active gaming profile in Gaming first.";
+                PresetHint.Text = "Undo the active gaming profile in Gaming before changing settings.";
+                LoadChoices();
                 return;
             }
             preset = plan.Backup.Profile;
             Presets.IsEnabled = !plan.Undo;
             int count = plan.Changes.Count(x => x.From != x.To);
             PresetTitle.Text = $"{preset} Debloat   ·   {count} changes" + (plan.Undo ? " to restore" : "");
-            PresetHint.Text = plan.Undo ? "Restore saved settings for your account. Undo before changing presets." :
-                "Applies to your account with one local Undo backup. Installed apps stay in place. " + (preset switch
+            PresetHint.Text = plan.Undo ? "Settings saved. Undo before switching presets. Restore apps separately." :
+                "Current account only. " + (preset switch
                 {
                     GameProfile.Light => "You may miss Windows tips.",
                     GameProfile.Medium => "Also limits automatic suggested apps and promotional content.",
@@ -58,34 +71,60 @@ public partial class MainWindow
                 });
             PresetChanges.ItemsSource = plan.Changes.Select(x => new Fact(GameProfiles.Label(x.Id),
                 $"{x.From} → {x.To}    ·    " + (x.From == x.To ? "Unchanged" : Preferences.Rating(x.Id))));
-            ApplyPreset.Content = plan.Undo ? "Undo preset" : $"Apply {preset} Debloat";
-            ApplyPreset.IsEnabled = plan.CanCommit;
             approvedPreset = plan;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            PresetHint.Text = ex is InvalidOperationException ? ex.Message : "Unavailable. Check your settings and recovery record.";
+            PresetHint.Text = ex is InvalidOperationException ? ex.Message : "Settings unavailable. Check your preferences and recovery record.";
         }
+        LoadChoices();
     }
 
     async void RunPreset(object sender, RoutedEventArgs e)
     {
-        if (runningPreset || approvedPreset is not { CanCommit:true } plan || !model.Ready || !model.Tools.Personal ||
-            model.Tools.Busy || model.Lab.Busy || Nav.SelectedItem != OverviewPage) return;
-        runningPreset = true;
-        ApplyPreset.IsEnabled = Presets.IsEnabled = Nav.IsEnabled = ScanButtons.IsEnabled = false;
-        PresetResult.Text = "Checking settings…";
-        try
+        if (!CanRun) return;
+        var chosen = SelectedApps();
+        if (chosen.IsEmpty)
         {
-            await model.Lab.ChangeGame(plan);
+            if (approvedPreset is { CanCommit:true } plan) await SettingsOnly(plan);
+            return;
         }
-        finally
+        var settings = approvedPreset is { Undo:false, CanCommit:true } change ? change : null;
+        var profile = preset;
+        string heading = settings == null ? "Remove these apps only" :
+            $"Apply {profile} settings and remove these apps";
+        if (MessageBox.Show(this, heading + " from your account?\n\n" +
+            string.Join("\n",chosen.Select(x => ProfileApps.Lookup(x.Family).Name + "  ·  " + x.Identity)) +
+            "\n\nBack up local files and sync your data first. Uninstall can permanently erase app data and unused dependencies. " +
+            "Reinstall may require Microsoft Store and cannot recover lost data. Settings Undo is separate.",
+            "Confirm app removal",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No) != MessageBoxResult.Yes) return;
+
+        await RunPackageWork(() =>
         {
-            runningPreset = false;
-            Nav.IsEnabled = true;
-            ScanButtons.SetBinding(IsEnabledProperty, "Lab.Ready");
-            ShowPreset();
-            PresetResult.Text = model.Lab.Status;
-        }
+            var done = new List<string>();
+            try
+            {
+                PersonalSettings.ApplyWithApps(profile, settings, chosen, done.Add);
+                return (settings == null ? "" : "Settings applied. ") + "Removed " + string.Join(", ",done) + ".";
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                return $"Stopped after {done.Count} of {chosen.Length} verified removals. Check settings Undo and Restore apps. " +
+                    "Windows must allow removal and Store access. The app or its dependencies may have changed.";
+            }
+        });
+    }
+
+    async void UndoSettings(object sender, RoutedEventArgs e)
+    {
+        if (CanRun && approvedPreset is { Undo:true } plan) await SettingsOnly(plan);
+    }
+
+    async Task SettingsOnly(GamePlan plan)
+    {
+        SetWorking(true);
+        try { await model.Lab.ChangeGame(plan); }
+        finally { SetWorking(false); }
+        PresetResult.Text = model.Lab.Status;
     }
 }

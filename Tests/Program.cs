@@ -110,6 +110,8 @@ if (args.Contains("--scan"))
 }
 var vm = new Dashboard(new Fake(host));
 await vm.Scan();
+Check("Hide clear checks by default",vm.Visible.All(d=>d.Status!=Outcome.Clear));
+vm.ShowClear = true;
 Check("Beginner default",vm.Visible.Count()==3);
 vm.Expert=true;
 vm.Risk="Experimental";

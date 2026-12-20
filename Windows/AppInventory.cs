@@ -58,7 +58,7 @@ internal static class AppInventory
     static string? Read(RegistryKey key, string field) =>
         key.GetValue(field, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
 
-    internal static Inventory Scan(CancellationToken token)
+    internal static Inventory Scan(CancellationToken token, bool packagesOnly = false)
     {
         var entries = ImmutableArray.CreateBuilder<Entry>();
         var notices = new HashSet<string>();
@@ -96,6 +96,7 @@ internal static class AppInventory
         }
 
         Packages(Source.Package);
+        if (packagesOnly) return new(entries.ToImmutable(), complete, [.. notices]);
         using var identity = WindowsIdentity.GetCurrent();
         if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
             Packages(Source.Provisioned);

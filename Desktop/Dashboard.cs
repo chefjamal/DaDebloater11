@@ -10,7 +10,8 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
 
     Snapshot? sample;
     CancellationTokenSource? active;
-    bool expert;
+    bool expert, showClear;
+    public bool ShowClear { get => showClear; set { showClear = value; Refresh(); } }
     string filter = "";
     string category = "All categories";
     string risk = "All levels";
@@ -29,7 +30,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
     public ObservableCollection<string> Log { get; } = [];
     public AppReview Apps { get; private set; } = new(null);
     public IEnumerable<Fact> Facts => sample?.Facts ?? [];
-    public IEnumerable<Fact> Highlights => Facts.Take(3).Concat(Facts.TakeLast(4));
+    internal Snapshot? CurrentScan => sample;
     public Decision[] Plan { get; private set; } = [];
     public string Summary => sample == null ? "Waiting for a scan" :
         $"{Plan.Count(x => x.Status == Outcome.Review)} to review    ·    {Plan.Count(x => x.Status == Outcome.Clear)} clear    ·    {Plan.Count(x => x.Status == Outcome.Skipped)} skipped";
@@ -38,6 +39,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
         sample.Managed != false ? "Device management detected or unknown. Inventory only." :
         "These checks explain what to inspect. No changes will be made.";
     public IEnumerable<Decision> Visible => Plan.Where(d =>
+        (showClear || d.Status != Outcome.Clear) &&
         (category == "All categories" || d.Rule.Category == category) &&
         (risk == "All levels" || d.Rule.Risk == risk) &&
         $"{d.Rule.Name} {d.Rule.Description} {d.Reason} {d.Rule.Category}".Contains(filter,StringComparison.OrdinalIgnoreCase))

@@ -14,6 +14,7 @@ public partial class MainWindow : Window
         model.Lab.Logged+=model.Record;
         model.Tools.Logged+=model.Record;
         Loaded += async (_,_) => { await model.Scan(); await LoadPage(); };
+        Closing += (_,e) => { if (runningPreset) e.Cancel = true; };
         Closed += (_,_) => { model.Cancel(); model.Lab.Cancel(); model.Tools.Cancel(); };
     }
 
@@ -45,7 +46,7 @@ public partial class MainWindow : Window
         bool tools=SelectedTool!=null;
         ToolsHost.Visibility=tools ? Visibility.Visible:Visibility.Collapsed;
         if(SelectedTool is {} page) ToolsPanel.ShowPage(page);
-        ReviewBanner.Visibility=Nav.SelectedIndex==0 || lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
+        ReviewBanner.Visibility=apps ? Visibility.Visible : Visibility.Collapsed;
         ScanButtons.Visibility=lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
         if(lab) LabPanel.ShowPage(Nav.SelectedItem==GamingPage,Nav.SelectedItem==BenchmarksPage);
         InventoryPanel.Visibility = apps ? Visibility.Visible : Visibility.Collapsed;

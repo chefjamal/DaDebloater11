@@ -98,7 +98,7 @@
     <StackPanel DockPanel.Dock="Top">
      <TextBlock Text="{Binding Summary}" Style="{StaticResource Title}"/>
      <TextBlock Text="{Binding Coverage}" Style="{StaticResource Hint}" Margin="0,3,0,6"/>
-     <TextBlock Text="Select optional apps, then open Review plan. Nothing is uninstalled. Scanning again clears selections."/>
+     <TextBlock Text="For removal and recovery use Overview. This inventory only builds a review plan."/>
      <DockPanel Margin="0,10,0,8">
       <Button Content="Clear selection" DockPanel.Dock="Right" Click="ClearClick" Margin="8,0,0,0"/>
       <ComboBox x:Name="AppGroup" DockPanel.Dock="Right" Width="140" ItemsSource="{Binding Groups}" SelectedItem="{Binding Group}" AutomationProperties.Name="Inventory filter"/>
@@ -173,26 +173,36 @@
    <ScrollViewer VerticalScrollBarVisibility="Auto" x:Name="Scroll">
     <Grid Margin="0,0,8,0" x:Name="Pages">
      <StackPanel>
+      <StackPanel x:Name="PresetBody">
       <TextBlock Text="Choose a debloat preset" Style="{StaticResource Title}" Margin="0,0,0,10"/>
       <UniformGrid Columns="3" x:Name="Presets">
        <Button x:Name="LightPreset" Click="SelectPreset" Margin="0,0,6,0" Padding="10">
-        <StackPanel><TextBlock Text="Light Debloat" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="3 settings · Low risk"/><TextBlock Style="{StaticResource Hint}" Text="Fewer tips and prompts"/></StackPanel>
+        <StackPanel><TextBlock Text="Light Debloat" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="3 settings · Up to 1 app"/><TextBlock Style="{StaticResource Hint}" Text="Fewer tips and prompts"/></StackPanel>
        </Button>
        <Button x:Name="MediumPreset" Click="SelectPreset" Margin="0,0,6,0" Padding="10">
-        <StackPanel><TextBlock Text="Medium Debloat" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="8 settings · Moderate risk"/><TextBlock Style="{StaticResource Hint}" Text="Limit promoted apps"/></StackPanel>
+        <StackPanel><TextBlock Text="Medium Debloat" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="8 settings · Up to 3 apps"/><TextBlock Style="{StaticResource Hint}" Text="Limit promoted apps"/></StackPanel>
        </Button>
        <Button x:Name="HeavyPreset" Click="SelectPreset" Padding="10">
-        <StackPanel><TextBlock Text="Heavy Debloat" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="18 settings · Moderate risk"/><TextBlock Style="{StaticResource Hint}" Text="Reduce UI effects too"/></StackPanel>
+        <StackPanel><TextBlock Text="Heavy Debloat" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="18 settings · Up to 5 apps"/><TextBlock Style="{StaticResource Hint}" Text="Reduce UI effects too"/></StackPanel>
        </Button>
       </UniformGrid>
       <Border Style="{StaticResource Card}" Background="#2061B6A8" Margin="0,14,0,10">
        <StackPanel>
         <TextBlock x:Name="PresetTitle" Style="{StaticResource Title}"/>
         <TextBlock x:Name="PresetHint" Margin="0,6"/>
-        <TextBlock Style="{StaticResource Hint}" Text="Impact describes how much Windows behavior changes. Risk describes potential disruption. Some settings require sign-out or may be ignored on your build."/>
-        <ItemsControl x:Name="PresetChanges" Margin="0,10" ItemTemplate="{StaticResource Fact}"/>
+        <Expander Header="Review settings and risk" Margin="0,4,0,10">
+         <ItemsControl x:Name="PresetChanges" Margin="0,10" ItemTemplate="{StaticResource Fact}"/>
+        </Expander>
+        <DockPanel Margin="0,6">
+         <Button DockPanel.Dock="Right" x:Name="KeepAll" Content="Keep all" Click="KeepEveryApp"/>
+         <TextBlock Text="Apps to keep" VerticalAlignment="Center" Style="{StaticResource Title}"/>
+        </DockPanel>
+        <TextBlock x:Name="AppHint" Style="{StaticResource Hint}"/>
+        <StackPanel x:Name="KeepRows" Margin="0,8"/>
+        <TextBlock x:Name="RemovalSummary" FontWeight="SemiBold" Margin="0,0,0,10"/>
         <WrapPanel>
          <Button x:Name="ApplyPreset" Click="RunPreset" IsEnabled="False" Padding="18,8"/>
+         <Button x:Name="UndoOnly" Content="Undo settings" Click="UndoSettings" Visibility="Collapsed" Margin="8,0,0,0"/>
          <Button Content="Refresh" Click="RefreshPreset" Margin="8,0,0,0"/>
         </WrapPanel>
         <TextBlock x:Name="PresetResult" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
@@ -203,7 +213,12 @@
        <Button Content="Install apps" Click="OpenInstaller" Margin="0,0,8,6"/>
        <Button Content="Individual settings" Click="OpenPreferences" Margin="0,0,8,6"/>
       </WrapPanel>
-      <Expander Header="PC details" Margin="0,12"><ItemsControl ItemsSource="{Binding Highlights}" ItemTemplate="{StaticResource Fact}"/></Expander>
+      <StackPanel x:Name="RecoveryPanel" Margin="0,12,0,0" Visibility="Collapsed">
+       <TextBlock Text="Restore apps" Style="{StaticResource Title}"/>
+       <TextBlock Text="Restore tries the original Windows package. If unavailable, reinstall from Microsoft Store and select Restore again to verify. Local data cannot be recovered here." Style="{StaticResource Hint}" Margin="0,4,0,10"/>
+       <StackPanel x:Name="RecoveryRows"/>
+      </StackPanel>
+      </StackPanel>
      </StackPanel>
      <StackPanel Visibility="Collapsed">
       <StackPanel DataContext="{Binding Apps}" Margin="0,0,0,14">
@@ -232,7 +247,8 @@
        </ComboBox>
        <ComboBox Grid.Column="2" ItemsSource="{Binding Levels}" SelectedItem="{Binding Risk}"/>
       </Grid>
-      <TextBlock Text="No matching checks.">
+      <CheckBox Content="Show checks that passed" IsChecked="{Binding ShowClear}" Margin="0,0,0,10"/>
+      <TextBlock Text="No issues match these filters.">
        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
         <DataTrigger Binding="{Binding ElementName=Reviews,Path=HasItems}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
        </Style.Triggers></Style></TextBlock.Style>
@@ -251,7 +267,6 @@
              <TextBlock Text="{Binding Rule.Rationale}" Margin="0,6"/>
              <TextBlock Text="{Binding Rule.Benefit}"/>
              <TextBlock Text="{Binding Rule.Compatibility}" Margin="0,6"/>
-             <TextBlock Text="Read-only  ·  No reboot or rollback needed"/>
              <StackPanel Visibility="{Binding DataContext.Expert,RelativeSource={RelativeSource AncestorType=Window},Converter={StaticResource Show}}">
               <TextBlock Text="{Binding Rule.Hardware}" Margin="0,8,0,0"/>
               <TextBlock Text="{Binding Rule.Grade}"/>

@@ -228,7 +228,10 @@ internal static class CheckupTests
         var stop = limit.Token;
         var health = await scanner.HealthAsync(stop).WaitAsync(stop);
         foreach (var f in health.Findings) Console.WriteLine($"Health {f.Label} = {(f.Value == "Unavailable" ? "Unavailable" : "Read")}");
-        check("Local health", health.Findings.Length == 11 && health.Findings.All(f => !string.IsNullOrWhiteSpace(f.Value)) && health.FreePercent is > 0 and <= 100);
+        check("Local health", health.Findings.Length == (health.FreePercent < 10 ? 11 : 10) &&
+            health.Findings.All(f=>f.Label != "System volume") &&
+            health.Findings.Any(f=>f.Label=="Low disk space") == (health.FreePercent < 10) &&
+            health.Findings.All(f => !string.IsNullOrWhiteSpace(f.Value)) && health.FreePercent is > 0 and <= 100);
         check("Adapter inventory", !(await scanner.AdaptersAsync(stop)).IsDefault);
         var catalog = await scanner.CachedUpdatesAsync(stop).WaitAsync(stop);
         Console.WriteLine(catalog);

@@ -65,15 +65,21 @@ public static class Debloat
             fields[2] is "x86" or "x64" or "neutral" && fields[3] == "";
     }
 
+    internal static bool Complete(Inventory inventory)
+    {
+        var packages = inventory.Entries.Where(x => x.Source == Source.Package).ToArray();
+        return inventory.PackagesComplete && packages.All(p =>
+            !p.Dependencies.IsDefault && !string.IsNullOrWhiteSpace(p.Identity) &&
+            !string.IsNullOrWhiteSpace(p.Family) && !p.Dependencies.Any(string.IsNullOrWhiteSpace)) &&
+            packages.DistinctBy(p => p.Identity, StringComparer.OrdinalIgnoreCase).Count() == packages.Length;
+    }
+
     public static ImmutableArray<Finding> Analyze(Snapshot snapshot, DateOnly today)
     {
         if (snapshot.Apps is not { } inventory) return [];
         var packages = inventory.Entries.Where(x => x.Source == Source.Package).ToArray();
         var byFamily = packages.ToLookup(p => p.Family, StringComparer.OrdinalIgnoreCase);
-        var graphKnown = inventory.PackagesComplete && packages.All(p =>
-            !p.Dependencies.IsDefault && !string.IsNullOrWhiteSpace(p.Identity) &&
-            !string.IsNullOrWhiteSpace(p.Family) && !p.Dependencies.Any(string.IsNullOrWhiteSpace)) &&
-            packages.DistinctBy(p => p.Identity, StringComparer.OrdinalIgnoreCase).Count() == packages.Length;
+        var graphKnown = Complete(inventory);
         var reverse = packages.Where(p => !p.Dependencies.IsDefault)
             .SelectMany(p => p.Dependencies.Select(d => (Dependency: d, Consumer: p.Identity)))
             .ToLookup(x => x.Dependency, x => x.Consumer, StringComparer.OrdinalIgnoreCase);

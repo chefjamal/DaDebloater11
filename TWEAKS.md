@@ -1,4 +1,19 @@
 # Action and observation catalog
+## 0.13 development · optional package removal
+
+[WinUtil’s current presets](https://github.com/ChrisTitusTech/winutil/blob/main/config/preset.json) separate Minimal, Standard and Advanced from the default Appx list. [Its tweak definitions](https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json) cover additional system changes. DaDebloater11 uses its own allowlist. It never downloads WinUtil code.
+
+|Requested area|DaDebloater11 behavior|
+|---|---|
+|Preinstalled Store apps|Light offers [News](https://apps.microsoft.com/detail/9wzdncrfhvfw). Medium adds [Solitaire](https://apps.microsoft.com/detail/9wzdncrfhwd2) and [Feedback Hub](https://apps.microsoft.com/detail/9nblggh4r32n). Heavy adds [To Do](https://apps.microsoft.com/detail/9nblggh5r558) and [Clipchamp](https://apps.microsoft.com/detail/9p1j8s7ccwwt). All start checked to keep.|
+|Suggestions, promotions and desktop effects|Reversible per-user settings below. New app removal is a separate high-risk choice because data can be lost.|
+|Privacy, location, background activity and recording|Windows Settings controls. No automated telemetry or browser policy edits.|
+|Gaming, shell and startup|Game Mode and selected visual preferences. No global process, service, scheduler or boot modifications.|
+|Windows AI, browsers, OneDrive and built-in components|Outside the five approved identities. No Edge, Copilot, OneDrive or Windows feature removal.|
+|Network, updates and servicing|Diagnostics and explicit Settings links only. No DNS rewrite, IPv6 disablement, update suppression or new privileged repairs.|
+
+Recovery uses the exact local package when available. Store reinstall can require a network connection or sign-in. Restore cannot recover local data. Windows may remove unused dependencies. Changes affect this account only. The profile does not deprovision other accounts.
+
 ## 0.12 development presets
 Light turns off Start recommendations, Windows tips and the welcome experience. Medium adds two Start suggestion switches, suggested content in Settings, lock screen tips and automatic promoted-app installation. Heavy adds Explorer sync notices, Task View, flashes, the Show desktop corner and six motion effects. No changes to privacy permissions, Windows Update, security or installed apps.
 

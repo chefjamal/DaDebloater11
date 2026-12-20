@@ -145,10 +145,8 @@ public sealed partial class WindowsScanner : IScanner, IMeter
             var drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
             var available = drive.AvailableFreeSpace;
             var total = drive.TotalSize;
-            Add("System drive",$"{available / 1073741824d:F1} of {total / 1073741824d:F1} GiB available");
             return available * 100d / total;
         });
-        if (free == null) Add("System drive",null);
         double? cpu = null;
         if (GetActiveProcessorGroupCount() == 1 && GetSystemTimes(out var idle,out var kernel,out var user))
         {

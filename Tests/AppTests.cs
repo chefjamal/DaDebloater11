@@ -26,6 +26,7 @@ static class AppTests
         check("Hidden steps cannot open", guide.Guide.Count() == 4 && !guide.CanReview(first));
         check("Scan drops guide selections and old actions", new AppReview(host) is { } fresh &&
             fresh.Progress == "0 of 10 reviewed" && !fresh.CanReview(first));
+        RemovalTests.Run(check, host, date);
         var news = Package("Microsoft.BingNews");
         var clip = Package("Clipchamp.Clipchamp", "yxz26nhyzhsrt");
         var store = Package("Microsoft.WindowsStore");

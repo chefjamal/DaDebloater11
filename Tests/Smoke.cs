@@ -27,6 +27,16 @@ static class Smoke
                     button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     window.UpdateLayout();
                     presetOk &= presetRows.Items.Count == size;
+                    var keep = (StackPanel)window.FindName("KeepRows");
+                    if (keep.Children.OfType<CheckBox>().FirstOrDefault() is { } choice)
+                    {
+                        var summary = (TextBlock)window.FindName("RemovalSummary");
+                        presetOk &= choice.IsChecked == true && summary.Text.Length == 0;
+                        choice.IsChecked = false;
+                        presetOk &= summary.Text.StartsWith("Will remove ", StringComparison.Ordinal);
+                        ((Button)window.FindName("KeepAll")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        presetOk &= choice.IsChecked == true && summary.Text.Length == 0;
+                    }
                 }
                 var items = (ItemsControl)window.FindName("Reviews");
                 var toggle = (CheckBox)window.FindName("Advanced");
@@ -35,6 +45,8 @@ static class Smoke
                     nav.SelectedIndex = index;
                     window.UpdateLayout();
                 }
+                presetOk &= items.Items.Count == vm.Plan.Count(d=>d.Status!=Outcome.Clear);
+                vm.ShowClear = true;
                 toggle.IsChecked = true;
                 window.UpdateLayout();
                 success = presetOk && items.IsVisible && items.Items.Count == 4 && vm.Expert;
@@ -136,13 +148,13 @@ static class Smoke
                 window.UpdateLayout();
                 success &= vm.Lab.Hardware!=null && vm.Lab.Advice.Any();
                 var panel=(ToolsPanel)window.FindName("ToolsPanel");
-                foreach(var (page,rows,count) in new[]{("Privacy","Preferences",11),("Network","Interfaces",-1),("Health","Findings",11),("Repairs","Plans",4)})
+                foreach(var (page,rows,count) in new[]{("Privacy","Preferences",11),("Network","Interfaces",-1),("Health","Findings",10),("Repairs","Plans",4)})
                 {
                     nav.SelectedItem=window.FindName(page+"Page");
                     while(vm.Tools.Busy) await Task.Delay(50);
                     window.UpdateLayout();
                     var list=(ItemsControl)panel.FindName(rows);
-                    success &= panel.IsVisible && list.IsVisible && list.Items.Count==(count<0?vm.Tools.Adapters.Length:count);
+                    success &= panel.IsVisible && list.IsVisible && list.Items.Count==(count<0?vm.Tools.Adapters.Length:count + (page=="Health" && vm.Tools.Health?.FreePercent < 10 ? 1 : 0));
                     if(page=="Network")
                     {
                         var targets=(ComboBox)panel.FindName("Targets");

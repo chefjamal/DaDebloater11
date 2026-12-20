@@ -6,17 +6,21 @@ Review what starts with Windows, adjust your taskbar and animations, and install
 
 **v0.11.0 · Unsigned preview** · Portable · Requires [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
-### Development branch · 0.12
+### Development branch · 0.13
 
 The downloadable ZIP above is the tested 0.11 build. The following additions are in source and await live validation.
 
-|Overview preset|Impact|Risk and tradeoff|
+|Overview preset|Settings|Optional app removal for this account|
 |---|---|---|
-|Light Debloat|3 settings|Low. Fewer tips, Start recommendations and welcome screens.|
-|Medium Debloat|8 settings|Moderate. Also limits suggestions and automatic promoted apps.|
-|Heavy Debloat|18 settings|Moderate. Also reduces animations and taskbar distractions. You can miss sync and taskbar notices.|
+|Light Debloat|3 · Fewer tips and prompts|Microsoft News|
+|Medium Debloat|8 · Also limits promoted apps|Light plus Solitaire and Feedback Hub|
+|Heavy Debloat|18 · Also reduces motion and taskbar distractions|Medium plus To Do and Clipchamp|
 
-Select a preset to see current and proposed values. **Apply** runs the entire list once. **Undo preset** restores saved values. Only one gaming or debloat profile can be active. Presets leave existing apps installed. For individual controls, **Optimize** has 19 settings with impact and risk filters. [See the tradeoffs](TWEAKS.md).
+1. In **Overview**, select a preset. Expand **Review settings and risk** to see each change. Only eligible, installed apps appear.
+2. **Checked means keep.** Uncheck only the apps you want removed. Back up files and sync data first. Review the removal list and confirm. Windows can delete local data and unused dependencies.
+3. **Undo settings** restores preferences. For software, use **Restore apps** on Overview. Restore tries to register the original version locally. If unavailable, open its Store page, reinstall, then select Restore again to verify. Availability and version can change. Local files, projects and settings cannot be recovered here.
+
+Only one settings profile can be active. App recovery stays available separately across sessions. **Optimize** has 19 individual settings with impact and risk filters. [Review the scope and WinUtil comparison](TWEAKS.md).
 
 **Install apps** now lists 258 apps with local category icons. Steam and portable VLC are first. Machine-wide installers require an additional confirmation and may show Windows administrator prompts. No prompt is accepted automatically.
 
@@ -83,7 +87,7 @@ Open **Debloat → App inventory** to review packaged apps, desktop programs and
 
 ![Guided cleanup in light mode showing its checklist, tradeoffs and Windows Settings shortcuts](docs/guided-cleanup.png)
 
-Before uninstalling, back up any data you need. Reinstalling an app may not bring your data back. DaDebloater11 cannot restore removed apps or undo changes you made in Windows Settings.
+Before uninstalling, back up any data you need. Reinstalling an app may not bring your data back. The 0.11 ZIP cannot restore removed apps or undo manual Windows Settings changes.
 
 ## Ten reversible settings
 
