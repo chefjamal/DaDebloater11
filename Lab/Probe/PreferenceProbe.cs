@@ -27,7 +27,7 @@ internal static class PreferenceProbe
         return value == 0 ? 0 : 1;
     }
 
-    static void Press(AutomationElement window,string id,string? expected = null)
+    internal static void Press(AutomationElement window,string id,string? expected = null)
     {
         var condition = new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button),
             new PropertyCondition(AutomationElement.AutomationIdProperty,id));

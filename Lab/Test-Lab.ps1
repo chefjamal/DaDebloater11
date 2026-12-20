@@ -142,16 +142,18 @@ foreach ($receipt in 'TenRestoredAndInstallCanceled','AppliedOnly','Pending','')
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after preference test' }
 }
 Write-Output 'PASS simulated preference verification and rejection of partial evidence'
-foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short') {
+foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
         Preferences='TenRestoredAndInstallCanceled'; Outcome='Incomplete'; Broker='NotRun'
         Installers=@('Code-InstalledRemoved','Telegram-InstalledRemoved')
         Catalog=@(Get-ExpectedCatalog | ForEach-Object { [pscustomobject]@{Id=$_;ExitCode=0} })
-        Disconnected=$true
+        Disconnected=$true; Batch='BothInstalledAndRemoved'
     }
     switch ($fault) {
         'Partial' { $record.Installers=@('Code-InstalledRemoved') }
+        'Batch' { $record.Batch='Pending' }
+        'MissingCatalog' { $record.Remove('Catalog') }
         'Duplicate' { $record.Catalog[1].Id=$record.Catalog[0].Id }
         'WrongId' { $record.Catalog[1].Id='Unknown.Package' }
         'Failed' { $record.Catalog[0].ExitCode=1 }
@@ -160,6 +162,7 @@ foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','
     }
     if ($fault -eq 'None') { & $cycle }
     elseif ($fault -eq 'Partial') { Assert-ProvisioningBlock $cycle 'Missing software recovery evidence' }
+    elseif ($fault -in 'Batch','MissingCatalog') { Assert-ProvisioningBlock $cycle 'Missing batch recovery evidence' }
     else { Assert-ProvisioningBlock $cycle 'Incomplete WinGet catalog verification' }
     if ($record.Rollback -ne 'BaselineVerified' -or ($record.Outcome -eq 'DesktopCycleVerified') -ne ($fault -eq 'None')) {
         throw 'Incorrect software rollback evidence'

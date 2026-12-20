@@ -1,4 +1,7 @@
 # Action and observation catalog
+## Phase 10
+Install apps now queues selected packages in the order checked. Removing a package is still a separate Windows Settings operation. See the [catalog](CATALOG.md) for all 223 IDs. The [gaming research plan](BENCHMARKS.md) prioritizes active workloads over idle package counts. No automatic gaming changes, service edits, driver tweaks or process termination were added.
+
 ## Phase 9
 The [WinUtil catalog](https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json) informed the taskbar review. Each setting is an independent per-user choice. No preset or third-party script runs.
 

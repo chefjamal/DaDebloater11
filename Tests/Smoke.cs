@@ -47,6 +47,24 @@ static class Smoke
                 ((TextBox)actions.FindName("Search")).Text="discord";
                 window.UpdateLayout();
                 success &= catalog.Items.Count==1;
+                var pick=Child<CheckBox>(catalog)!;
+                pick.SetCurrentValue(CheckBox.IsCheckedProperty,true);
+                var searchApps=(TextBox)actions.FindName("Search");
+                searchApps.Text="Telegram.TelegramDesktop";
+                window.UpdateLayout();
+                Child<CheckBox>(catalog)!.SetCurrentValue(CheckBox.IsCheckedProperty,true);
+                window.UpdateLayout();
+                var review=(Button)actions.FindName("ReviewBatch");
+                success &= review.IsEnabled && ((TextBlock)actions.FindName("SelectedCount")).Text.StartsWith("2 ",StringComparison.Ordinal);
+                if(vm.Tools.Personal && vm.Ready && vm.Tools.Ready && vm.Lab.Ready)
+                {
+                    review.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var details=((TextBlock)actions.FindName("DetailsText")).Text;
+                    success &= details.Contains("Discord.Discord") && details.Contains("Telegram.TelegramDesktop");
+                    ((Button)actions.FindName("CancelAction")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                ((Button)actions.FindName("ClearBatch")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                success &= !review.IsEnabled;
                 nav.SelectedItem = window.FindName("DebloatPage");
                 window.UpdateLayout();
                 var apps = (ListBox)window.FindName("Applications");

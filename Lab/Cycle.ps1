@@ -28,6 +28,8 @@ function Invoke-LabCycle {
                 if ($Evidence.Contains('Installers') -and ($Evidence.Installers -join ',') -cne 'Code-InstalledRemoved,Telegram-InstalledRemoved') {
                     throw 'Missing software recovery evidence'
                 }
+                if ($Evidence.Contains('Batch') -and (!$Evidence.Contains('Catalog') -or
+                    $Evidence.Batch -cne 'BothInstalledAndRemoved')) { throw 'Missing batch recovery evidence' }
                 if ($Evidence.Contains('Catalog') -and (!$Evidence.Disconnected -or $Evidence.Catalog.Count -ne 223 -or
                     (Compare-Object (Get-ExpectedCatalog) $Evidence.Catalog.Id -CaseSensitive) -or
                     @($Evidence.Catalog | Where-Object { $_.ExitCode -isnot [int] -or $_.ExitCode -ne 0 }).Count)) {

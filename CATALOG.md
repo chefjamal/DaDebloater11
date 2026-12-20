@@ -1,6 +1,6 @@
 # Install apps
 
-The portable preview includes 223 apps. Search by app name, category, format or package ID. Each installation requires confirmation and requests user scope. Decline any elevation prompt. WinGet may reject a package if its installer has changed. See [test coverage](QA.md) for the limits of validation.
+The portable preview includes 223 apps. Search by app name, category, format or package ID. Select multiple apps for one queue confirmation or install just one. All requests use user scope. Decline any elevation prompt. WinGet may reject a package if its installer has changed. See [test coverage](QA.md) for the limits of validation.
 
 ## AI tools (18)
 

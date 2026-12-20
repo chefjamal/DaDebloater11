@@ -1,5 +1,20 @@
 # Gaming and measurement guide
 
+## Can cleanup recover 1%?
+
+Start with work that actually runs during play. Use Performance to identify busy processes, then test one change per experiment on a physical gaming PC. Never terminate a process that manages cooling, security, anti-cheat or unsaved work. The Hyper-V installer lab cannot establish a gaming gain.
+
+|Experiment|Evidence and tradeoff|Return to baseline|
+|---|---|---|
+|Stop an active recording you do not need|[TechSpot's NVIDIA app test](https://www.techspot.com/review/3140-nvidia-app-performance/) measured about 2–3% lower FPS during active recording on an RTX 5060 Ti in three games. An idle overlay had little effect there. Saving gameplay is a real benefit to weigh.|Restart recording with the same encoder, resolution and bitrate.|
+|Test without a visual filter|The same test measured an 8% reduction with Sharpen+ in Marvel Rivals. Filters can improve visibility. Keep render resolution and in-game settings fixed.|Screenshot the original filter and strength first, then restore both.|
+|Pause a browser video or screen share|[TechSpot’s multitasking tests](https://www.techspot.com/article/2503-cpu-multitasking-benchmark/) found a 9–10% reduction in Halo Infinite 1% lows at 1080p with YouTube and Discord active on two Ryzen CPUs. The combined workload cannot identify either app's individual contribution.|Resume the same video at the same quality. Test sharing in a separate series.|
+|Exit an unused launcher or sync client through its UI|Investigate only when CPU or disk activity coincides with stutter. A background download may be essential. An installed but idle app is a weak candidate.|Reopen the app and confirm sync resumes. Keep required launchers running.|
+
+Use the same warmed game scene and the same PresentMon interval column for each run. Start with repeated unchanged runs to estimate noise. Alternate baseline and modified runs in balanced order, for example ABBA then BAAB, and repeat on another day. Use at least five runs per condition as a starting point. Record temperatures, clock speeds, power and any throttling. Avoid an FPS cap that hides the effect being tested.
+
+For each metric, calculate `100 × (after median ÷ before median − 1)` with a positive baseline. A move from 120 to 121.2 FPS is 1%. A 1% low describes slow frames and is a separate metric. Report average FPS, 1% lows and p99 frame time together. Lower frame time is preferable. If the change is comparable to the unchanged spread, reverses direction across sessions or sacrifices smoothness, call it inconclusive. Collect more repetitions before keeping a marginal change. See [benchmark reliability](https://gamersnexus.net/guides/3240-bench-theory-reliability-standard-deviation-game-benchmarks).
+
 ## A repeatable comparison
 
 1. Choose a repeatable scene or built-in benchmark. Record build, GPU driver, resolution, quality, frame cap, frame generation, power, thermals and background workload. Confirm pending restarts. Let shader precompilation finish. Separate first-pass and warmed captures. Never delete caches just to create a cold run.

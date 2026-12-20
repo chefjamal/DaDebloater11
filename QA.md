@@ -1,4 +1,10 @@
 # Test matrix
+## Phase 10
+- [x] Local locked restore and both builds passed without warnings. Debug passed 1,612 checks and extended Release passed 1,632 including WPF, scan and PresentMon fixtures. Synthetic queue tests covered all 223 entries, forged and duplicate rows, snapshot ordering, replay, ordinary failure, guard failure, pre-cancellation and stop after the current app. The lab and packaging scripts passed.
+- [x] On 2026-12-20 the Windows 11 build 26300 guest passed all ten preference round trips, preview cancellation, three packaged launches, 0.10.0.0 to 0.10.0.1 upgrade and original registration and binary recovery.
+- [x] With temporary network access, exact Microsoft WinGet show queries returned zero for 223 of 223 expected IDs. No IDs were missing, substituted or duplicated. The limited helper selected Visual Studio Code and Telegram Desktop through the portable lab UI and confirmed one two-app review. Both returned completion and had the expected new executables and user registrations. Both reverse-order WinGet removals succeeded. The helper verified absence before checkpoint rollback. The temporary adapter was removed and the restored guest baseline passed. The broker was not run.
+- [ ] The remaining 221 packages were queried only. Publisher behavior, other builds, residual user files and game performance on physical hardware remain unverified. The signed lab copy uses the same desktop source as the unsigned download.
+
 ## Phase 9
 - [x] Final catalog build passed 1,603 Debug and 1,623 Release checks locally. Tests include exact allowlisted arguments, forged entry rejection, category filtering, multi-word searches and WPF navigation. Both PowerShell test suites passed.
 - [x] After the live run, all 223 IDs in the expanded catalog matched Microsoft's signed source2.msix index. Each expected download host appeared in its corresponding manifest. No additional vendor installers were downloaded or run.

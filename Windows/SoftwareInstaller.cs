@@ -49,15 +49,15 @@ public static class SoftwareInstaller
         finally { if (!process.HasExited) process.Kill(); }
     }
 
-    public static async Task<string> Install(Software item)
+    public static async Task<int> Install(Software item)
     {
         var arguments = SoftwareCatalog.InstallArguments(item);
-        if (!WindowsScanner.PersonalSession()) return "Installation requires a supported personal PC and a non-elevated session.";
+        if (!WindowsScanner.PersonalSession()) throw new InvalidOperationException("Unsupported session.");
         var file = Resolve();
-        if (!await CheckSource(file) || Resolve() != file) return "Could not verify Microsoft’s WinGet source. No installation started.";
+        if (!await CheckSource(file) || Resolve() != file || !WindowsScanner.PersonalSession())
+            throw new InvalidOperationException("Could not verify WinGet or the current session.");
         using var process = Process.Start(StartInfo(file,arguments)) ?? throw new IOException();
         await process.WaitForExitAsync();
-        return process.ExitCode == 0 ? $"WinGet completed for {item.Name}. Check Installed apps." :
-            $"WinGet returned 0x{process.ExitCode:X8} for {item.Name}. Check whether it is already installed or a user installer is available.";
+        return process.ExitCode;
     }
 }

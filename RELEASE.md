@@ -1,6 +1,6 @@
-# Building and validating 0.9.0
+# Building and validating 0.10.0
 
-Before distributing a build with Optimize enabled, require the [preference round trip](Lab/README.md) in addition to the non-destructive tests. Distribute only the verified portable ZIP and matching checksum to private preview users. Disclose the limits of offline installer testing.
+Before distributing a build with Optimize enabled, require the [preference round trip](Lab/README.md) in addition to the non-destructive tests. Distribute only the verified portable ZIP and matching checksum to private preview users. Distinguish catalog lookup, installed-file verification and checkpoint recovery.
 
 Use a clean, trusted Windows x64 checkout, PowerShell 7.2 or newer and the .NET 10 SDK. The tested SDK was 10.0.405. The desktop requires the .NET 10 Desktop Runtime x64. Keep the repo private. Use README.md for locked restore, builds and tests. Run Package.ps1 only after the Release tests pass. It consumes the existing Release build. Discard the entire run if any command fails.
 

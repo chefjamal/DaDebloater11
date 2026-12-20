@@ -12,6 +12,7 @@ param(
     [switch]$VerifyPreferences,
     [switch]$VerifyInstallers,
     [switch]$OnlineCatalog,
+    [switch]$OnlineBatch,
     [guid[]]$ParentCheckpoint = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -19,7 +20,10 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/../Release/Tools.ps1"
 . "$PSScriptRoot/Checks.ps1"
 . "$PSScriptRoot/Software.ps1"
-if ($OnlineCatalog -and !$VerifyInstallers) { throw 'Online checks require the software cycle' }
+if ($OnlineBatch -and (!$OnlineCatalog -or !$VerifyPreferences -or $VerifyInstallers)) {
+    throw 'Online batch requires a separate catalog and preference cycle'
+}
+if ($OnlineCatalog -and !$VerifyInstallers -and !$OnlineBatch) { throw 'Online checks require the software cycle' }
 if ($VerifyInstallers) {
     if (!$VerifyPreferences) { throw 'Software cycle requires preference verification' }
     foreach ($mode in $fixtures.Keys) {
@@ -47,12 +51,12 @@ $adapters = @(Get-VMNetworkAdapter -VM $vm)
 $child = $ParentCheckpoint.Count -gt 0
 Confirm-LabMachine $vm $VMId $adapters $disks -ChildDisk:$child
 $existing = @(Get-VMSnapshot -VM $vm)
-if ($existing.Count -gt 8 -and (!$VerifyInstallers -or $existing.Count -ne 9 -or
-    $vm.ParentSnapshotId -ne $ParentCheckpoint[0])) {
-    throw 'Only the approved Phase 9 checkpoint may extend the existing chain'
+if ($existing.Count -gt 8 -and (!$child -or $vm.ParentSnapshotId -ne $ParentCheckpoint[0] -or
+    !(($existing.Count -eq 9 -and $VerifyInstallers) -or ($existing.Count -eq 10 -and $OnlineBatch)))) {
+    throw 'Only the approved software cycles may extend this chain'
 }
 if ($child) {
-    if ($existing.Count -ne $ParentCheckpoint.Count -or $existing.Count -gt 9 -or
+    if ($existing.Count -ne $ParentCheckpoint.Count -or $existing.Count -gt 10 -or
         @($ParentCheckpoint | Sort-Object -Unique).Count -ne $existing.Count) {
         throw 'Expected the complete approved checkpoint chain'
     }
@@ -64,6 +68,12 @@ if ($child) {
             throw 'Unexpected snapshot identity'
         }
         $prior = Get-Content -LiteralPath "$PSScriptRoot/../artifacts/lab/$($Matches[1]).json" -Raw | ConvertFrom-Json
+        if ($existing.Count -eq 10 -and $approved -eq $ParentCheckpoint[0] -and
+            ($prior.Version -cne '0.9.0.0' -or $prior.Preferences -cne 'TenRestoredAndInstallCanceled' -or
+            $prior.Outcome -cne 'DesktopCycleVerified' -or !$prior.Disconnected -or
+            ($prior.Installers -join ',') -cne 'Code-InstalledRemoved,Telegram-InstalledRemoved')) {
+            throw 'Expected verified Phase 9 parent'
+        }
         if ($existing.Count -eq 9 -and $approved -eq $ParentCheckpoint[0] -and
             ($prior.Version -cne '0.8.0.0' -or $prior.Preferences -cne 'FourRestoredAndInstallCanceled' -or
             $prior.Outcome -cne 'DesktopCycleVerified')) { throw 'Expected verified Phase 8 parent' }
@@ -100,6 +110,7 @@ if ($interactive) {
         if ($VerifyPreferences) { $evidence.Preferences='Pending' }
         if ($VerifyInstallers) { $evidence.Installers=@() }
         if ($OnlineCatalog) { $evidence.Catalog=@(); $evidence.Disconnected=$false }
+        if ($OnlineBatch) { $evidence.Batch='Pending' }
     }
 }
 function Open-GuestSession([switch]$AfterRestore) {
@@ -111,6 +122,16 @@ function Open-GuestSession([switch]$AfterRestore) {
 }
 function Test-GuestBaseline {
     if (Get-VMNetworkAdapter -VM (Get-VM -Id $VMId)) { throw 'Guest not isolated' }
+    if ($OnlineBatch) {
+        Invoke-Command -Session $session -ScriptBlock {
+            if ((Test-Path "$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe") -or
+                (Test-Path "$env:APPDATA\Telegram Desktop\Telegram.exe") -or
+                (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+                    Where-Object DisplayName -match '^(Microsoft Visual Studio Code|Telegram Desktop)')) {
+                throw 'Expected no batch applications'
+            }
+        }
+    }
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag,([bool]$VerifyExport)
 }
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
@@ -119,10 +140,15 @@ if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON 
 if ($VerifyPreferences) { $steps += ' with ten taskbar and visual preference toggles and Undo plus canceled WinGet preview' }
 if ($VerifyInstallers) { $steps += ', offline VS Code and Telegram installation and removal' }
 if ($OnlineCatalog) { $steps += ', temporary Default Switch for Microsoft WinGet catalog lookups and Windows background traffic, then disconnect' }
+if ($OnlineBatch) { $steps += ' after a live VS Code and Telegram WinGet batch and user-scope removal' }
 if (!$PSCmdlet.ShouldProcess("DaDebloater11-Disposable ($VMId)",
     "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
 $reports = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '../artifacts/lab')).FullName
 $report = Join-Path $reports "$tag.json"
+function Write-LabStage([string]$stage) {
+    Write-Host $stage
+    Add-Content -LiteralPath "$report.progress" -Value "$([datetime]::UtcNow.ToString('o')) $stage"
+}
 try {
     Invoke-LabCycle $evidence {
         $session = Open-GuestSession
@@ -161,9 +187,10 @@ try {
                 ForEach-Object {
                     if ($automated -and $_ -cin 'Initial','Upgrade','Recovery') {
                         $evidence.VerifiedLaunches += [string]$_
-                        Write-Host "Verified guest UI and clean exit for $_"
+                        Write-LabStage "Verified guest UI and clean exit for $_"
                     } elseif ($VerifyPreferences -and $_ -ceq 'TenRestoredAndInstallCanceled') {
                         $evidence.Preferences = [string]$_
+                        Write-LabStage 'Ten preference round trips and installer cancellation passed'
                     } elseif ($VerifyExport -and $_ -cin 'Exported','AfterUpgrade','AfterRemoval','AfterRecovery') {
                         $evidence.ReportChecks += [string]$_
                     } else { $_ }
@@ -179,7 +206,7 @@ try {
                 }
             }
             if ($OnlineCatalog) {
-                try { $evidence.Catalog = @(Invoke-CatalogCheck $VMId $session $tag $signer.Thumbprint) }
+                try { Invoke-CatalogCheck $VMId $session $tag $signer.Thumbprint $evidence }
                 finally { $evidence.Disconnected = !(Get-VMNetworkAdapter -VM (Get-VM -Id $VMId)) }
             }
         } finally { Remove-PSSession -Session $session -ErrorAction SilentlyContinue }

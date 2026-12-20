@@ -22,6 +22,10 @@
   <Border DockPanel.Dock="Top" Style="{StaticResource Row}" Background="#2261B6A8">
    <StackPanel>
     <TextBlock x:Name="Message" AutomationProperties.LiveSetting="Polite"/>
+    <ScrollViewer x:Name="Details" MaxHeight="145" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+     <TextBlock x:Name="DetailsText"/>
+    </ScrollViewer>
+    <Button x:Name="StopQueue" Content="Stop after current app" Click="Stop" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,8,0,0"/>
     <WrapPanel x:Name="Confirmation" Visibility="Collapsed" Margin="0,10,0,0">
      <Button x:Name="ConfirmAction" Click="Confirm" Padding="18,7"/>
      <Button x:Name="CancelAction" Content="Cancel" Click="Cancel" Margin="8,0,0,0"/>
@@ -63,7 +67,12 @@
    </StackPanel>
   </ScrollViewer>
   <DockPanel x:Name="Installers" Visibility="Collapsed" IsEnabled="{Binding IsEnabled, ElementName=Body}">
-     <TextBlock DockPanel.Dock="Top" Text="Install one app at a time with Microsoft WinGet. Internet required. Remove apps separately in Windows Settings." Margin="0,0,0,12"/>
+     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <Button x:Name="ReviewBatch" Content="Review selected" Click="Preview" IsEnabled="False"/>
+      <Button x:Name="ClearBatch" Content="Clear selection" Click="ClearSelection" Margin="8,0" IsEnabled="False"/>
+      <Button x:Name="LastBatch" Content="Last results" Click="ShowResults" Visibility="Collapsed" Margin="0,0,10,0"/>
+      <TextBlock x:Name="SelectedCount" Text="Check apps to build a queue" VerticalAlignment="Center"/>
+     </WrapPanel>
      <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <TextBox x:Name="Search" AutomationProperties.Name="Search the app catalog" TextChanged="Filter" Padding="8,6" MaxLength="120" ToolTip="Search by name, package ID or format"/>
@@ -81,11 +90,14 @@
       <ListBox.ItemTemplate><DataTemplate>
        <Border Style="{StaticResource Row}">
         <DockPanel>
+         <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0"
+                   IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                   AutomationProperties.Name="{Binding App.Name}" AutomationProperties.AutomationId="{Binding PickId}"/>
          <Button Content="Install…" DockPanel.Dock="Right" Click="Preview" VerticalAlignment="Center"
-                 AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Name}"/>
+                 AutomationProperties.AutomationId="{Binding App.AutomationId}" AutomationProperties.Name="{Binding App.Name}"/>
          <StackPanel>
-          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="16"/>
-          <TextBlock Style="{StaticResource Hint}"><Run Text="{Binding Category,Mode=OneWay}"/> · <Run Text="{Binding InstallKind,Mode=OneWay}"/> · <Run Text="{Binding Id,Mode=OneWay}"/></TextBlock>
+          <TextBlock Text="{Binding App.Name}" FontWeight="SemiBold" FontSize="16"/>
+          <TextBlock Style="{StaticResource Hint}"><Run Text="{Binding App.Category,Mode=OneWay}"/> · <Run Text="{Binding App.InstallKind,Mode=OneWay}"/> · <Run Text="{Binding App.Id,Mode=OneWay}"/></TextBlock>
          </StackPanel>
         </DockPanel>
        </Border>

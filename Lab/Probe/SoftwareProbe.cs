@@ -20,7 +20,7 @@ internal static class SoftwareProbe
             !string.Equals(Path.GetDirectoryName(folder),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                 StringComparison.OrdinalIgnoreCase) ||
             Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\"+tag,"Digest",null) is not string { Length:64 }) return 202;
-        if (mode == "Catalog") return Query(token,tag);
+        if (mode is "Catalog" or "Batch") return Query(token,tag,mode == "Batch");
         if (token != tag) return 203;
         bool code = mode == "Code";
         string setup = Path.Combine(folder,mode+".exe");
@@ -55,22 +55,26 @@ internal static class SoftwareProbe
         return SpinWait.SpinUntil(()=>!Registered() && !File.Exists(binary) && !File.Exists(uninstall),30000) ? 7209 : 210;
     }
 
-    static int Query(string package,string tag)
+    static int Query(string package,string tag,bool batch)
     {
         if (!Regex.IsMatch(package,@"\AMicrosoft\.DesktopAppInstaller_\d+\.\d+\.\d+\.\d+_(x64|arm64|x86)__8wekyb3d8bbwe\z")) return 221;
         string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"WindowsApps",package,"winget.exe");
         var source = Execute(file,["source","export","--name","winget"],30,true);
         if (source.Exit != 0 || !SoftwareCatalog.OfficialSource(source.Output.Trim())) return 222;
         using var results = Registry.CurrentUser.CreateSubKey(@"Software\"+tag);
-        foreach (var app in SoftwareCatalog.Items)
+        if (batch) return BatchProbe.Run(file);
+        // Bound concurrent read-only lookups. Keep the two installs strictly serial.
+        Parallel.ForEach(SoftwareCatalog.Items,new ParallelOptions { MaxDegreeOfParallelism=3 },app =>
         {
-            var result = Execute(file,["show","--id",app.Id,"--exact","--source","winget","--disable-interactivity"],45);
-            results.SetValue(app.Id,result.Exit,RegistryValueKind.DWord);
-        }
+            string[] arguments = ["show","--id",app.Id,"--exact","--source","winget","--disable-interactivity"];
+            var result = Execute(file,arguments,60);
+            if (result.Exit != 0) result = Execute(file,arguments,60);
+            lock (results) results.SetValue(app.Id,result.Exit,RegistryValueKind.DWord);
+        });
         return 7309;
     }
 
-    static (int Exit,string Output) Execute(string file,string[] arguments,int seconds,bool capture=false)
+    internal static (int Exit,string Output) Execute(string file,string[] arguments,int seconds,bool capture=false)
     {
         var info = new ProcessStartInfo(file) { UseShellExecute=false, CreateNoWindow=true,
             WorkingDirectory=Path.GetDirectoryName(file)!,RedirectStandardOutput=true };

@@ -1,9 +1,9 @@
 # DaDebloater11
-[Download the Windows x64 portable ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.9.0-preview/DaDebloater11-0.9.0-preview-x64-Unsigned.zip) · [SHA-256 and release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.9.0-preview)
+[Download the Windows x64 portable ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.10.0-preview/DaDebloater11-0.10.0-preview-x64-Unsigned.zip) · [SHA-256 and release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.10.0-preview)
 
 Sign in to GitHub with an account that has access to this private repository. Use the ZIP under Assets. The source archives require a build.
 
-Private 0.9.0 preview for Windows 11 x64. Inspect your PC, compare measurements, adjust ten Windows preferences or install selected apps. Use a regular Windows account. The portable ZIP is unsigned. Test signatures have no publisher trust.
+Private 0.10.0 preview for Windows 11 x64. Inspect your PC, compare measurements, adjust ten Windows preferences or install selected apps. Use a regular Windows account. The portable ZIP is unsigned. Test signatures have no publisher trust.
 
 The portable ZIP and MSIX exclude the lab helper and the separate disabled [maintenance client and broker](MAINTENANCE.md). The test-signed MSIX is a validation artifact. Trusted publisher signing remains pending. See the [release guide](RELEASE.md) and [security review](AUDIT.md).
 
@@ -18,6 +18,8 @@ After a supported personal PC scan, open **Optimize** and review a single change
 To reverse a change, select **Undo** and confirm. If you already restored it elsewhere, **Clear backup** removes the saved entry. Use Refresh after an interruption. Changes and encrypted undo records can outlast the portable folder. Undo before deleting the app if you want the original settings back. See the [catalog](TWEAKS.md) for limitations.
 
 ## Install apps
+Check the apps you want across categories, then choose **Review selected**. The list preserves selection order even when a search hides an app. Review every name, package ID and expected download host before confirming the batch. **Stop after current app** skips pending downloads and leaves completed installations in place. **Last results** shows the most recent queue in this session. Successfully completed entries leave the selection. Review any remaining entries before retrying. An individual Install button runs only its own row.
+
 Browse [223 apps across 12 categories](CATALOG.md) in **Install apps**, review the exact package and select **Download and install**. This starts Microsoft WinGet directly. You need App Installer, internet access and a compatible user installer. Review any prompts and decline elevation. Publishers can change installers or add startup items. Use Windows Settings → Apps → Installed apps to uninstall separately. Use the category filter and search together. Portable entries explicitly request the portable installer. Catalog availability can differ by Windows version and installer scope. See [test coverage](QA.md) for the distinction between catalog lookups and installation.
 
 ## Guided cleanup

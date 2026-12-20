@@ -1,3 +1,8 @@
+# Phase 10 handoff
+The 0.10.0 preview adds sequential bulk installation and per-app results. The full catalog passed online lookup in the Windows 11 VM. VS Code and Telegram Desktop installed through the real review UI, then both were removed and verified before VM rollback. See QA.md and the small-gain research plan in BENCHMARKS.md. No host software or settings were changed.
+
+The approved extension is consumed. Eleven preserved checkpoints remain, and the guest is offline. Use a fresh authorized baseline for future testing. Do not copy raw reports, credentials, lab helpers or publisher installers into Git. The broker remains unenrolled.
+
 # Phase 9 handoff
 After the live run, Install apps expanded from 22 to 223 entries. All IDs matched the signed Microsoft WinGet index, and each expected host matched a Microsoft manifest. The new lab harness compares the full ID list. The 201 later entries have no live VM evidence. Keep CATALOG.md and the lab checks synchronized with Core/Software.cs.
 The 0.9.0 preview adds six reversible preferences and twelve app choices. The Windows 11 build 26300 run passed all ten Apply and Undo pairs, two offline install and removal cycles, 22 online catalog checks, desktop upgrade and recovery, adapter removal and checkpoint rollback. See QA.md for limits. The host received no application installs or preference changes.

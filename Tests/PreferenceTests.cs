@@ -30,6 +30,7 @@ internal static class PreferenceTests
 
     internal static void Run(Action<string,bool> check)
     {
+        BatchChecks(check).GetAwaiter().GetResult();
         check("Exactly one row per preference", Preferences.Options.Select(o=>o.Id).Order().SequenceEqual(Enum.GetValues<Preference>()));
         check("Unique WinGet identities", SoftwareCatalog.Items.Select(i=>i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count()==SoftwareCatalog.Items.Length);
         foreach (var id in Enum.GetValues<Preference>())
@@ -91,5 +92,42 @@ internal static class PreferenceTests
             check($"Reject forged format {app.Id}",Blocked(()=>SoftwareCatalog.InstallArguments(app with { Format="--override" })));
             check($"Reject forged {app.Id}",Blocked(() => SoftwareCatalog.InstallArguments(app with { Id = app.Id + " --force" })));
         }
+    }
+
+    static async Task BatchChecks(Action<string,bool> check)
+    {
+        var all = SoftwareCatalog.Items.ToList();
+        var first = all[0];
+        check("Reject empty selection",Blocked(()=>new InstallBatch([])));
+        check("Reject duplicates",Blocked(()=>new InstallBatch([first,first])));
+        check("Reject forged selection",Blocked(()=>new InstallBatch([first,first with { DownloadHost="other.test" }])));
+        var batch = new InstallBatch(all);
+        all.Clear();
+        var progress = new List<Software>();
+        int running = 0;
+        var results = await batch.RunAsync(async item => {
+            if (++running > 1) throw new InvalidOperationException();
+            await Task.Yield();
+            running--;
+            return item == first ? 19 : 0;
+        }, (n,item)=>progress.Add(item), CancellationToken.None);
+        check("Snapshot preserves reviewed order",progress.SequenceEqual(SoftwareCatalog.Items));
+        check("Ordinary failure is reported and queue continues",results.Length==223 && results[0].ExitCode==19 &&
+            results[0].State==QueueItemState.Failed && results.Skip(1).All(r=>r.State==QueueItemState.Completed));
+        check("Cannot replay confirmation",Blocked(()=>batch.RunAsync(_=>Task.FromResult(0),(_,_)=>{},default).GetAwaiter().GetResult()));
+        using var stop = new CancellationTokenSource();
+        int calls = 0;
+        var stopped = await new InstallBatch(batch.Items).RunAsync(_=>{
+            calls++;
+            stop.Cancel();
+            return Task.FromResult(0);
+        },(_,_)=>{},stop.Token);
+        check("Stop finishes current only",calls==1 && stopped[0].State==QueueItemState.Completed &&
+            stopped.Skip(1).All(r=>r.State==QueueItemState.Skipped));
+        var refused = await new InstallBatch(batch.Items).RunAsync(_=>throw new InvalidOperationException(),(_,_)=>{},default);
+        check("Guard failure blocks remaining items",refused[0].State==QueueItemState.Blocked &&
+            refused.Skip(1).All(r=>r.State==QueueItemState.Skipped));
+        var canceled = await new InstallBatch(batch.Items).RunAsync(_=>Task.FromResult(0),(_,_)=>{},stop.Token);
+        check("Canceled before start",canceled.All(r=>r.State==QueueItemState.Skipped));
     }
 }

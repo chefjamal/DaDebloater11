@@ -18,7 +18,26 @@ public partial class ActionsPanel : UserControl
     }
 
     Change? change;
-    Software? installer;
+    sealed class Entry(Software app, ActionsPanel owner)
+    {
+        public Software App => app;
+        public string PickId => "Pick"+app.Id;
+        public bool Selected
+        {
+            get => owner.selection.Contains(app);
+            set
+            {
+                if (owner.busy || owner.batch != null || value == Selected) return;
+                if (value) owner.selection.Add(app);
+                else owner.selection.Remove(app);
+                owner.UpdateCount();
+            }
+        }
+    }
+    readonly List<Software> selection = [];
+    InstallBatch? batch;
+    CancellationTokenSource? stopping;
+    string lastResults = "";
     bool busy;
     bool installing;
     Dashboard Model => (Dashboard)DataContext;
@@ -48,8 +67,9 @@ public partial class ActionsPanel : UserControl
 
     void Reset(string? status = null)
     {
-        installer = null;
+        batch = null;
         change = null;
+        Details.Visibility = Visibility.Collapsed;
         Confirmation.Visibility = Visibility.Collapsed;
         Body.IsEnabled = true;
         Message.Text = status ?? (Allowed ? "Review a choice before confirming. Nothing runs automatically." :
@@ -62,10 +82,39 @@ public partial class ActionsPanel : UserControl
     void FilterApps()
     {
         var matches = SoftwareCatalog.Find(Search.Text, Category.SelectedIndex > 0 ? Category.SelectedItem as string : null);
-        Catalog.ItemsSource = matches;
-        if (matches.Length > 0) Catalog.ScrollIntoView(matches[0]);
+        var entries = matches.Select(app => new Entry(app,this)).ToArray();
+        Catalog.ItemsSource = entries;
+        if (entries.Length > 0) Catalog.ScrollIntoView(entries[0]);
         ResultCount.Text = matches.Length == 0 ? "No matches. Clear filters to see all apps." :
             $"{matches.Length} of {SoftwareCatalog.Items.Length} apps · Search by name, category or package ID";
+    }
+    void UpdateCount()
+    {
+        ReviewBatch.IsEnabled = ClearBatch.IsEnabled = selection.Count > 0;
+        SelectedCount.Text = selection.Count == 0 ? "Check apps to build a queue" : $"{selection.Count} selected across all categories";
+    }
+    void ClearSelection(object sender,RoutedEventArgs e)
+    {
+        if (busy || batch != null) return;
+        selection.Clear();
+        UpdateCount();
+        FilterApps();
+    }
+    void Display(string text)
+    {
+        DetailsText.Text = text;
+        Details.Visibility = Visibility.Visible;
+        Details.ScrollToTop();
+    }
+    void ShowResults(object sender,RoutedEventArgs e)
+    {
+        if (!busy && batch == null) Display(lastResults);
+    }
+    void Stop(object sender,RoutedEventArgs e)
+    {
+        stopping?.Cancel();
+        StopQueue.IsEnabled = false;
+        Message.Text = "Finishing the current app. Remaining apps will be skipped.";
     }
     void CategoryChanged(object sender, SelectionChangedEventArgs e) { if (Catalog != null) FilterApps(); }
     void ClearFilter(object sender,RoutedEventArgs e) { Category.SelectedIndex = 0; Search.Clear(); Search.Focus(); }
@@ -83,13 +132,16 @@ public partial class ActionsPanel : UserControl
                 (plan.Undo ? "This restores the saved preference." : "The prior preference will be saved locally for Undo.");
             ConfirmAction.Content = plan.AlreadyRestored ? "Clear backup" : plan.Undo ? "Confirm undo" : "Apply change";
         }
-        else if (installing && button.DataContext is Software app && Catalog.Items.Contains(app))
+        else if (installing)
         {
-            installer = app;
-            Message.Text = $"Install {app.Name} ({app.Id}) for your account? WinGet contacts Microsoft and the publisher. " +
-                $"Expected download host · {app.DownloadHost}. Hosts and redirects may change. Decline any administrator prompt. " +
-                "The installer may start the app or add startup entries. Uninstall separately in Settings.";
-            ConfirmAction.Content = "Download and install";
+            if (button == ReviewBatch && selection.Count > 0) batch = new InstallBatch(selection);
+            else if (button.DataContext is Entry entry && Catalog.Items.Contains(entry)) batch = new InstallBatch([entry.App]);
+            else return;
+            Message.Text = "WinGet will contact Microsoft and these publishers in order. Hosts may redirect. " +
+                "Installers may launch apps or add startup items. Decline elevation. Remove apps separately in Settings.";
+            Display(string.Join(Environment.NewLine,batch.Items.Select((app,i)=>
+                $"{i+1}. {app.Name} · {app.Id} · {app.DownloadHost}")));
+            ConfirmAction.Content = batch.Items.Length == 1 ? "Download and install" : $"Install {batch.Items.Length} apps";
         }
         else return;
         Body.IsEnabled = false;
@@ -98,11 +150,12 @@ public partial class ActionsPanel : UserControl
     async void Confirm(object sender, RoutedEventArgs e)
     {
         if (busy) return;
-        if (!Allowed || (installer == null && change == null)) { Reset(); return; }
+        if (!Allowed || (batch == null && change == null)) { Reset(); return; }
         busy = true;
         Confirmation.Visibility = Visibility.Collapsed;
         var plan = change;
-        var package = installer;
+        var approved = batch;
+        Details.Visibility = Visibility.Collapsed;
         string status;
         try
         {
@@ -114,8 +167,22 @@ public partial class ActionsPanel : UserControl
             }
             else
             {
-                Message.Text = $"Waiting for WinGet · {package!.Name}. Check any installer window.";
-                status = await Task.Run(() => SoftwareInstaller.Install(package));
+                using var stop = new CancellationTokenSource();
+                stopping = stop;
+                StopQueue.IsEnabled = true;
+                StopQueue.Visibility = Visibility.Visible;
+                var results = await approved!.RunAsync(
+                    app => Allowed ? Task.Run(() => SoftwareInstaller.Install(app)) : throw new InvalidOperationException(),
+                    (index,app) => Message.Text = $"{index} of {approved.Items.Length} · {app.Name} · Review any installer prompts.",
+                    stop.Token);
+                int completed = results.Count(r=>r.State == QueueItemState.Completed);
+                foreach (var r in results.Where(r=>r.State == QueueItemState.Completed)) selection.Remove(r.App);
+                UpdateCount();
+                status = $"WinGet completed {completed} of {results.Length}. Check Installed apps.";
+                lastResults = string.Join(Environment.NewLine,results.Select(r=>r.Summary));
+                if (results.Any(r=>r.State == QueueItemState.Blocked))
+                    lastResults += Environment.NewLine + "Stopped. Check the user session, Microsoft App Installer and WinGet source.";
+                LastBatch.Visibility = Visibility.Visible;
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -123,8 +190,11 @@ public partial class ActionsPanel : UserControl
             status = plan != null ? "Change could not be verified. Refresh and check Undo. Review device management and administrator status."
                 : "WinGet unavailable or installation unverified. Check Microsoft App Installer and your installed apps.";
         }
+        stopping = null;
+        StopQueue.Visibility = Visibility.Collapsed;
         busy = false;
         Reset(status);
+        if (approved != null && installing && lastResults.Length > 0) Display(lastResults);
         Model.Record(status);
     }
     void Captures(object sender,RoutedEventArgs e) => Review("ms-settings:gaming-gamedvr");
