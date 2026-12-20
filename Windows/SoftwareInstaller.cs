@@ -49,8 +49,9 @@ public static class SoftwareInstaller
         finally { if (!process.HasExited) process.Kill(); }
     }
 
-    public static async Task<int> Install(Software item)
+    public static async Task<int> Install(Software item, bool machineApproved)
     {
+        if (item.Machine && !machineApproved) throw new InvalidOperationException("Machine installation requires confirmation.");
         var arguments = SoftwareCatalog.InstallArguments(item);
         if (!WindowsScanner.PersonalSession()) throw new InvalidOperationException("Unsupported session.");
         var file = Resolve();

@@ -36,7 +36,7 @@ public static class PersonalSettings
     {
         if (!IsPortable) throw new InvalidOperationException("Use the portable build for settings.");
         if (store.LoadProfile() is { } saved && GameProfiles.Keys(saved.Profile).Contains(id))
-            throw new InvalidOperationException("Undo the gaming profile first.");
+            throw new InvalidOperationException("Undo the active profile first.");
         return Preferences.Preview(store, id);
     }
     public static Change Inspect(Preference id) => Single(new LocalStore(), id);
@@ -82,8 +82,25 @@ public static class PersonalSettings
                 ProfileEntropy, DataProtectionScope.CurrentUser), RegistryValueKind.Binary);
             key.Flush();
         }
+        const string ContentDelivery = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
+        static string PathFor(Preference id) => id switch
+        {
+            Preference.Tips or Preference.Welcome or Preference.StartSuggestions or Preference.SuggestedApps
+                or Preference.SettingsOffers or Preference.LockScreenTips or Preference.SystemSuggestions => ContentDelivery,
+            Preference.GameMode => GameBar,
+            _ => Explorer
+        };
         static string? ValueName(Preference id) => id switch
         {
+            Preference.Recommendations => "Start_IrisRecommendations",
+            Preference.Tips => "SubscribedContent-338389Enabled",
+            Preference.Welcome => "SubscribedContent-310093Enabled",
+            Preference.StartSuggestions => "SubscribedContent-338388Enabled",
+            Preference.SystemSuggestions => "SystemPaneSuggestionsEnabled",
+            Preference.SuggestedApps => "SilentInstalledAppsEnabled",
+            Preference.SettingsOffers => "SubscribedContent-338393Enabled",
+            Preference.LockScreenTips => "RotatingLockScreenOverlayEnabled",
+            Preference.ExplorerPromos => "ShowSyncProviderNotifications",
             Preference.GameMode => "AutoGameModeEnabled", Preference.TaskView => "ShowTaskViewButton", Preference.TaskbarCenter => "TaskbarAl",
             Preference.TaskbarFlash => "TaskbarFlashing", Preference.ShowDesktop => "TaskbarSd", _ => null
         };
@@ -107,7 +124,7 @@ public static class PersonalSettings
                     using var policy = hive.OpenSubKey(@"Software\Policies\Microsoft\Windows\Explorer");
                     if (policy?.GetValue("HideTaskViewButton") != null) throw new InvalidOperationException("Task View is managed.");
                 }
-                using var key = Registry.CurrentUser.OpenSubKey(id == Preference.GameMode ? GameBar : Explorer);
+                using var key = Registry.CurrentUser.OpenSubKey(PathFor(id));
                 if (key == null && id == Preference.GameMode) return Choice.Default;
                 if (key == null) throw new IOException();
                 if (!key.GetValueNames().Contains(name,StringComparer.OrdinalIgnoreCase)) return Choice.Default;
@@ -122,7 +139,7 @@ public static class PersonalSettings
             if (ValueName(id) is string name)
             {
                 using var key = id == Preference.GameMode ? Registry.CurrentUser.CreateSubKey(GameBar)
-                    : Registry.CurrentUser.OpenSubKey(Explorer,true) ?? throw new IOException();
+                    : Registry.CurrentUser.OpenSubKey(PathFor(id),true) ?? throw new IOException();
                 if (value == Choice.Default) key.DeleteValue(name);
                 else key.SetValue(name,(int)value,RegistryValueKind.DWord);
                 key.Flush();

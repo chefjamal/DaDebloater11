@@ -1,4 +1,9 @@
 # Test matrix
+## 0.12 development checks
+Locked restore and both builds passed with zero warnings. Debug passed 2,107 checks. Extended Release passed 2,127 including scan, WPF navigation, preset previews, filtering and PresentMon fixtures. Synthetic preference tests cover all three presets, write failure at each step, retries and recovery. The mock installer queue covers all 258 entries. Release and simulated lab checks passed. Local unsigned packaging passed.
+
+The 35 additions were checked against Microsoft WinGet manifest metadata. No new installer, machine UAC flow, preset or new preference was exercised live. No new VM cycle was run. Require separate authorization and live verification before release.
+
 ## Phase 11
 - Local locked restore, Debug (1,683 checks) and extended Release (1,703 checks including navigation, scan and PresentMon fixtures) passed with zero build warnings. Lab simulation and release checks passed. Synthetic tests include lost backups, forged plans, failures during each write and Undo, external changes, CPU grouping and mismatched trials.
 - The offline Windows 11 build 26300 guest passed on 2026-12-20. The limited desktop probe compared independent registry and SPI reads before, during and after both profiles, verified journal removal, and confirmed one ten-second sample per side for Focused play. The ten individual preferences and installer cancellation passed. Packaged launch, upgrade from 0.11.0.0 to 0.11.0.1, recovery launch and checkpoint baseline verification passed. The broker stayed disabled.

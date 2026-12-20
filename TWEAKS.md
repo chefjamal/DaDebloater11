@@ -1,4 +1,11 @@
 # Action and observation catalog
+## 0.12 development presets
+Light turns off Start recommendations, Windows tips and the welcome experience. Medium adds two Start suggestion switches, suggested content in Settings, lock screen tips and automatic promoted-app installation. Heavy adds Explorer sync notices, Task View, flashes, the Show desktop corner and six motion effects. No changes to privacy permissions, Windows Update, security or installed apps.
+
+Impact describes the extent of behavior changes. Risk describes potential disruption. The highest-impact setting limits future promoted installs. Moderate risks include losing sync provider and urgent taskbar notices or changing motion and dragging behavior. The previous registry value, including absence, or SPI flag is restored by Undo. Sign out if needed. No cleanup or performance result is guaranteed.
+
+Sources include [WinUtil preset selection](https://github.com/ChrisTitusTech/winutil/blob/main/config/preset.json), [Microsoft's Start recommendations reference](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11) and [Win11Debloat's suggestions catalog](https://github.com/Raphire/Win11Debloat/blob/master/Regfiles/Undo/Enable_Windows_Suggestions.reg). Community-documented values may be ignored on newer builds. No external scripts are loaded.
+
 ## Phase 11 · Gaming
 Both profiles set [Game Mode](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11) to On through the current user's `Software\Microsoft\GameBar\AutoGameModeEnabled` DWORD. Undo restores 0 or removes a previously absent value. An empty GameBar key may remain. An existing 1 is left alone.
 

@@ -1,4 +1,7 @@
 # Public preview handoff
+## 0.12 development handoff
+The presets and installer expansion are on codex/debloat-presets. Keep the public ZIP on 0.11 until live tests are authorized. Do not start a VM automatically. Check new HKCU DWORD behavior after sign-in, all three presets and recovery after restart. Validate the additional machine confirmation, UAC refusal, every new ID and authorized sample installs separately. The existing lab cycle tests the original ten preferences and gaming only.
+
 ## Phase 11 handoff
 The portable Gaming page adds two reversible profiles, opt-in activity comparisons and possible background workloads. See QA.md for the completed offline build 26300 cycle. The extra checkpoint authorization is consumed. Preserve all twelve checkpoints. Physical GPU comparisons and broader compatibility remain open. No host settings were optimized.
 

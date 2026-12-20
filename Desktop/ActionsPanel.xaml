@@ -39,6 +39,15 @@
       <Button DockPanel.Dock="Right" Content="Refresh" Click="RefreshClick" Margin="8,0,0,0"/>
       <TextBlock Text="Adjust one preference at a time. Undo restores the previous value for your account. Visual effects can change how Windows feels without improving FPS."/>
      </DockPanel>
+     <WrapPanel Margin="0,0,0,10">
+      <ComboBox x:Name="Impact" Width="150" Margin="0,0,8,0" SelectedIndex="0" SelectionChanged="FilterSettings" AutomationProperties.Name="Impact">
+       <ComboBoxItem Content="All impacts"/><ComboBoxItem Content="Light impact"/><ComboBoxItem Content="Medium impact"/><ComboBoxItem Content="High impact"/>
+      </ComboBox>
+      <ComboBox x:Name="Risk" Width="150" SelectedIndex="0" SelectionChanged="FilterSettings" AutomationProperties.Name="Risk">
+       <ComboBoxItem Content="All risks"/><ComboBoxItem Content="Low risk"/><ComboBoxItem Content="Moderate risk"/>
+      </ComboBox>
+      <TextBlock x:Name="SettingCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
+     </WrapPanel>
      <ItemsControl x:Name="Options">
       <ItemsControl.ItemTemplate><DataTemplate>
        <Border Style="{StaticResource Row}">
@@ -47,6 +56,7 @@
                  AutomationProperties.AutomationId="{Binding AutomationId}" Click="Preview" Margin="14,0,0,0"/>
          <StackPanel>
           <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16"/>
+          <TextBlock Text="{Binding Rating}" FontSize="13" Margin="0,3,0,0"/>
           <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}"/>
           <TextBlock Text="{Binding State}" FontWeight="SemiBold"/>
          </StackPanel>
@@ -56,10 +66,10 @@
      </ItemsControl>
      <Border Style="{StaticResource Row}" Visibility="{Binding Expert,Converter={StaticResource BoolVisibility}}">
       <StackPanel>
-       <TextBlock FontWeight="SemiBold" Text="Higher impact · Review in Windows Settings"/>
-       <TextBlock Style="{StaticResource Hint}" Text="Background recording can add load during play. Turn off Record what happened only if you can give up instant replays. Restore the switch to record again."/>
+       <TextBlock FontWeight="SemiBold" Text="High impact · Review in Windows Settings"/>
+       <TextBlock Style="{StaticResource Hint}" Text="Moderate risk · Background recording can add load during play. Turn off Record what happened only if you can give up instant replays. Restore the switch to record again."/>
        <Button HorizontalAlignment="Left" Content="Review captures" Click="Captures"/>
-       <TextBlock Style="{StaticResource Hint}" Text="Optional features may use disk space. Removing one can break dependent apps or require downloads to restore. Keep virtualization, security and developer components you use."/>
+       <TextBlock Style="{StaticResource Hint}" Text="High risk · Optional features may use disk space. Removing one can break dependent apps or require downloads to restore. Keep virtualization, security and developer components you use."/>
        <Button HorizontalAlignment="Left" Content="Review optional features" Click="Features"/>
       </StackPanel>
      </Border>
@@ -93,7 +103,10 @@
          <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0"
                    IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                    AutomationProperties.Name="{Binding App.Name}" AutomationProperties.AutomationId="{Binding PickId}"/>
-         <Button Content="Install…" DockPanel.Dock="Right" Click="Preview" VerticalAlignment="Center"
+         <Border DockPanel.Dock="Left" VerticalAlignment="Center" CornerRadius="10" Background="#2461B6A8" Width="42" Height="42" Margin="0,0,12,0">
+          <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons" FontSize="22" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+         </Border>
+         <Button Content="↓  Install…" DockPanel.Dock="Right" Click="Preview" VerticalAlignment="Center"
                  AutomationProperties.AutomationId="{Binding App.AutomationId}" AutomationProperties.Name="{Binding App.Name}"/>
          <StackPanel>
           <TextBlock Text="{Binding App.Name}" FontWeight="SemiBold" FontSize="16"/>

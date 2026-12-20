@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 
 namespace DaDebloater11;
 
-public enum GameProfile : byte { Focus, LowMotion }
+public enum GameProfile : byte { Focus, LowMotion, Light, Medium, Heavy }
 public sealed record GameBackup(GameProfile Profile, ImmutableArray<Choice> Originals);
 public sealed record GamePlan(GameBackup Backup, ImmutableArray<Change> Changes, bool Undo)
 {
@@ -19,9 +19,31 @@ public interface IGameStore : IPreferenceStore
 
 public static class GameProfiles
 {
+    public static bool Debloating(GameProfile profile) => profile is GameProfile.Light or GameProfile.Medium or GameProfile.Heavy;
+    public static string Label(Preference id) => id switch
+    {
+        Preference.Recommendations => "Start recommendations",
+        Preference.Tips => "Windows tips and suggestions",
+        Preference.Welcome => "Welcome screen after updates",
+        Preference.StartSuggestions => "Suggested apps in Start",
+        Preference.SystemSuggestions => "Start promotional suggestions",
+        Preference.SuggestedApps => "Silent installation of suggested apps",
+        Preference.SettingsOffers => "Suggested content in Settings",
+        Preference.ExplorerPromos => "File Explorer sync provider notices",
+        Preference.LockScreenTips => "Lock screen tips",
+        Preference.GameMode => "Game Mode",
+        _ => Preferences.Options.Single(o => o.Id == id).Title
+    };
+
     // Order is part of the v1 backup format. Targets always come from this table.
     public static ImmutableArray<Preference> Keys(GameProfile profile) => profile switch
     {
+        GameProfile.Light => [Preference.Recommendations, Preference.Tips, Preference.Welcome],
+        GameProfile.Medium => [.. Keys(GameProfile.Light), Preference.StartSuggestions, Preference.SystemSuggestions,
+            Preference.SettingsOffers, Preference.LockScreenTips, Preference.SuggestedApps],
+        GameProfile.Heavy => [.. Keys(GameProfile.Medium), Preference.ExplorerPromos, Preference.TaskView,
+            Preference.TaskbarFlash, Preference.ShowDesktop, Preference.ClientAnimations, Preference.MenuAnimation,
+            Preference.ComboAnimation, Preference.SmoothLists, Preference.Tooltips, Preference.DragContents],
         GameProfile.Focus => [Preference.GameMode, Preference.TaskbarFlash, Preference.ShowDesktop],
         GameProfile.LowMotion => [Preference.GameMode, Preference.MenuAnimation, Preference.ComboAnimation, Preference.ClientAnimations],
         _ => throw new InvalidDataException("Unknown profile.")

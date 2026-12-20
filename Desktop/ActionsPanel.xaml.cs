@@ -10,6 +10,7 @@ public partial class ActionsPanel : UserControl
     {
         public string Title => Option.Title;
         public string Detail => Option.Detail;
+        public string Rating => Preferences.Rating(Option.Id);
         public string AutomationId => $"{Option.Id}{(Plan?.Undo == true ? "Undo" : "Change")}";
         public bool Enabled => Plan != null;
         public string State => Plan == null ? "Unavailable or conflicting backup" : $"Current · {Plan.From}";
@@ -21,6 +22,17 @@ public partial class ActionsPanel : UserControl
     sealed class Entry(Software app, ActionsPanel owner)
     {
         public Software App => app;
+        public string Glyph => app.Id switch
+        {
+            "Valve.Steam" => "\uE7FC", "VideoLAN.VLC" => "\uE768", "OBSProject.OBSStudio" => "\uE714",
+            _ => app.Category switch
+            {
+                "AI tools" => "\uE945", "Browsers" => "\uE774", "Communication" => "\uE8BD",
+                "Design & photos" => "\uE91B", "Desktop tools" => "\uE713", "Development" => "\uE943",
+                "Files" => "\uE8B7", "Gaming" => "\uE7FC", "Music & video" => "\uE8D6",
+                "Passwords" => "\uE72E", "Productivity" => "\uE8A5", _ => "\uE756"
+            }
+        };
         public string PickId => "Pick"+app.Id;
         public bool Selected
         {
@@ -76,7 +88,7 @@ public partial class ActionsPanel : UserControl
             "Wait for a supported, unmanaged scan. Use a regular Windows session.");
         if (!installing && !PersonalSettings.IsPortable) Message.Text = "Open the portable ZIP build to change preferences or use Undo.";
         if (installing) FilterApps();
-        else Options.ItemsSource = Preferences.Options.Select(Read).ToArray();
+        else ShowSettings();
     }
 
     void FilterApps()
@@ -87,6 +99,19 @@ public partial class ActionsPanel : UserControl
         if (entries.Length > 0) Catalog.ScrollIntoView(entries[0]);
         ResultCount.Text = matches.Length == 0 ? "No matches. Clear filters to see all apps." :
             $"{matches.Length} of {SoftwareCatalog.Items.Length} apps · Search by name, category or package ID";
+    }
+    void FilterSettings(object sender, SelectionChangedEventArgs e)
+    {
+        if (Options != null && !busy) ShowSettings();
+    }
+    void ShowSettings()
+    {
+        bool Match(ComboBox box, string rating) => box.SelectedIndex <= 0 ||
+            rating.Contains((string)((ComboBoxItem)box.SelectedItem).Content, StringComparison.Ordinal);
+        var rows = Preferences.Options.Where(o => Match(Impact,Preferences.Rating(o.Id)) && Match(Risk,Preferences.Rating(o.Id)))
+            .Select(Read).ToArray();
+        Options.ItemsSource = rows;
+        SettingCount.Text = rows.Length == 0 ? "No matches" : $"{rows.Length} settings";
     }
     void UpdateCount()
     {
@@ -138,9 +163,10 @@ public partial class ActionsPanel : UserControl
             else if (button.DataContext is Entry entry && Catalog.Items.Contains(entry)) batch = new InstallBatch([entry.App]);
             else return;
             Message.Text = "WinGet will contact Microsoft and these publishers in order. Hosts may redirect. " +
-                "Installers may launch apps or add startup items. Decline elevation. Remove apps separately in Settings.";
+                "Installers may add startup items. Remove apps separately in Settings. " +
+                (batch.Items.Any(x=>x.Machine) ? "Admin installs require a separate confirmation." : "Decline elevation.");
             Display(string.Join(Environment.NewLine,batch.Items.Select((app,i)=>
-                $"{i+1}. {app.Name} · {app.Id} · {app.DownloadHost}")));
+                $"{i+1}. {app.Name} · {app.Id} · {app.InstallKind} · {app.DownloadHost}")));
             ConfirmAction.Content = batch.Items.Length == 1 ? "Download and install" : $"Install {batch.Items.Length} apps";
         }
         else return;
@@ -151,6 +177,17 @@ public partial class ActionsPanel : UserControl
     {
         if (busy) return;
         if (!Allowed || (batch == null && change == null)) { Reset(); return; }
+        var machine = batch?.Items.Where(x=>x.Machine).ToArray() ?? [];
+        bool machineApproved = false;
+        if (machine.Length > 0)
+        {
+            machineApproved = MessageBox.Show(Window.GetWindow(this),
+                "These installs affect all users and may add services or drivers. Check each Windows administrator prompt. " +
+                "Only approve the publishers you expect.\n\n" +
+                string.Join(", ",machine.Select(x=>x.Name)) + "\n\nAllow these machine-wide installations?",
+                "Confirm administrator installs",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No) == MessageBoxResult.Yes;
+            if (!machineApproved) { Reset("Queue canceled. No installers started."); return; }
+        }
         busy = true;
         Confirmation.Visibility = Visibility.Collapsed;
         var plan = change;
@@ -172,7 +209,7 @@ public partial class ActionsPanel : UserControl
                 StopQueue.IsEnabled = true;
                 StopQueue.Visibility = Visibility.Visible;
                 var results = await approved!.RunAsync(
-                    app => Allowed ? Task.Run(() => SoftwareInstaller.Install(app)) : throw new InvalidOperationException(),
+                    app => Allowed ? Task.Run(() => SoftwareInstaller.Install(app,machineApproved)) : throw new InvalidOperationException(),
                     (index,app) => Message.Text = $"{index} of {approved.Items.Length} · {app.Name} · Review any installer prompts.",
                     stop.Token);
                 int completed = results.Count(r=>r.State == QueueItemState.Completed);

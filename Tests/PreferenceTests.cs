@@ -31,7 +31,7 @@ internal static class PreferenceTests
     internal static void Run(Action<string,bool> check)
     {
         BatchChecks(check).GetAwaiter().GetResult();
-        check("Exactly one row per preference", Preferences.Options.Select(o=>o.Id).Order().SequenceEqual(Enum.GetValues<Preference>().Except([Preference.GameMode])));
+        check("Exactly one row per preference", Preferences.Options.Select(o=>o.Id).Order().SequenceEqual(Enum.GetValues<Preference>().Where(id => id != Preference.GameMode)));
         check("Unique WinGet identities", SoftwareCatalog.Items.Select(i=>i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count()==SoftwareCatalog.Items.Length);
         GameTests.Run(check);
         foreach (var id in Preferences.Options.Select(x => x.Id))
@@ -39,7 +39,7 @@ internal static class PreferenceTests
             foreach (var original in Enum.GetValues<Choice>())
             {
                 var fake = new Fake(original);
-                if (original == Choice.Default && id is not (Preference.TaskView or Preference.TaskbarCenter or Preference.TaskbarFlash or Preference.ShowDesktop))
+                if (original == Choice.Default && !Preferences.SupportsDefault(id))
                 {
                     check($"Refuse missing {id}",Blocked(() => Preferences.Preview(fake,id)));
                     continue;
@@ -80,16 +80,19 @@ internal static class PreferenceTests
             official.Replace("{","{\"Name\":\"winget\",") })
             check("Reject untrusted source",!SoftwareCatalog.OfficialSource(invalid));
         check("All categories represented",SoftwareCatalog.Categories.Length==12 &&
-            SoftwareCatalog.Categories.Sum(c=>SoftwareCatalog.Find("",c).Length)==223);
+            SoftwareCatalog.Categories.Sum(c=>SoftwareCatalog.Find("",c).Length)==258);
         check("Combined category and word search",SoftwareCatalog.Find(" chrome GOOGLE ","Browsers").Single().Id=="Google.Chrome.EXE" &&
             SoftwareCatalog.Find("chrome","Gaming").Length==0 && SoftwareCatalog.Find("","unknown").Length==0);
+        check("Steam and portable VLC are easy to find", SoftwareCatalog.Find("",null).Take(2).Select(a=>a.Id)
+            .SequenceEqual(["Valve.Steam","VideoLAN.VLC"]) && SoftwareCatalog.Find("Steam",null)[0].Machine);
+        check("Machine setup stays opt-in", SoftwareCatalog.Items.Count(a=>a.Machine)==33);
         foreach (var app in SoftwareCatalog.Items)
         {
-            string[] expected = ["install","--id",app.Id,"--exact","--source","winget","--scope","user","--no-upgrade"];
+            string[] expected = ["install","--id",app.Id,"--exact","--source","winget","--scope",app.Machine ? "machine" : "user","--no-upgrade"];
             if (app.Format=="portable") expected=[..expected,"--installer-type","portable"];
-            check($"User-only exact {app.Id}",SoftwareCatalog.InstallArguments(app).SequenceEqual(expected));
+            check($"Scope exact {app.Id}",SoftwareCatalog.InstallArguments(app).SequenceEqual(expected));
             check($"Metadata {app.Id}",Uri.CheckHostName(app.DownloadHost)==UriHostNameType.Dns &&
-                app.Format is "portable" or "user" or "appx" or "msix" && SoftwareCatalog.Find(app.Id,app.Category).Contains(app));
+                app.Format is "portable" or "user" or "appx" or "msix" or "machine" && SoftwareCatalog.Find(app.Id,app.Category).Contains(app));
             check($"Reject forged format {app.Id}",Blocked(()=>SoftwareCatalog.InstallArguments(app with { Format="--override" })));
             check($"Reject forged {app.Id}",Blocked(() => SoftwareCatalog.InstallArguments(app with { Id = app.Id + " --force" })));
         }
@@ -113,7 +116,7 @@ internal static class PreferenceTests
             return item == first ? 19 : 0;
         }, (n,item)=>progress.Add(item), CancellationToken.None);
         check("Snapshot preserves reviewed order",progress.SequenceEqual(SoftwareCatalog.Items));
-        check("Ordinary failure is reported and queue continues",results.Length==223 && results[0].ExitCode==19 &&
+        check("Ordinary failure is reported and queue continues",results.Length==258 && results[0].ExitCode==19 &&
             results[0].State==QueueItemState.Failed && results.Skip(1).All(r=>r.State==QueueItemState.Completed));
         check("Cannot replay confirmation",Blocked(()=>batch.RunAsync(_=>Task.FromResult(0),(_,_)=>{},default).GetAwaiter().GetResult()));
         using var stop = new CancellationTokenSource();

@@ -38,20 +38,20 @@
    <StackPanel DockPanel.Dock="Bottom" Margin="20,12,8,24">
     <CheckBox x:Name="Advanced" Content="Expert mode" IsChecked="{Binding Expert}" ToolTip="Includes experimental CPU analysis and technical details. Read-only."/>
     <CheckBox x:Name="ThemeSwitch" Content="Light theme" Click="ThemeClick"/>
-    <TextBlock Text="Changes require approval" Margin="0,16,0,0" Style="{StaticResource Hint}"/>
+
    </StackPanel>
    <ListBox x:Name="Nav" SelectedIndex="0" Background="Transparent" BorderThickness="0" Margin="10,0" SelectionChanged="Navigate">
-    <ListBoxItem Padding="14,11" Content="Overview"/>
+    <ListBoxItem x:Name="OverviewPage" Padding="14,11" Content="Overview" FontWeight="SemiBold"/>
     <ListBoxItem Padding="14,11" Content="Review plan"/>
     <ListBoxItem Padding="14,11" Content="Diagnostics"/>
     <ListBoxItem Padding="14,11" Content="Session log"/>
-    <ListBoxItem x:Name="DebloatPage" Padding="14,11" Content="Debloat"/>
+    <ListBoxItem Margin="0,10,0,0" ToolTip="Optional apps and manual controls" x:Name="DebloatPage" Padding="14,11" Content="Debloat"/>
     <ListBoxItem x:Name="OptimizePage" Padding="14,11" Content="Optimize"/>
     <ListBoxItem x:Name="InstallPage" Padding="14,11" Content="Install apps"/>
-    <ListBoxItem x:Name="GamingPage" Padding="14,11" Content="Gaming"/>
+    <ListBoxItem Margin="0,10,0,0" x:Name="GamingPage" Padding="14,11" Content="Gaming"/>
     <ListBoxItem x:Name="PerformancePage" Padding="14,11" Content="Performance"/>
     <ListBoxItem x:Name="BenchmarksPage" Padding="14,11" Content="Benchmarks"/>
-    <ListBoxItem x:Name="PrivacyPage" Padding="14,11" Content="Privacy"/>
+    <ListBoxItem Margin="0,10,0,0" x:Name="PrivacyPage" Padding="14,11" Content="Privacy"/>
     <ListBoxItem x:Name="NetworkPage" Padding="14,11" Content="Network"/>
     <ListBoxItem x:Name="HealthPage" Padding="14,11" Content="Windows health"/>
     <ListBoxItem x:Name="RepairsPage" Padding="14,11" Content="Repairs"/>
@@ -173,9 +173,37 @@
    <ScrollViewer VerticalScrollBarVisibility="Auto" x:Name="Scroll">
     <Grid Margin="0,0,8,0" x:Name="Pages">
      <StackPanel>
-      <TextBlock Text="Your PC" Style="{StaticResource Title}" Margin="0,0,0,12"/>
-      <ItemsControl ItemsSource="{Binding Highlights}" ItemTemplate="{StaticResource Fact}"/>
-      <TextBlock Text="See Diagnostics for security, power and reboot checks." Style="{StaticResource Hint}" Margin="0,6"/>
+      <TextBlock Text="Choose a debloat preset" Style="{StaticResource Title}" Margin="0,0,0,10"/>
+      <UniformGrid Columns="3" x:Name="Presets">
+       <Button x:Name="LightPreset" Click="SelectPreset" Margin="0,0,6,0" Padding="10">
+        <StackPanel><TextBlock Text="Light Debloat" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="3 settings · Low risk"/><TextBlock Style="{StaticResource Hint}" Text="Fewer tips and prompts"/></StackPanel>
+       </Button>
+       <Button x:Name="MediumPreset" Click="SelectPreset" Margin="0,0,6,0" Padding="10">
+        <StackPanel><TextBlock Text="Medium Debloat" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="8 settings · Moderate risk"/><TextBlock Style="{StaticResource Hint}" Text="Limit promoted apps"/></StackPanel>
+       </Button>
+       <Button x:Name="HeavyPreset" Click="SelectPreset" Padding="10">
+        <StackPanel><TextBlock Text="Heavy Debloat" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="18 settings · Moderate risk"/><TextBlock Style="{StaticResource Hint}" Text="Reduce UI effects too"/></StackPanel>
+       </Button>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}" Background="#2061B6A8" Margin="0,14,0,10">
+       <StackPanel>
+        <TextBlock x:Name="PresetTitle" Style="{StaticResource Title}"/>
+        <TextBlock x:Name="PresetHint" Margin="0,6"/>
+        <TextBlock Style="{StaticResource Hint}" Text="Impact describes how much Windows behavior changes. Risk describes potential disruption. Some settings require sign-out or may be ignored on your build."/>
+        <ItemsControl x:Name="PresetChanges" Margin="0,10" ItemTemplate="{StaticResource Fact}"/>
+        <WrapPanel>
+         <Button x:Name="ApplyPreset" Click="RunPreset" IsEnabled="False" Padding="18,8"/>
+         <Button Content="Refresh" Click="RefreshPreset" Margin="8,0,0,0"/>
+        </WrapPanel>
+        <TextBlock x:Name="PresetResult" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+       </StackPanel>
+      </Border>
+      <WrapPanel>
+       <Button Content="Review optional apps" Click="OpenApps" Margin="0,0,8,6"/>
+       <Button Content="Install apps" Click="OpenInstaller" Margin="0,0,8,6"/>
+       <Button Content="Individual settings" Click="OpenPreferences" Margin="0,0,8,6"/>
+      </WrapPanel>
+      <Expander Header="PC details" Margin="0,12"><ItemsControl ItemsSource="{Binding Highlights}" ItemTemplate="{StaticResource Fact}"/></Expander>
      </StackPanel>
      <StackPanel Visibility="Collapsed">
       <StackPanel DataContext="{Binding Apps}" Margin="0,0,0,14">

@@ -39,13 +39,14 @@ internal static class GameTests
             foreach (var original in Enum.GetValues<Choice>())
             {
                 var store = new Fake();
-                store.Values[Preference.GameMode] = original;
+                var first = keys[0];
+                store.Values[first] = original;
                 var start = Read(store);
                 Toggle(store);
                 check($"Targets {profile} from {original}", keys.All(k => store.Read(k) ==
                     (k == Preference.GameMode ? Choice.On : Choice.Off)));
                 check($"Stale {profile} refused", Blocked(() => GameProfiles.Commit(store, start)));
-                check($"Only owned settings {profile}", Read(store).Changes.Length == keys.Length - (original == Choice.On ? 1 : 0));
+                check($"Only owned settings {profile}", Read(store).Changes.Length == keys.Length - (original == (first == Preference.GameMode ? Choice.On : Choice.Off) ? 1 : 0));
                 Toggle(store);
                 check($"Exact restore {profile} to {original}", start.Matches(Read(store)) && store.Journal == null);
             }
@@ -79,9 +80,9 @@ internal static class GameTests
             check("Invalid original", Blocked(() => Toggle(f)));
             f.Journal = null;
             Toggle(f);
-            f.Values[Preference.GameMode] = Choice.Off;
+            f.Values[keys[0]] = keys[0] == Preference.GameMode ? Choice.Off : Choice.On;
             check("External change blocks undo", Blocked(() => Toggle(f)) && f.Journal != null);
-            f.Values[Preference.GameMode] = Choice.On;
+            f.Values[keys[0]] = keys[0] == Preference.GameMode ? Choice.On : Choice.Off;
             f.Journal = null;
             check("Already configured", !Read(f).CanCommit && Blocked(() => Toggle(f)));
         }

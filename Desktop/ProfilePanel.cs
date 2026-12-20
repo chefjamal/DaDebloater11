@@ -31,9 +31,14 @@ public partial class PerformancePanel
         try
         {
             var plan = PersonalSettings.InspectGame(selected);
+            if (GameProfiles.Debloating(plan.Backup.Profile))
+            {
+                ProfileDescription.Text = "Undo your active debloat preset on Overview before applying a gaming profile.";
+                return;
+            }
             selected = plan.Backup.Profile;
             FocusProfile.IsEnabled = MotionProfile.IsEnabled = !plan.Undo;
-            ProfileTitle.Text = Title(selected) + (plan.Undo ? "   ·   Saved profile, review Undo" : "   ·   Preview");
+            ProfileTitle.Text = Title(selected) + "   ·   Medium impact · " + (selected == GameProfile.Focus ? "Moderate risk" : "Low risk") + (plan.Undo ? "   ·   Saved profile, review Undo" : "   ·   Preview");
             ProfileDescription.Text = selected == GameProfile.Focus
                 ? "Enable Game Mode and reduce taskbar distractions. You may miss urgent flashes. Taskbar changes can require signing out."
                 : "Enable Game Mode and reduce menu, drop-down and in-app transitions. Supported apps may feel more abrupt.";

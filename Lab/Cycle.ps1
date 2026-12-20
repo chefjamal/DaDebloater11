@@ -1,7 +1,7 @@
 function Get-ExpectedCatalog {
     $ids = @(Select-String -LiteralPath "$PSScriptRoot/../Core/Software.cs" -Pattern '^\s+new\("[^"]+","([A-Za-z0-9._+-]+)",' |
         ForEach-Object { $_.Matches[0].Groups[1].Value })
-    if ($ids.Count -ne 223 -or @($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw 'Unexpected catalog' }
+    if ($ids.Count -ne 258 -or @($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw 'Unexpected catalog' }
     $ids
 }
 
@@ -32,7 +32,7 @@ function Invoke-LabCycle {
                 }
                 if ($Evidence.Contains('Batch') -and (!$Evidence.Contains('Catalog') -or
                     $Evidence.Batch -cne 'BothInstalledAndRemoved')) { throw 'Missing batch recovery evidence' }
-                if ($Evidence.Contains('Catalog') -and (!$Evidence.Disconnected -or $Evidence.Catalog.Count -ne 223 -or
+                if ($Evidence.Contains('Catalog') -and (!$Evidence.Disconnected -or $Evidence.Catalog.Count -ne 258 -or
                     (Compare-Object (Get-ExpectedCatalog) $Evidence.Catalog.Id -CaseSensitive) -or
                     @($Evidence.Catalog | Where-Object { $_.ExitCode -isnot [int] -or $_.ExitCode -ne 0 }).Count)) {
                     throw 'Incomplete WinGet catalog verification'

@@ -6,13 +6,49 @@ namespace DaDebloater11;
 public sealed record Software(string Name, string Id, string Category, string DownloadHost, string Format = "user")
 {
     public string AutomationId => "Install" + Id;
-    public string InstallKind => Format switch { "portable" => "Portable", "user" => "User setup", _ => "Windows package" };
+    public bool Machine => Format == "machine";
+    public string InstallKind => Format switch { "machine" => "All users · Admin", "portable" => "Portable", "user" => "User setup", _ => "Windows package" };
 }
 
 public static class SoftwareCatalog
 {
     public static ImmutableArray<Software> Items { get; } =
     [
+        new("7-Zip","7zip.7zip","Files","github.com","machine"),
+        new("AIMP","AIMP.AIMP","Music & video","aimp.ru","machine"),
+        new("Blender","BlenderFoundation.Blender","Design & photos","download.blender.org","machine"),
+        new("CPU-Z","CPUID.CPU-Z","Desktop tools","download.cpuid.com","machine"),
+        new("HWMonitor","CPUID.HWMonitor","Desktop tools","download.cpuid.com","machine"),
+        new("CrystalDiskInfo","CrystalDewWorld.CrystalDiskInfo","Desktop tools","sourceforge.net","machine"),
+        new("CrystalDiskMark","CrystalDewWorld.CrystalDiskMark","Desktop tools","sourceforge.net","machine"),
+        new("Docker Desktop","Docker.DockerDesktop","Development","desktop.docker.com","machine"),
+        new("KeePass","DominikReichl.KeePass","Passwords","sourceforge.net","machine"),
+        new("EA app","ElectronicArts.EADesktop","Gaming","origin-a.akamaihd.net","machine"),
+        new("Epic Games Launcher","EpicGames.EpicGamesLauncher","Gaming","epicgames-download1.akamaized.net","machine"),
+        new("Foxit PDF Reader","Foxit.FoxitReader","Productivity","cdn01.foxitsoftware.com","machine"),
+        new("Git for Windows","Git.Git","Development","github.com"),
+        new("GOG Galaxy","GOG.Galaxy","Gaming","content-system.gog.com","machine"),
+        new("HandBrake","HandBrake.HandBrake","Music & video","github.com","machine"),
+        new("Inkscape","Inkscape.Inkscape","Design & photos","media.inkscape.org","machine"),
+        new("Krita","KDE.Krita","Design & photos","download.kde.org","machine"),
+        new("Logitech G HUB","Logitech.GHUB","Gaming","download01.logi.com","machine"),
+        new(".NET 10 SDK","Microsoft.DotNet.SDK.10","Development","download.microsoft.com","machine"),
+        new("Visual Studio 2022 Community","Microsoft.VisualStudio.2022.Community","Development","download.microsoft.com","machine"),
+        new("Thunderbird","Mozilla.Thunderbird","Communication","download-installer.cdn.mozilla.net","machine"),
+        new("OBS Studio","OBSProject.OBSStudio","Music & video","github.com","machine"),
+        new("Node.js LTS","OpenJS.NodeJS.LTS","Development","nodejs.org","machine"),
+        new("VirtualBox","Oracle.VirtualBox","Development","download.virtualbox.org","machine"),
+        new("Paradox Launcher","ParadoxInteractive.ParadoxLauncher","Gaming","launcher.paradoxinteractive.com"),
+        new("foobar2000","PeterPawlowski.foobar2000","Music & video","www.foobar2000.org","machine"),
+        new("qBittorrent","qBittorrent.qBittorrent","Files","sourceforge.net","machine"),
+        new("WinRAR","RARLab.WinRAR","Files","www.rarlab.com","machine"),
+        new("HWiNFO","REALiX.HWiNFO","Desktop tools","www.sac.sk","machine"),
+        new("SteelSeries GG","SteelSeries.GG","Gaming","engine.steelseriescdn.com","machine"),
+        new("GPU-Z","TechPowerUp.GPU-Z","Desktop tools","us1-dl.techpowerup.com","machine"),
+        new("LibreOffice","TheDocumentFoundation.LibreOffice","Productivity","download.documentfoundation.org","machine"),
+        new("Ubisoft Connect","Ubisoft.Connect","Gaming","static3.cdn.ubi.com","machine"),
+        new("Steam","Valve.Steam","Gaming","cdn.akamai.steamstatic.com","machine"),
+        new("Wireshark","WiresharkFoundation.Wireshark","Development","2.na.dl.wireshark.org","machine"),
         new("Antigravity","Google.Antigravity","AI tools","storage.googleapis.com"),
         new("ChatGPT","OpenAI.ChatGPT","AI tools","persistent.oaistatic.com","msix"),
         new("Cherry Studio","kangfenmao.CherryStudio","AI tools","github.com"),
@@ -246,13 +282,15 @@ public static class SoftwareCatalog
         var terms = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return Items.Where(i => category == null || i.Category == category)
             .Where(i => terms.All(t => $"{i.Name} {i.Category} {i.Id} {i.InstallKind}".Contains(t,StringComparison.OrdinalIgnoreCase)))
-            .OrderBy(i=>i.Name,StringComparer.OrdinalIgnoreCase).ToArray();
+            .OrderBy(i=> i.Id switch { "Valve.Steam" => 0, "VideoLAN.VLC" => 1, "Discord.Discord" => 2,
+                "7zip.7zip" => 3, "Google.Chrome.EXE" => 4, "OBSProject.OBSStudio" => 5, _ => 6 })
+            .ThenBy(i=>i.Name,StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     public static string[] InstallArguments(Software item)
     {
         if (!Items.Contains(item)) throw new ArgumentException("Unknown catalog entry.");
-        string[] args = ["install","--id",item.Id,"--exact","--source","winget","--scope","user","--no-upgrade"];
+        string[] args = ["install","--id",item.Id,"--exact","--source","winget","--scope",item.Machine ? "machine" : "user","--no-upgrade"];
         return item.Format == "portable" ? [..args,"--installer-type","portable"] : args;
     }
 

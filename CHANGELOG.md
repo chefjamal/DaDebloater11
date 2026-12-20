@@ -1,3 +1,9 @@
+# 0.12.0 development
+
+- Choose Light, Medium or Heavy Debloat on Overview and apply or undo the reviewed set together. Filter 19 individual preferences by impact and risk.
+- Added 35 packages for a total of 258. Steam and portable VLC appear first. Install rows now include local icons and scope. Machine-wide apps require separate confirmation.
+- Live testing deferred. The public download remains 0.11.
+
 # 0.11.0 preview
 
 - Gaming now previews and restores two account-wide profiles with a protected recovery record.

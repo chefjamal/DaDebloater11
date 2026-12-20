@@ -2,9 +2,25 @@
 
 Review what starts with Windows, adjust your taskbar and animations, and install multiple apps from one list. DaDebloater11 also helps you measure whether a change made a difference in your games.
 
-**[Download the Windows 11 x64 ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.11.0-preview/DaDebloater11-0.11.0-preview-x64-Unsigned.zip)** · [Release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.11.0-preview) · [Browse 223 apps](CATALOG.md)
+**[Download the Windows 11 x64 ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.11.0-preview/DaDebloater11-0.11.0-preview-x64-Unsigned.zip)** · [Release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.11.0-preview) · [Browse the development catalog](CATALOG.md)
 
 **v0.11.0 · Unsigned preview** · Portable · Requires [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+
+### Development branch · 0.12
+
+The downloadable ZIP above is the tested 0.11 build. The following additions are in source and await live validation.
+
+|Overview preset|Impact|Risk and tradeoff|
+|---|---|---|
+|Light Debloat|3 settings|Low. Fewer tips, Start recommendations and welcome screens.|
+|Medium Debloat|8 settings|Moderate. Also limits suggestions and automatic promoted apps.|
+|Heavy Debloat|18 settings|Moderate. Also reduces animations and taskbar distractions. You can miss sync and taskbar notices.|
+
+Select a preset to see current and proposed values. **Apply** runs the entire list once. **Undo preset** restores saved values. Only one gaming or debloat profile can be active. Presets leave existing apps installed. For individual controls, **Optimize** has 19 settings with impact and risk filters. [See the tradeoffs](TWEAKS.md).
+
+**Install apps** now lists 258 apps with local category icons. Steam and portable VLC are first. Machine-wide installers require an additional confirmation and may show Windows administrator prompts. No prompt is accepted automatically.
+
+### Released build · 0.11
 
 The first scan only reads information. **Debloat** helps you decide what to remove in Windows Settings. **Optimize** changes individual preferences with Undo. **Gaming** lets you try and undo a profile. **Install apps** runs the software installers you approve.
 
@@ -57,7 +73,7 @@ Search for an app like Firefox, Spotify or Visual Studio Code. You can install o
 
 You need Microsoft App Installer, internet access and an installer that supports your account. Review publisher prompts and decline administrator requests. Some installers may start the app or add startup entries. To remove an app, use **Windows Settings → Apps → Installed apps**.
 
-[Browse all 223 apps by category](CATALOG.md)
+[Browse the expanded catalog by category](CATALOG.md)
 
 ## Guided cleanup
 

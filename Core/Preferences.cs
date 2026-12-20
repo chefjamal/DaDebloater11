@@ -2,7 +2,8 @@ using System.Collections.Immutable;
 
 namespace DaDebloater11;
 
-public enum Preference { TaskView, MenuAnimation, ComboAnimation, SmoothLists, TaskbarCenter, TaskbarFlash, ShowDesktop, Tooltips, ClientAnimations, DragContents, GameMode }
+public enum Preference { TaskView, MenuAnimation, ComboAnimation, SmoothLists, TaskbarCenter, TaskbarFlash, ShowDesktop, Tooltips, ClientAnimations, DragContents, GameMode,
+    Recommendations, Tips, Welcome, StartSuggestions, SuggestedApps, ExplorerPromos, SettingsOffers, LockScreenTips, SystemSuggestions }
 public enum Choice : byte { Off, On, Default }
 public sealed record Option(Preference Id, string Title, string Detail);
 public sealed record SavedChoice(Choice Original, Choice Applied);
@@ -20,6 +21,15 @@ public static class Preferences
 {
     public static ImmutableArray<Option> Options { get; } =
     [
+        new(Preference.Recommendations,"Start recommendations","Hide suggestions for tips, shortcuts and apps. Existing apps stay installed."),
+        new(Preference.Tips,"Windows tips","Reduce Windows feature suggestions. You may miss helpful shortcuts."),
+        new(Preference.Welcome,"Welcome after updates","Skip promotional welcome screens after updates."),
+        new(Preference.StartSuggestions,"Suggested apps in Start","Reduce occasional app suggestions on builds that honor this preference."),
+        new(Preference.SystemSuggestions,"Start promotions","Reduce suggested content in the Start pane where supported."),
+        new(Preference.SettingsOffers,"Offers in Settings","Hide suggested content where supported."),
+        new(Preference.LockScreenTips,"Lock screen tips","Reduce tips shown over the lock screen background."),
+        new(Preference.SuggestedApps,"Automatic suggested apps","Limit silent installation of promoted apps. Does not remove existing packages or block Windows Update."),
+        new(Preference.ExplorerPromos,"Explorer sync notices","Hide sync provider notices. You may miss useful account reminders."),
         new(Preference.TaskView,"Task View button","Hide the taskbar shortcut. Win+Tab still works. Sign out and back in if the taskbar hasn’t refreshed."),
         new(Preference.MenuAnimation,"Menu animations","Remove transitions when supported Windows menus open."),
         new(Preference.ComboAnimation,"Drop-down animations","Remove the sliding effect on classic combo boxes."),
@@ -32,12 +42,25 @@ public static class Preferences
         new(Preference.DragContents,"Show contents while dragging","Off uses a window outline where supported. This may help on slower displays.")
     ];
 
+    public static string Rating(Preference id) => id switch
+    {
+        Preference.SuggestedApps => "High impact · Moderate risk",
+        Preference.TaskbarFlash or Preference.ExplorerPromos or Preference.ClientAnimations or Preference.DragContents
+            => "Medium impact · Moderate risk",
+        Preference.TaskView or Preference.TaskbarCenter or Preference.ShowDesktop or Preference.GameMode
+            or Preference.StartSuggestions or Preference.SettingsOffers or Preference.SystemSuggestions
+            => "Medium impact · Low risk",
+        _ => "Light impact · Low risk"
+    };
+
     public static bool SupportsDefault(Preference id) => id is Preference.TaskView or Preference.TaskbarCenter
-        or Preference.TaskbarFlash or Preference.ShowDesktop or Preference.GameMode;
+        or Preference.TaskbarFlash or Preference.ShowDesktop or Preference.GameMode or Preference.Recommendations or Preference.Tips
+        or Preference.Welcome or Preference.StartSuggestions or Preference.SuggestedApps or Preference.ExplorerPromos
+        or Preference.SettingsOffers or Preference.LockScreenTips or Preference.SystemSuggestions;
 
     public static Change Preview(IPreferenceStore store, Preference id)
     {
-        if (!Enum.IsDefined(id) || id == Preference.GameMode) throw new ArgumentOutOfRangeException(nameof(id));
+        if (!Enum.IsDefined(id) || !Options.Any(x => x.Id == id)) throw new ArgumentOutOfRangeException(nameof(id));
         bool Valid(Choice value) => value is Choice.On or Choice.Off || (SupportsDefault(id) && value == Choice.Default);
         var current = store.Read(id);
         if (!Valid(current)) throw new InvalidDataException("Unknown preference value.");

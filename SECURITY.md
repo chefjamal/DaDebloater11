@@ -1,4 +1,9 @@
 # Security boundaries
+## 0.12 development boundaries
+Three preset IDs extend the existing per-user journal. Original values and target membership use a fixed order. The nine new DWORDs must be absent, 0 or 1. Access errors and missing parent keys block applying those presets. Unsupported builds, managed devices and elevated sessions remain blocked. Review-only app inventory is unchanged.
+
+The owner authorized an additional machine-install confirmation for explicitly listed packages. The desktop stays unelevated. Only the exact catalog decides scope. The additional default-No dialog lists machine targets and cancel aborts the entire queue. WinGet or the publisher may request elevation. No credentials, silent license acceptance, security bypass or elevated broker are provided. The publisher may add services, drivers or system startup items. Undo excludes installations. Live tests are deferred.
+
 ## Phase 11 gaming profiles
 The portable desktop shares the Optimize lock and rechecks the supported, unmanaged, non-elevated session. One fixed profile can be active. A versioned current-user DPAPI record stores the profile ID and original choices before writes. Validate it against the fixed table before recovery. Never load registry paths or commands from the record. DPAPI cannot defend against malicious code in the same account.
 

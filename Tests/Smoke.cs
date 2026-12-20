@@ -18,6 +18,16 @@ static class Smoke
                 var vm = (Dashboard)window.DataContext;
                 while (vm.Busy) await Task.Delay(50);
                 var nav = (ListBox)window.FindName("Nav");
+                var presetRows = (ItemsControl)window.FindName("PresetChanges");
+                bool presetOk = true;
+                foreach (var (name,size) in new[] { ("LightPreset",3),("MediumPreset",8),("HeavyPreset",18) })
+                {
+                    var button = (Button)window.FindName(name);
+                    if (!button.IsEnabled) break; // an existing recovery record takes priority
+                    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    window.UpdateLayout();
+                    presetOk &= presetRows.Items.Count == size;
+                }
                 var items = (ItemsControl)window.FindName("Reviews");
                 var toggle = (CheckBox)window.FindName("Advanced");
                 foreach (var index in new[] { 2, 3, 1 })
@@ -27,22 +37,26 @@ static class Smoke
                 }
                 toggle.IsChecked = true;
                 window.UpdateLayout();
-                success = items.IsVisible && items.Items.Count == 4 && vm.Expert;
+                success = presetOk && items.IsVisible && items.Items.Count == 4 && vm.Expert;
                 toggle.IsChecked = false;
                 window.UpdateLayout();
                 success &= items.Items.Count == 3 && !vm.Expert;
                 nav.SelectedItem=window.FindName("OptimizePage");
                 window.UpdateLayout();
                 var actions=(ActionsPanel)window.FindName("Actions");
-                success &= actions.IsVisible && ((ItemsControl)actions.FindName("Options")).Items.Count==10;
+                success &= actions.IsVisible && ((ItemsControl)actions.FindName("Options")).Items.Count==19;
+                var impact = (ComboBox)actions.FindName("Impact");
+                impact.SelectedIndex = 3;
+                success &= ((ItemsControl)actions.FindName("Options")).Items.Count==1;
+                impact.SelectedIndex = 0;
                 nav.SelectedItem=window.FindName("InstallPage");
                 window.UpdateLayout();
                 var catalog=(ItemsControl)actions.FindName("Catalog");
-                success &= catalog.IsVisible && catalog.Items.Count==223;
+                success &= catalog.IsVisible && catalog.Items.Count==258;
                 var categories=(ComboBox)actions.FindName("Category");
                 categories.SelectedItem="Gaming";
                 window.UpdateLayout();
-                success &= catalog.Items.Count==18;
+                success &= catalog.Items.Count==26;
                 categories.SelectedIndex=0;
                 ((TextBox)actions.FindName("Search")).Text="discord";
                 window.UpdateLayout();

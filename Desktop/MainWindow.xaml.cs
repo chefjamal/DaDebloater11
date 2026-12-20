@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     async Task LoadPage()
     {
         if(!IsLoaded || !model.Ready || model.Tools.Busy || model.Lab.Busy) return;
+        if(Nav.SelectedItem==OverviewPage) ShowPreset();
         if(Nav.SelectedItem==GamingPage && model.Lab.Hardware==null) await model.Lab.Inspect();
         if(SelectedTool is {} page && page!=ToolPage.Repairs)
         {
@@ -44,7 +45,7 @@ public partial class MainWindow : Window
         bool tools=SelectedTool!=null;
         ToolsHost.Visibility=tools ? Visibility.Visible:Visibility.Collapsed;
         if(SelectedTool is {} page) ToolsPanel.ShowPage(page);
-        ReviewBanner.Visibility=lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
+        ReviewBanner.Visibility=Nav.SelectedIndex==0 || lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
         ScanButtons.Visibility=lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
         if(lab) LabPanel.ShowPage(Nav.SelectedItem==GamingPage,Nav.SelectedItem==BenchmarksPage);
         InventoryPanel.Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
