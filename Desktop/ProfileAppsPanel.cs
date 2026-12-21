@@ -159,7 +159,7 @@ public partial class MainWindow
                 var impact = findings.Single(x => x.Selectable && x.App.Identity == item.Identity).Reason;
                 var label = new StackPanel();
                 label.Children.Add(new TextBlock { Text=app.Name, FontWeight=FontWeights.SemiBold });
-                label.Children.Add(new TextBlock { Text=impact, Opacity=.78, TextWrapping=TextWrapping.Wrap });
+                label.Children.Add(Theme.Muted(new TextBlock { Text=impact, TextWrapping=TextWrapping.Wrap }));
                 var box = new CheckBox { Content=AppMark.WithIcon(app.Name, label, item.Family), Tag=item, IsChecked=true, Margin=new Thickness(0,4,0,6),
                     HorizontalContentAlignment=HorizontalAlignment.Stretch };
                 AutomationProperties.SetName(box, $"Keep {app.Name}");

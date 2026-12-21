@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paste into the SignPath project's "release" artifact configuration. The GitHub artifact is a ZIP of stage/.
+     Sign only DaDebloater11's own binaries. Microsoft runtime files keep their original signatures. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <directory path="portable">
+      <pe-file path="DaDebloater11.exe"><authenticode-sign/></pe-file>
+      <pe-file path="DaDebloater11.dll"><authenticode-sign/></pe-file>
+      <pe-file path="Core.dll"><authenticode-sign/></pe-file>
+      <pe-file path="Windows.dll"><authenticode-sign/></pe-file>
+    </directory>
+    <directory path="standalone">
+      <pe-file path="DaDebloater11.exe"><authenticode-sign/></pe-file>
+    </directory>
+  </zip-file>
+</artifact-configuration>

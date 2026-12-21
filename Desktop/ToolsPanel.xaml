@@ -12,11 +12,12 @@
    <Setter Property="Margin" Value="0,6,0,6"/>
   </Style>
   <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-   <Setter Property="Opacity" Value=".78"/><Setter Property="FontSize" Value="13"/>
+   <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/>
    <Setter Property="Margin" Value="0,5,0,6"/>
   </Style>
   <Style x:Key="Row" TargetType="Border">
-   <Setter Property="CornerRadius" Value="9"/><Setter Property="Background" Value="#11888888"/>
+   <Setter Property="CornerRadius" Value="12"/><Setter Property="Background" Value="{DynamicResource Panel}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource Edge}"/><Setter Property="BorderThickness" Value="1"/>
    <Setter Property="Padding" Value="14,9"/><Setter Property="Margin" Value="0,6,0,0"/>
   </Style>
   <DataTemplate x:Key="Reading">
@@ -31,7 +32,7 @@
  </UserControl.Resources>
  <DockPanel>
   <StackPanel DockPanel.Dock="Top">
-   <Border Background="#2261B6A8" Margin="0,0,0,8" Padding="14,10" CornerRadius="9">
+   <Border Background="{DynamicResource AccentSoft}" Margin="0,0,0,10" Padding="14,10" CornerRadius="12">
     <DockPanel>
      <Button Content="Stop" Click="Stop" DockPanel.Dock="Right" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
      <Button x:Name="RefreshButton" Content="Refresh" Click="Refresh" DockPanel.Dock="Right" Margin="8,0,0,0" Visibility="{Binding Ready,Converter={StaticResource Show}}"/>
@@ -47,7 +48,7 @@
       <Button DockPanel.Dock="Right" Content="Review 4 changes…" Click="QuickPrivacy" IsEnabled="{Binding Personal}" Margin="8,0,0,0"/>
       <TextBlock Text="{Binding PrivacyNotice}" Style="{StaticResource Hint}"/>
      </DockPanel>
-     <TextBlock Text="Review replaces unsaved preset choices. After editing in Windows Settings, refresh here." FontSize="12" Opacity=".8"/>
+     <TextBlock Text="Review replaces unsaved preset choices. After editing in Windows Settings, refresh here." FontSize="12" Foreground="{DynamicResource Muted}"/>
      <ItemsControl x:Name="Preferences" ItemsSource="{Binding Controls}" Margin="0,6,0,0">
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate><DataTemplate>
@@ -58,7 +59,7 @@
          </Grid>
          <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"/>
-          <DockPanel><ui:StateDot State="{Binding State}"/><TextBlock Text="{Binding State}" FontSize="12" Opacity=".8"/></DockPanel>
+          <DockPanel><ui:StateDot State="{Binding State}"/><TextBlock Text="{Binding State}" FontSize="12" Foreground="{DynamicResource Muted}"/></DockPanel>
          </StackPanel>
         </DockPanel>
        </Border>

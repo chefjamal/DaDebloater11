@@ -224,6 +224,13 @@ static class Smoke
                 for(int wait=0;wait<400 && driverCount.Text.StartsWith("Reading",StringComparison.Ordinal);wait++) await Task.Delay(100);
                 window.UpdateLayout();
                 success &= driverCount.IsVisible && ((ItemsControl)window.FindName("Specs")).Items.Count>0;
+                nav.SelectedItem=window.FindName("DriverPage");
+                var driverStatus=(TextBlock)window.FindName("DriverStatus");
+                for(int wait=0;wait<450 && driverStatus.Text.StartsWith("Reading",StringComparison.Ordinal);wait++) await Task.Delay(100);
+                window.UpdateLayout();
+                var driverRows=(ItemsControl)window.FindName("DriverRows");
+                success &= driverRows.IsVisible && driverRows.Items.Count>0 && driverStatus.Text.Contains("not checked yet") &&
+                    driverRows.Items.Cast<DriverRow>().Any(r=>r.Part==HardwarePart.Processor);
                 var panel=(ToolsPanel)window.FindName("ToolsPanel");
                 foreach(var (page,rows,count) in new[]{("Privacy","Preferences",11),("Network","Interfaces",-1),("Health","Findings",10),("Repairs","Plans",4)})
                 {

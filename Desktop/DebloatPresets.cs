@@ -48,7 +48,7 @@ public partial class MainWindow
         {
             bool selected = preset == profile;
             button.SetResourceReference(BorderBrushProperty,selected ? "Accent" : "Edge");
-            button.Background = selected ? new SolidColorBrush(Color.FromArgb(32,57,195,160)) : (Brush)Resources["Panel"];
+            button.Background = (Brush)Resources[selected ? "AccentSoft" : "Panel"];
             mark.Visibility = selected ? Visibility.Visible : Visibility.Hidden;
         }
     }
@@ -84,7 +84,7 @@ public partial class MainWindow
         };
         foreach (var group in Preferences.Options.Where(o=>!Preferences.Personalization(o.Id)).GroupBy(o => Section(o.Id)).OrderBy(g => g.Key))
         {
-            var column = new StackPanel { Margin=new Thickness(0,0,10,0) };
+            var column = new StackPanel { Margin=new Thickness(0,0,18,14) };
             PickRows.Children.Add(column);
             var heading = group.Key switch { 0=>"Essential", 1=>"Advanced", 2=>"Personalization", _=>"Privacy" };
             column.Children.Add(new TextBlock { Text=heading, FontWeight=FontWeights.SemiBold, FontSize=15,
@@ -107,10 +107,10 @@ public partial class MainWindow
                 };
                 var detail = option.Detail + "\n" + Preferences.Rating(id) +
                     (change == null ? "" : $"\n{option.Title}: {change.From} → {change.To}");
-                var box = new CheckBox { Content=new TextBlock { Text=title, FontSize=13, TextWrapping=TextWrapping.Wrap },
+                var box = new CheckBox { Content=new TextBlock { Text=title, FontSize=14, TextWrapping=TextWrapping.Wrap },
                     Tag=id, IsChecked=(Selection & bit)!=0, ToolTip=detail,
                     HorizontalContentAlignment=HorizontalAlignment.Stretch, VerticalContentAlignment=VerticalAlignment.Center,
-                    Margin=new Thickness(0,1,0,1), Padding=new Thickness(5,1,0,1),
+                    Margin=new Thickness(0,2,0,2), Padding=new Thickness(6,1,0,1),
                     IsEnabled=Appearance.IsChecked == true || !PresetSelection.Appearance(id) };
                 System.Windows.Automation.AutomationProperties.SetName(box,title);
                 System.Windows.Automation.AutomationProperties.SetHelpText(box,detail);

@@ -1,5 +1,15 @@
 # Public preview handoff
 
+## Signing handoff
+
+The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-PARTY-NOTICES.md, CODE_SIGNING_POLICY.md, .signpath/artifact-configuration.xml and the manual Release workflow are in place. The owner still has to apply at signpath.org, create the SignPath project, policy and artifact configuration and add the SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID variable. The workflow's unsigned packaging passed a local dry run. The signed path is untested until approval. Add the SignPath attribution to the README with the first signed release, not before. Desktop/Marks.txt matches Simple Icons (CC0).
+
+## 0.31 development handoff
+
+Driver updates follows PC Info. It is read-only apart from the consented Windows Update search and fixed maker links. Version files stay at 0.30 until 0.30 is published so the 0.30 lab guard still accepts reruns. Bump Directory.Build.props and the MSIX identity together, then refresh the README feature table and screenshots. Validate the Windows Update search, Optional updates handoff, high DPI and localized device names in a guest. Verified locally: the hardware scan on an AMD Ryzen and Radeon desktop with mixed Samsung, Kingston and WD drives.
+
+The OLED redesign keeps every page, control name and navigation target. Only visible labels changed. Color tokens are defined once in MainWindow.xaml and swapped as light/dark pairs in ThemeClick. Code-built secondary text uses Theme.Muted. Navigation section labels are disabled, unfocusable list items. When 0.31 ships, rename the pages in the README feature table to match. The 0.30 public ZIP must still come from fba939c, the commit that passed the guest cycle, not from this work. Unverified: 125–200% DPI, Narrator reading of the section labels and the Look & feel and Privacy pages rendered with real data (the local renderer uses synthetic scans). Verified: Debug 4,817 checks including the WPF smoke, Release 4,816 checks with analyzers, dark and light renders of Overview, Settings, Apps & startup and Tools.
+
 ## 0.30 validation handoff
 
 The 0.30 ZIP from 29c9d62 is built but unpublished. The owner holds the release until the full guest cycle passes. The first Claude-run cycle failed at the activity comparison because the guest uses Dynamic Memory. The sampler fix follows 29c9d62. Rebuild the Lab pair from the fixed commit, restore checkpoint DaDebloater11-7004eaea2eca4832b0ade51e257b4611 and rerun with `-Verify030 -Reuse030 -OnlineCatalog -OnlineBatch`. Hyper-V queries need an elevated host window. Rebuild the public ZIP from the passing commit.

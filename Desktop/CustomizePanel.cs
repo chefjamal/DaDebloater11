@@ -20,7 +20,7 @@ public partial class MainWindow
             var stateLine=new DockPanel();
             stateLine.Children.Add(new StateDot { State=on switch { true=>"On",false=>"Off",null=>null } });
             text.Children.Add(stateLine);
-            stateLine.Children.Add(new TextBlock { Text=status,FontSize=12,Opacity=.75,TextWrapping=TextWrapping.Wrap });
+            stateLine.Children.Add(Theme.Muted(new TextBlock { Text=status,FontSize=12, TextWrapping=TextWrapping.Wrap }));
             if (apply!=null)
             {
                 var toggle=new CheckBox { Style=(Style)Resources["Switch"],VerticalAlignment=VerticalAlignment.Center,

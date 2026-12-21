@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         if(Nav.SelectedItem==DebloatPage && ShellTab.IsSelected) LoadStartup();
         if(Nav.SelectedItem==CustomPage) LoadCustom();
         if(Nav.SelectedItem==InfoPage) await LoadPc();
+        if(Nav.SelectedItem==DriverPage) await LoadDrivers();
         if(SelectedTool is {} page && page!=ToolPage.Repairs)
         {
             await model.Tools.Load(page);
@@ -54,7 +55,7 @@ public partial class MainWindow : Window
         bool tools=SelectedTool!=null;
         ToolsHost.Visibility=tools ? Visibility.Visible:Visibility.Collapsed;
         if(SelectedTool is {} page) ToolsPanel.ShowPage(page);
-        ScanButtons.Visibility=tools || actions || Nav.SelectedItem==InfoPage ? Visibility.Collapsed : Visibility.Visible;
+        ScanButtons.Visibility=tools || actions || Nav.SelectedItem==InfoPage || Nav.SelectedItem==DriverPage ? Visibility.Collapsed : Visibility.Visible;
         InventoryPanel.Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
         Scroll.Visibility = apps || tools || actions ? Visibility.Collapsed : Visibility.Visible;
         bool background=Nav.SelectedItem==BackgroundPage;
@@ -65,7 +66,7 @@ public partial class MainWindow : Window
         if(background) RunningList.IsExpanded=true;
         int pageIndex = Nav.SelectedItem == OverviewPage || background ? 0 : Nav.SelectedItem == ReviewPage ? 1 :
             Nav.SelectedItem == DiagnosticsPage ? 2 : Nav.SelectedItem == HistoryPage ? 3 :
-            Nav.SelectedItem == ToolkitPage ? 4 : Nav.SelectedItem==CustomPage ? 5 : Nav.SelectedItem==InfoPage ? 6 : -1;
+            Nav.SelectedItem == ToolkitPage ? 4 : Nav.SelectedItem==CustomPage ? 5 : Nav.SelectedItem==InfoPage ? 6 : Nav.SelectedItem==DriverPage ? 7 : -1;
         for (int i = 0; i < Pages.Children.Count; i++)
             Pages.Children[i].Visibility = i == pageIndex ? Visibility.Visible : Visibility.Collapsed;
         RefreshLive();
@@ -81,12 +82,18 @@ public partial class MainWindow : Window
         Application.Current.ThemeMode = light ? ThemeMode.Light : ThemeMode.Dark;
         void Set(string key, string day, string night) => Resources[key] =
             new System.Windows.Media.BrushConverter().ConvertFromString(light ? day : night)!;
+        // Keep these pairs in step with the tokens in MainWindow.xaml (light, dark).
         Set("Canvas","#F3F6F9","#000000");
         Set("Rail","#E9EFF4","#000000");
-        Set("Panel","#FFFFFF","#0D0E10");
-        Set("Ink","#19232D","#EDF2F8");
-        Set("Accent","#006952","#56DFBB");
-        Set("Edge","#CBD6DF","#303235");
+        Set("Panel","#FFFFFF","#0A0A0B");
+        Set("Raised","#FFFFFF","#141416");
+        Set("Hover","#E6EDF2","#1D1D21");
+        Set("Ink","#141C24","#F4F6F8");
+        Set("Muted","#4D5965","#B3BAC4");
+        Set("Accent","#006952","#5CE6C3");
+        Set("AccentInk","#FFFFFF","#03201A");
+        Set("AccentSoft","#1A006952","#1A5CE6C3");
+        Set("Edge","#CBD6DF","#222226");
         HighlightPreset();
     }
 #pragma warning restore WPF0001

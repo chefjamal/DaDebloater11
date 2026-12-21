@@ -1,5 +1,9 @@
 # Security boundaries
 
+## 0.31 driver review
+
+The hardware scan reads fixed local WMI classes. Device names, makers and versions are untrusted display data. They select an entry in the compiled source table only, never a URL, path or command. Each link opens a fixed HTTPS page after a click and the handler rechecks the table. The Windows Update search requires per-run confirmation. It sends hardware IDs to Microsoft or the configured update server and disables service self-upgrade. The desktop never downloads, installs or elevates for drivers. Windows Settings owns installation. A maker page or tool is outside the app's control and can change.
+
 ## 0.30 lab boundary
 
 The signed test helper and its private evidence stay outside public packages. The 0.30 probe uses fixed actions in the authorized disposable guest. It never accepts a user-supplied command or arbitrary package. Recovery of a checkpoint is independent of successful in-app Undo. Online probes require separate consent for destinations and a temporary adapter. New catalog filters do not change install scopes or permissions.
