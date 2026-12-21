@@ -1,5 +1,7 @@
 using DaDebloater11;
 using System.Collections.Immutable;
+using System.Diagnostics;
+using System.Windows.Automation;
 using Microsoft.Win32;
 using System.IO;
 using System.Net.Http;
@@ -37,6 +39,36 @@ internal static class ReleaseProbe
         using var key=Registry.CurrentUser.OpenSubKey(ApprovedPath);
         return key?.GetValue(name) switch { null=>null, byte[] b=>b, _=>throw new InvalidDataException() };
     }
+    // High performance, Balanced, Power saver: built-in schemes, in fixed order.
+    static readonly Guid[] PlanOrder = [new("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"),
+        new("381b4222-f694-41f0-9685-ff5bb260df2e"), new("a1841308-3541-4fab-bc81-f71556f20b4a")];
+    // Reads the switch in the real Windows Settings page, so each value is proven to be that switch.
+    static ToggleState SettingsState(StartRule rule)
+    {
+        var setting=StartRules.Describe(rule);
+        void Close(){ foreach(var p in Process.GetProcessesByName("SystemSettings")) using(p){ try{ p.Kill(); p.WaitForExit(5000); } catch(InvalidOperationException){} } }
+        Close();
+        Thread.Sleep(1500);
+        Process.Start(new ProcessStartInfo(setting.Page){UseShellExecute=true})?.Dispose();
+        try
+        {
+            var id=new PropertyCondition(AutomationElement.AutomationIdProperty,setting.SettingsId);
+            AutomationElement? found=null;
+            if(!SpinWait.SpinUntil(()=>{
+                try
+                {
+                    foreach(AutomationElement window in AutomationElement.RootElement.FindAll(TreeScope.Children,
+                        new PropertyCondition(AutomationElement.ClassNameProperty,"ApplicationFrameWindow")))
+                        if((found=window.FindFirst(TreeScope.Descendants,id))!=null) return true;
+                }
+                catch(ElementNotAvailableException){}
+                return false;
+            },30000)) throw new TimeoutException();
+            return ((TogglePattern)found!.GetCurrentPattern(TogglePattern.Pattern)).Current.ToggleState;
+        }
+        finally { Close(); }
+    }
+    static bool AllSettings(ToggleState state)=>Enum.GetValues<StartRule>().All(r=>SettingsState(r)==state);
     static StartupReview Startup(string name)=>PersonalSettings.StartupList().Single(r=>r.Item.Key==name);
     static HashSet<string> Packages()
     {
@@ -176,6 +208,59 @@ internal static class ReleaseProbe
                 if(!Startup(Blocked).Undo || control.Undo || !control.Available || Approval(Control)!=null) return 822;
                 Record("StartupDisabled",1);
                 Record("Step",6);
+                // Power plans apply to every user. Round trip once, then leave the target active across the restart.
+                if(PersonalSettings.SavedPower!=null) return 830;
+                var plans=WindowsScanner.Plans();
+                var original=WindowsScanner.CurrentPlan();
+                var planTarget=PlanOrder.FirstOrDefault(id=>id!=original && plans.Any(p=>p.Id==id));
+                if(planTarget==Guid.Empty) return 831;
+                var change=new PlanChange(original,planTarget);
+                PersonalSettings.ChangePlan(change,false);
+                if(WindowsScanner.CurrentPlan()!=planTarget || PersonalSettings.SavedPower!=change) return 832;
+                PersonalSettings.ChangePlan(change,true);
+                if(WindowsScanner.CurrentPlan()!=original || PersonalSettings.SavedPower!=null) return 833;
+                Record("PowerRoundTrip",1);
+                PersonalSettings.ChangePlan(change,false);
+                if(WindowsScanner.CurrentPlan()!=planTarget) return 832;
+                Record("PowerSwitched",1);
+                bool ultimate=WindowsScanner.CanCreateUltimate();
+                Record("UltimateEligible",ultimate ? 1 : 0);
+                if(ultimate)
+                {
+                    PersonalSettings.CreateUltimatePlan();
+                    if(PersonalSettings.UltimateCopy is not Guid copy || !WindowsScanner.Plans().Any(p=>p.Id==copy) ||
+                        WindowsScanner.CurrentPlan()!=planTarget) return 834;
+                    Record("UltimateCreated",1);
+                }
+                // Start and search switches: the per-user values Settings writes, kept off across restart and sign-out.
+                if(!AllSettings(ToggleState.On)) return 835;
+                foreach(var rule in Enum.GetValues<StartRule>())
+                {
+                    if(PersonalSettings.CanReviewRule(rule)) return 835;
+                    PersonalSettings.ToggleStartRule(rule,false);
+                    if(!PersonalSettings.RuleUndo(rule)) return 836;
+                }
+                if(!AllSettings(ToggleState.Off)) return 837;
+                Record("RulesApplied",Enum.GetValues<StartRule>().Length);
+                Record("SettingsMatched",1);
+                Record("Step",7);
+                return 8030;
+            }
+            if(mode=="Final30")
+            {
+                // After a sign-out and sign-in the switches must still be off, then Undo turns them back on.
+                if(Enum.GetValues<StartRule>().Any(r=>!PersonalSettings.RuleUndo(r)) || !AllSettings(ToggleState.Off)) return 850;
+                Record("RulesSignOut",1);
+                foreach(var rule in Enum.GetValues<StartRule>())
+                {
+                    if(!PersonalSettings.CanReviewRule(rule)) return 851;
+                    PersonalSettings.ToggleStartRule(rule,true);
+                    if(PersonalSettings.RuleUndo(rule)) return 852;
+                }
+                if(!AllSettings(ToggleState.On)) return 852;
+                Record("RulesRestored",1);
+                if(Plan(GameProfile.Heavy).Undo || PersonalSettings.SavedPower!=null) return 853;
+                Record("SignOutClean",1);
                 return 8030;
             }
             if(mode!="After30") return 810;
@@ -220,6 +305,14 @@ internal static class ReleaseProbe
             var back=Packages();
             if(!PersonalSettings.RecoveryList().IsEmpty || removed.Any(r=>!back.Contains(r.Family))) return 829;
             Record("AppRestored",1);
+            // Power plan survives the restart, then Undo restores the original active plan.
+            if(PersonalSettings.SavedPower is not PlanChange saved || WindowsScanner.CurrentPlan()!=saved.Target) return 840;
+            Record("PowerPersisted",1);
+            PersonalSettings.ChangePlan(saved,true);
+            if(WindowsScanner.CurrentPlan()!=saved.Original || PersonalSettings.SavedPower!=null) return 841;
+            Record("PowerRestored",1);
+            if(Enum.GetValues<StartRule>().Any(r=>!PersonalSettings.RuleUndo(r)) || !AllSettings(ToggleState.Off)) return 842;
+            Record("RulesPersisted",1);
             history.Clear();
             if(new PersonalSettings.ActivityStore().Read()!=null) return 814;
             Record("Cleared",1);

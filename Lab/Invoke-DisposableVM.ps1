@@ -127,7 +127,7 @@ if ($interactive) {
         $evidence.ProbeSHA256=$ProbeSha256
         $evidence.VerifiedLaunches=@()
         if ($VerifyExport) { $evidence.ReportChecks=@() }
-        if ($Verify030) { $evidence.Activity30=@(); $evidence.Rebooted=$false }
+        if ($Verify030) { $evidence.Activity30=@(); $evidence.Rebooted=$false; $evidence.SignedOut=$false }
         if ($VerifyGaming) { $evidence.Gaming='Pending' }
         if ($VerifyPreferences) { $evidence.Preferences='Pending' }
         if ($VerifyInstallers) { $evidence.Installers=@() }
@@ -160,7 +160,7 @@ if($Verify030 -and $signer.Version -ne '0.30.0.0'){throw 'Expected 0.30 lab pack
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
-if ($Verify030) { $steps += ', offline preference tests, removal of up to two reviewed inbox apps, two seeded startup entries with one disabled, samples, guest reboot, startup and removal persistence checks, app restoration and Undo'
+if ($Verify030) { $steps += ', offline preference tests, removal of up to two reviewed inbox apps, two seeded startup entries with one disabled, a power plan switch, three Start and search switches checked in Windows Settings, samples, guest reboot, persistence checks, app restoration, Undo, a guest sign-out and switch restoration'
     if($OnlineCatalog){ $steps += ', GitHub release lookup and Cloudflare and Google ping tests' }
 }
 if ($VerifyGaming) { $steps += ' with two gaming profiles, Undo and two 10-second guest samples' }
@@ -259,6 +259,30 @@ try {
                     Start-Sleep -Seconds 4
                 }
                 Invoke-Activity30 $session 'After30'
+                # Sign out the lab user, not the guest, to prove the Start switches survive a fresh sign-in.
+                Write-LabStage 'Signing out the guest user. Sign back in to the guest desktop.'
+                Invoke-Command -Session $session -ScriptBlock {
+                    $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+                    $shell=@(Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" | Where-Object {
+                        $_.SessionId -gt 0 -and (Invoke-CimMethod -InputObject $_ -MethodName GetOwnerSid).Sid -eq $sid })
+                    $ids=@($shell.SessionId | Sort-Object -Unique)
+                    if($ids.Count -ne 1){ throw 'Expected one interactive lab session' }
+                    & "$env:SystemRoot\System32\logoff.exe" $ids[0]
+                    if($LASTEXITCODE){ throw 'Guest sign-out failed' }
+                }
+                $limit=[datetime]::UtcNow.AddMinutes(2)
+                while(Invoke-Command -Session $session -ScriptBlock $desktopReady30){
+                    if([datetime]::UtcNow -gt $limit){throw 'Sign-out unverified'}
+                    Start-Sleep -Seconds 2
+                }
+                $evidence.SignedOut=$true
+                $limit=[datetime]::UtcNow.AddMinutes(12)
+                while(!(Invoke-Command -Session $session -ScriptBlock $desktopReady30)){
+                    if([datetime]::UtcNow -gt $limit){throw 'Guest sign-in timeout'}
+                    Start-Sleep -Seconds 4
+                }
+                Start-Sleep -Seconds 20
+                Invoke-Activity30 $session 'Final30'
             }
             if ($VerifyInstallers) {
                 foreach ($mode in $fixtures.Keys) {

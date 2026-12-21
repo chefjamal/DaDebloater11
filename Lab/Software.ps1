@@ -16,7 +16,7 @@ $guestSoftware = {
     $base = "DaDebloater11Lab-$tag"
     $dir = "$env:ProgramFiles\$base"
     $pc = Get-CimInstance Win32_ComputerSystem
-    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Network30' -or
+    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Final30','Network30' -or
         $pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
         !(Test-Path "HKLM:\SOFTWARE\$base")) { throw 'Unexpected guest' }
     $probe = "$dir\LabProbe.exe"
@@ -65,7 +65,7 @@ $guestSoftware = {
                     }
                     return
                 }
-                if ($mode -in 'Before30','After30','Network30') { return [int]$info.LastTaskResult }
+                if ($mode -in 'Before30','After30','Final30','Network30') { return [int]$info.LastTaskResult }
                 throw "$mode result $($info.LastTaskResult)"
             }
         } until ([datetime]::UtcNow -gt $deadline)

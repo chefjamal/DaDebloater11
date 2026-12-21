@@ -31,13 +31,13 @@ public partial class MainWindow
                 if (rule==StartRule.SearchHistory) continue;
                 var info=StartRules.Describe(rule);
                 bool undo=PersonalSettings.RuleUndo(rule);
-                var button=new Button { Content=(undo ? "Undo · " : "")+info.Title,ToolTip=info.Effect,
+                var button=new Button { Content=(undo ? "Undo · " : "")+info.Title,ToolTip=info.Effect,IsEnabled=Available(rule),
                     Margin=new Thickness(0,0,6,6) };
                 button.Click += async (_,_) =>
                 {
-                    if (!ShellReady() || !ReviewChanges(info.Title,"Current account only. Windows may require sign-out.",
-                        [undo ? "Restore the previous policy." : info.Effect],undo ? "Restore" : "Apply")) return;
-                    await ShellWork(()=> { PersonalSettings.ToggleStartRule(rule,undo); return "Policy verified. Check after signing in again."; });
+                    if (!ShellReady() || !ReviewChanges(info.Title,"Current account only. This is the same switch as in Windows Settings.",
+                        [undo ? "Restore your previous Windows Settings value." : info.Effect],undo ? "Restore" : "Apply")) return;
+                    await ShellWork(()=> { PersonalSettings.ToggleStartRule(rule,undo); return "Windows Settings value verified. Open Start to see it."; });
                 };
                 RuleButtons.Children.Add(button);
             }
@@ -79,58 +79,16 @@ public partial class MainWindow
         finally { SetWorking(false); LoadStartup(); }
     }
 
-    async void ReviewPins(object sender,RoutedEventArgs e)
+    static bool Available(StartRule rule)
     {
-        if (!ShellReady()) return;
-        string? original=null;
-        await ShellWork(() =>
-        {
-            if (PersonalSettings.PendingLayout!=null) return "A saved layout exists. Verify or undo it before another change.";
-            original=PersonalSettings.ExportPins();
-            return "Layout read. No changes applied.";
-        });
-        if (original==null || !ShellReady()) return;
-        var pins=StartPins.Parse(original);
-        if (pins.IsEmpty) { ShellStatus.Text="Windows reported no exported pins."; return; }
-        var rows=new StackPanel();
-        var boxes=pins.Select(pin=>new CheckBox { Content=new TextBlock { Text=pin.KnownApp ?? pin.Value, TextWrapping=TextWrapping.Wrap },
-            ToolTip=pin.Value, Tag=pin, IsChecked=true,Margin=new Thickness(0,5,0,5) }).ToArray();
-        foreach (var box in boxes) rows.Children.Add(box);
-        if (!ReviewChanges("Keep Start pins","Checked pins stay. Untick pins to remove. Windows exports a flat list. Folders and items omitted from the export may be lost.",
-            [],"Review removal",rows)) return;
-        var remove=boxes.Where(b=>b.IsChecked==false).Select(b=>(StartPin)b.Tag).ToArray();
-        if (remove.Length==0 || !ReviewChanges("Remove selected pins","Windows will replace the pinned layout once at sign-in. Apps stay installed. Only the exported layout can be restored.",
-            remove.Select(p=>p.Value),"Schedule removal")) return;
-        await ShellWork(()=> { PersonalSettings.RemovePins(original,remove); return "Scheduled. Sign out and back in, then choose Verify layout."; });
+        try { PersonalSettings.CanReviewRule(rule); return true; }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { return false; }
     }
 
-    async void ReleasePins(object sender,RoutedEventArgs e)
+    // Pins can only change through an admin policy. Send people to the Windows page instead.
+    void OpenStartSettings(object sender,RoutedEventArgs e)
     {
-        if (!ShellReady() || !ReviewChanges("Keep current layout and forget backup",
-            "Use only if you want to keep your current pins. This removes the saved layout and cancels any pending policy. You will lose the option to restore the previous pins.",
-            [],"Forget backup")) return;
-        await ShellWork(() =>
-        {
-            if (PersonalSettings.PendingLayout is not { } expected) return "No saved pin layout.";
-            PersonalSettings.ReleaseLayout(expected);
-            return "Saved pin layout and pending policy removed.";
-        });
-    }
-
-    async void VerifyPins(object sender,RoutedEventArgs e) => await FinishPins(false);
-    async void UndoPins(object sender,RoutedEventArgs e) => await FinishPins(true);
-    async Task FinishPins(bool undo)
-    {
-        if (!ShellReady() || !ReviewChanges(undo ? "Restore pins" : "Verify pins",
-            undo ? "Cancel a pending change or schedule the original exported layout for your next sign-in." :
-            "Check the exported layout and retire this app’s one-time policy if it matches.",[],undo ? "Undo" : "Verify")) return;
-        await ShellWork(() =>
-        {
-            var pending=PersonalSettings.PendingLayout;
-            if (pending==null) return "No saved pin layout.";
-            PersonalSettings.FinishLayout(pending,undo);
-            return PersonalSettings.PendingLayout?.Restoring==true ? "Restore scheduled. Sign out and back in, then verify." :
-                "Layout verified. One-time policy cleared.";
-        });
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:personalization-start") { UseShellExecute=true })?.Dispose(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { ShellStatus.Text="Windows Settings could not be opened."; }
     }
 }

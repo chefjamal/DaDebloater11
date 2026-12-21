@@ -29,6 +29,8 @@ function Invoke-LabCycle {
                     $Evidence.Activity30 -notcontains 'Applied=1' -or
                     $Evidence.Activity30 -notcontains 'Removed=1' -or $Evidence.Activity30 -notcontains 'AppRestored=1' -or
                     $Evidence.Activity30 -notcontains 'StayedRemoved=1' -or
+                    !$Evidence.SignedOut -or $Evidence.Final30 -ne 8030 -or
+                    @('PowerRoundTrip','PowerSwitched','PowerPersisted','PowerRestored','SettingsMatched','RulesPersisted','RulesSignOut','RulesRestored','SignOutClean' | Where-Object { $Evidence.Activity30 -notcontains "$_=1" }).Count -or
                     @('StartupRoundTrip','StartupDisabled','StartupControlRan','StartupBlocked','StartupRestored' | Where-Object { $Evidence.Activity30 -notcontains "$_=1" }).Count -or
                     @($Evidence.Activity30 -match '^NoEffect').Count -or
                     ($Evidence.Contains('Catalog') -and $Evidence.Network30 -ne 8030))) { throw 'Incomplete restart test' }

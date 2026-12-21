@@ -329,15 +329,12 @@
      <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="10">
        <TextBlock Text="Start menu" Style="{StaticResource Title}"/>
-       <TextBlock Text="Recommended shows suggestions and recent items. Pinned apps are separate. Layout changes apply at sign-in on supported Pro or higher editions." Style="{StaticResource Hint}" Margin="0,6,0,10"/>
+       <TextBlock Text="These are the same switches as Settings › Personalization › Start, for your account only. Unpin apps by right-clicking them in Start." Style="{StaticResource Hint}" Margin="0,6,0,10"/>
        <WrapPanel>
-        <Button Content="Review pins" Click="ReviewPins" Margin="0,0,6,6"/>
-        <Button Content="Verify layout" Click="VerifyPins" Margin="0,0,6,6"/>
-        <Button Content="Undo pin removal" Click="UndoPins" Margin="0,0,6,6"/>
-        <Button Content="Forget backup…" Click="ReleasePins" Margin="0,0,6,6"/>
+        <Button Content="Open Start settings ↗" Click="OpenStartSettings" Margin="0,0,6,6"/>
         <Button Content="Reduce promotions" Click="ReviewPromotions" Margin="0,0,6,6"/>
        </WrapPanel>
-       <TextBlock Text="Start and Explorer preferences" Style="{StaticResource Title}" Margin="0,10,0,6"/>
+       <TextBlock Text="Start switches" Style="{StaticResource Title}" Margin="0,10,0,6"/>
        <WrapPanel x:Name="RuleButtons"/>
        <TextBlock x:Name="ShellStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,14"/>
        <DockPanel>

@@ -85,51 +85,65 @@ public static partial class PersonalSettings
         static bool Same(byte[]? a,byte[]? b) => a==null ? b==null : b!=null && a.SequenceEqual(b);
     });
 
-    static void CheckStartPolicy(string name)
+    // Start and search switches are the per-user values Windows Settings writes. Policies stay untouched and win.
+    static void CheckStartSetting(StartSetting setting)
     {
         var pc = WindowsScanner.PersonalSnapshot();
-        if (pc==null || !Cleanup.Available(pc,DateOnly.FromDateTime(DateTime.Today)) ||
-            pc.Edition.StartsWith("Core",StringComparison.Ordinal) || pc.Build<26200)
-            throw new InvalidOperationException("Requires supported Windows 11 Pro or higher, 25H2 or later.");
-        using var machine=Registry.LocalMachine.OpenSubKey(StartPolicy);
-        if (machine?.GetValue(name)!=null || machine?.GetValue("LockedStartLayout")!=null)
-            throw new InvalidOperationException("Start is managed.");
+        if (pc==null || !Cleanup.Available(pc,DateOnly.FromDateTime(DateTime.Today)) || pc.Build<26200)
+            throw new InvalidOperationException("Requires supported Windows 11 25H2 or later.");
+        if (setting.Policy!=null)
+            foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
+            {
+                using var policy=root.OpenSubKey(StartPolicy);
+                if (policy?.GetValue(setting.Policy)!=null) throw new InvalidOperationException("Start is managed by policy.");
+            }
     }
+    static int? StartValue(StartSetting setting)
+    {
+        using var key=Registry.CurrentUser.OpenSubKey(setting.Key);
+        return key?.GetValue(setting.Name) switch { null=>null, int value=>value, _=>throw new InvalidDataException() };
+    }
+    // Receipt: [present, original DWORD]. Absent means the Windows default, which is on.
+    static (bool Present,int Value)? StartReceipt(StartRule rule) => ShellReceipt("Start2."+rule) switch
+    {
+        null => null,
+        [var present,..] data when data.Length==5 && present<=1 => (present==1,BitConverter.ToInt32(data,1)),
+        _ => throw new InvalidDataException()
+    };
 
     public static bool CanReviewRule(StartRule rule)
     {
-        var name=StartRules.Describe(rule).Name;
-        CheckStartPolicy(name);
-        using var key=Registry.CurrentUser.OpenSubKey(StartPolicy);
+        var setting=StartRules.Describe(rule);
+        CheckStartSetting(setting);
         bool undo=RuleUndo(rule);
-        if (key?.GetValue(name) is object value && (!undo || value is not 1)) throw new InvalidOperationException();
+        var current=StartValue(setting);
+        if (undo ? current!=0 : current==0) throw new InvalidOperationException(undo ?
+            "Changed in Windows Settings after this app. Review it there." : "Already off in Windows Settings.");
         return undo;
     }
-    public static bool RuleUndo(StartRule rule)
-    {
-        StartRules.Describe(rule);
-        return ShellReceipt("Rule."+rule) switch { null=>false,[1]=>true,_=>throw new InvalidDataException() };
-    }
+    public static bool RuleUndo(StartRule rule) => StartReceipt(rule)!=null;
     public static void ToggleStartRule(StartRule rule,bool undo) => Locked(_ =>
     {
-        var name = StartRules.Describe(rule).Name;
-        CheckStartPolicy(name);
-        using var key=Registry.CurrentUser.CreateSubKey(StartPolicy);
-        if (RuleUndo(rule)!=undo) throw new InvalidOperationException();
+        var setting=StartRules.Describe(rule);
+        if (CanReviewRule(rule)!=undo) throw new InvalidOperationException();
+        using var key=Registry.CurrentUser.CreateSubKey(setting.Key);
+        var before=StartValue(setting);
         if (!undo)
         {
-            if (key.GetValue(name)!=null) throw new InvalidOperationException("Existing policy preserved.");
-            SaveShell("Rule."+rule,[1]);
-            if (key.GetValue(name)!=null) throw new InvalidOperationException();
-            key.SetValue(name,1,RegistryValueKind.DWord);
+            SaveShell("Start2."+rule,[(byte)(before==null ? 0 : 1),..BitConverter.GetBytes(before ?? 0)]);
+            if (StartValue(setting)!=before) throw new InvalidOperationException();
+            key.SetValue(setting.Name,0,RegistryValueKind.DWord);
         }
         else
         {
-            if (key.GetValue(name) is 1) key.DeleteValue(name);
-            else if (key.GetValue(name)!=null) throw new InvalidOperationException();
+            var saved=StartReceipt(rule) ?? throw new InvalidDataException();
+            if (before!=0) throw new InvalidOperationException();
+            if (saved.Present) key.SetValue(setting.Name,saved.Value,RegistryValueKind.DWord);
+            else key.DeleteValue(setting.Name);
         }
         key.Flush();
-        if (undo ? key.GetValue(name)!=null : key.GetValue(name) is not 1) throw new IOException();
-        if (undo) SaveShell("Rule."+rule,null);
+        var expected=undo ? (StartReceipt(rule)!.Value.Present ? StartReceipt(rule)!.Value.Value : (int?)null) : 0;
+        if (StartValue(setting)!=expected) throw new IOException();
+        if (undo) SaveShell("Start2."+rule,null);
     });
 }
