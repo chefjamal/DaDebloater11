@@ -6,7 +6,7 @@ The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-
 
 ## 0.32 handoff
 
-0.32 adds the guided setup restore point step, themed pop-ups, interrupted-change coverage and Home support in the lab helper. ReviewChanges merges the MainWindow resources so tokens follow ThemeClick. The guest cycle needs five sign-ins: start, restart, sign-out and two power cuts. Release only after the Pro cycle passes. The Home cycle is separate evidence and stays unverified until its report exists.
+0.32 adds the guided setup restore point step, themed pop-ups, interrupted-change coverage and Home support in the lab helper. ReviewChanges merges the MainWindow resources so tokens follow ThemeClick. The guest cycle needs five sign-ins: start, restart, sign-out and two power cuts. The Pro cycle passed (report 977e646c). The Home cycle is separate evidence and stays unverified until its report exists.
 
 ## 0.31 release handoff
 

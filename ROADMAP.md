@@ -1,13 +1,13 @@
 # Delivery gates
 
-## 0.31 preview
+## 0.32 preview
 
-Published as v0.31.0-preview, unsigned. It adds Driver updates, the OLED redesign and Start switches that use Windows Settings values. 0.30 was not published. The [test matrix](QA.md) separates guest measurements from synthetic checks.
+Unsigned. 0.31 added Driver updates, the OLED redesign and Start switches that use Windows Settings values. 0.30 was not published. The [test matrix](QA.md) separates guest measurements from synthetic checks.
 
 Next, in order:
 
 1. Trusted signing. The owner applies to SignPath Foundation and adds the repository secret and variable.
-2. Release 0.32 with the restore point step after the guest cycle passes with killed changes and hard power cuts.
+2. 0.32 adds the restore point step. Its guest cycle passed with killed changes and hard power cuts.
 3. Guest coverage for Windows 11 Home (lab support ready), build 26100, another display language, interrupted app removal and the five Look & feel switches.
 4. Protected deployment, licensing and package availability reviews before a stable release.
 
