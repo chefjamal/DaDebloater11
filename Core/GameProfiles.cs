@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 namespace DaDebloater11;
 
 public enum GameProfile : byte { Focus, LowMotion, Light, Medium, Heavy }
-public sealed record GameBackup(GameProfile Profile, ImmutableArray<Choice> Originals);
+public sealed record GameBackup(GameProfile Profile, ImmutableArray<Choice> Originals, ulong? Selection = null);
 public sealed record GamePlan(GameBackup Backup, ImmutableArray<Change> Changes, bool Undo)
 {
     public bool CanCommit => Undo || Changes.Any(c => c.From != c.To);
@@ -51,7 +51,7 @@ public static class GameProfiles
 
     static Choice Target(Preference key) => key == Preference.GameMode ? Choice.On : Choice.Off;
 
-    internal static bool Same(GameBackup a, GameBackup? b) => b != null && a.Profile == b.Profile &&
+    internal static bool Same(GameBackup a, GameBackup? b) => b != null && a.Profile == b.Profile && a.Selection == b.Selection &&
         !a.Originals.IsDefault && !b.Originals.IsDefault && a.Originals.SequenceEqual(b.Originals);
 
     static void Validate(Preference key, Choice value)
@@ -60,11 +60,12 @@ public static class GameProfiles
             throw new InvalidDataException("Invalid profile value.");
     }
 
-    public static GamePlan Preview(IGameStore store, GameProfile selection)
+    public static GamePlan Preview(IGameStore store, GameProfile selection, ulong? mask = null)
     {
         var saved = store.LoadProfile();
         var profile = saved?.Profile ?? selection;
-        var keys = Keys(profile);
+        if (saved != null) mask = saved.Selection;
+        var keys = PresetSelection.Resolve(profile,mask);
         if (saved != null && (saved.Originals.IsDefault || saved.Originals.Length != keys.Length))
             throw new InvalidDataException("Invalid profile record.");
         var changes = ImmutableArray.CreateBuilder<Change>();
@@ -82,8 +83,8 @@ public static class GameProfiles
             changes.Add(new(key, current, saved == null ? Target(key) : original, saved != null,
                 saved != null && current == original));
         }
-        if (changes.Count == 0) throw new InvalidDataException("Empty recovery record.");
-        return new(saved ?? new(profile, [.. changes.Select(c => c.From)]), changes.ToImmutable(), saved != null);
+        if (saved != null && changes.Count == 0) throw new InvalidDataException("Empty recovery record.");
+        return new(saved ?? new(profile, [.. changes.Select(c => c.From)], mask), changes.ToImmutable(), saved != null);
     }
 
     static void Verify(IGameStore store, GameBackup backup)
@@ -102,7 +103,7 @@ public static class GameProfiles
     public static void Commit(IGameStore store, GamePlan approved)
     {
         var backup = approved.Backup;
-        var plan = Preview(store, backup.Profile);
+        var plan = Preview(store, backup.Profile, backup.Selection);
         if (!plan.CanCommit || !plan.Matches(approved)) throw new InvalidOperationException("Review the current profile again.");
         if (!plan.Undo) store.SaveProfile(backup);
         Verify(store, backup);

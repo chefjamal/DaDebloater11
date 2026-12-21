@@ -35,12 +35,12 @@ public static partial class PersonalSettings
     static Change Single(LocalStore store, Preference id)
     {
         if (!IsPortable) throw new InvalidOperationException("Use the portable build for settings.");
-        if (store.LoadProfile() is { } saved && GameProfiles.Keys(saved.Profile).Contains(id))
+        if (store.LoadProfile() is { } saved && PresetSelection.Resolve(saved.Profile,saved.Selection).Contains(id))
             throw new InvalidOperationException("Undo the active profile first.");
         return Preferences.Preview(store, id);
     }
     public static Change Inspect(Preference id) => Single(new LocalStore(), id);
-    public static GamePlan InspectGame(GameProfile profile) => IsPortable ? GameProfiles.Preview(new LocalStore(), profile)
+    public static GamePlan InspectGame(GameProfile profile, ulong? mask = null) => IsPortable ? GameProfiles.Preview(new LocalStore(), profile, mask)
         : throw new InvalidOperationException("Use the portable build for settings.");
     public static void Apply(Change plan) => Locked(store =>
     {
@@ -71,14 +71,13 @@ public static partial class PersonalSettings
             if (key == null || !key.GetValueNames().Contains(ProfileRecord, StringComparer.OrdinalIgnoreCase)) return null;
             if (key.GetValue(ProfileRecord) is not byte[] { Length: >0 and <=4096 } bytes) throw new InvalidDataException();
             var data = ProtectedData.Unprotect(bytes, ProfileEntropy, DataProtectionScope.CurrentUser);
-            if (data.Length < 2) throw new InvalidDataException();
-            return new((GameProfile)data[0], [.. data.Skip(1).Select(x => (Choice)x)]);
+            return PresetSelection.Decode(data);
         }
         public void SaveProfile(GameBackup? backup)
         {
             using var key = Registry.CurrentUser.CreateSubKey(Journal);
             if (backup == null) key.DeleteValue(ProfileRecord);
-            else key.SetValue(ProfileRecord, ProtectedData.Protect([(byte)backup.Profile, .. backup.Originals.Select(x => (byte)x)],
+            else key.SetValue(ProfileRecord, ProtectedData.Protect(PresetSelection.Encode(backup),
                 ProfileEntropy, DataProtectionScope.CurrentUser), RegistryValueKind.Binary);
             key.Flush();
         }
@@ -87,11 +86,39 @@ public static partial class PersonalSettings
         {
             Preference.Tips or Preference.Welcome or Preference.StartSuggestions or Preference.SuggestedApps
                 or Preference.SettingsOffers or Preference.LockScreenTips or Preference.SystemSuggestions => ContentDelivery,
+            Preference.IntroTips or Preference.ManufacturerApps or Preference.PromotedInstalls or Preference.MoreOffers => ContentDelivery,
+            Preference.LightApps or Preference.LightShell or Preference.Transparency => @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+            Preference.StorageAutomation => @"Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy",
+            Preference.ReplayCapture => @"Software\Microsoft\Windows\CurrentVersion\GameDVR",
+            Preference.AutoHideScrollbars => @"Control Panel\Accessibility",
+            Preference.HideEndTask => Explorer + @"\TaskbarDeveloperSettings",
+            Preference.AdvertisingId => @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo",
+            Preference.TailoredOffers => @"Software\Microsoft\Windows\CurrentVersion\Privacy",
+            Preference.RecentFiles or Preference.FrequentFolders => @"Software\Microsoft\Windows\CurrentVersion\Explorer",
             Preference.GameMode => GameBar,
             _ => Explorer
         };
         static string? ValueName(Preference id) => id switch
         {
+            Preference.AdvertisingId => "Enabled",
+            Preference.TailoredOffers => "TailoredExperiencesWithDiagnosticDataEnabled",
+            Preference.TrackLaunches => "Start_TrackProgs",
+            Preference.TrackDocuments => "Start_TrackDocs",
+            Preference.RecentFiles => "ShowRecent",
+            Preference.FrequentFolders => "ShowFrequent",
+            Preference.AutoHideScrollbars => "DynamicScrollbars",
+            Preference.HideEndTask => "TaskbarEndTask",
+            Preference.IntroTips => "SoftLandingEnabled",
+            Preference.ManufacturerApps => "OemPreInstalledAppsEnabled",
+            Preference.PromotedInstalls => "PreInstalledAppsEnabled",
+            Preference.MoreOffers => "SubscribedContent-353694Enabled",
+            Preference.ReplayCapture => "HistoricalCaptureEnabled",
+            Preference.StorageAutomation => "01",
+            Preference.Transparency => "EnableTransparency",
+            Preference.HideExtensions => "HideFileExt",
+            Preference.HideHiddenFiles => "Hidden",
+            Preference.LightApps => "AppsUseLightTheme",
+            Preference.LightShell => "SystemUsesLightTheme",
             Preference.Recommendations => "Start_IrisRecommendations",
             Preference.Tips => "SubscribedContent-338389Enabled",
             Preference.Welcome => "SubscribedContent-310093Enabled",
@@ -108,29 +135,63 @@ public static partial class PersonalSettings
         static extern bool ReadFlag(uint action, uint param, out int value, uint flags);
         [DllImport("user32.dll", EntryPoint="SystemParametersInfoW", SetLastError=true)]
         static extern bool WriteFlag(uint action, uint param, nint value, uint flags);
+        [StructLayout(LayoutKind.Sequential)]
+        struct MouseParameters { internal int First, Second, Acceleration; }
+        [DllImport("user32.dll", EntryPoint="SystemParametersInfoW", SetLastError=true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern bool MouseInfo(uint action, uint param, ref MouseParameters value, uint flags);
+        static MouseParameters ReadMouse()
+        {
+            MouseParameters mouse = default;
+            if (!MouseInfo(3,0,ref mouse,0)) throw new Win32Exception();
+            if (mouse.Acceleration is not (0 or 1)) throw new InvalidDataException();
+            return mouse;
+        }
+
         static uint GetAction(Preference id) => id switch
         {
+            Preference.WindowSnap => 0x0082,
             Preference.MenuAnimation => 0x1002, Preference.ComboAnimation => 0x1004,
             Preference.SmoothLists => 0x1006, Preference.Tooltips => 0x1016,
             Preference.ClientAnimations => 0x1042, Preference.DragContents => 0x26,
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
+        static bool OptionalPath(Preference id) => id is Preference.GameMode or Preference.ReplayCapture or Preference.StorageAutomation or Preference.HideEndTask
+            or Preference.AdvertisingId or Preference.TailoredOffers;
         public Choice Read(Preference id)
         {
             if (ValueName(id) is string name)
             {
                 foreach (var hive in new[] {Registry.LocalMachine, Registry.CurrentUser})
                 {
+                    if (id is Preference.AdvertisingId or Preference.TailoredOffers or Preference.TrackLaunches or Preference.TrackDocuments
+                        or Preference.RecentFiles or Preference.FrequentFolders)
+                    {
+                        foreach (var (path, nameOfPolicy) in new[] {
+                            (@"Software\Policies\Microsoft\Windows\AdvertisingInfo","DisabledByGroupPolicy"),
+                            (@"Software\Policies\Microsoft\Windows\CloudContent","DisableTailoredExperiencesWithDiagnosticData"),
+                            (@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","NoRecentDocsHistory"),
+                            (@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","NoInstrumentation") })
+                        {
+                            using var managed = hive.OpenSubKey(path);
+                            if (managed?.GetValue(nameOfPolicy) != null) throw new InvalidOperationException("Privacy preferences are managed.");
+                        }
+                    }
                     using var policy = hive.OpenSubKey(@"Software\Policies\Microsoft\Windows\Explorer");
                     if (policy?.GetValue("HideTaskViewButton") != null) throw new InvalidOperationException("Task View is managed.");
                 }
                 using var key = Registry.CurrentUser.OpenSubKey(PathFor(id));
-                if (key == null && id == Preference.GameMode) return Choice.Default;
+                if (key == null && OptionalPath(id)) return Choice.Default;
                 if (key == null) throw new IOException();
                 if (!key.GetValueNames().Contains(name,StringComparer.OrdinalIgnoreCase)) return Choice.Default;
                 if (key.GetValueKind(name) != RegistryValueKind.DWord) throw new InvalidDataException();
+                if (id == Preference.HideEndTask)
+                    return key.GetValue(name) switch { 1 => Choice.Off, 0 => Choice.On, _ => throw new InvalidDataException() };
+                if (id == Preference.HideHiddenFiles)
+                    return key.GetValue(name) switch { 1 => Choice.Off, 2 => Choice.On, _ => throw new InvalidDataException() };
                 return key.GetValue(name) switch { 0 => Choice.Off, 1 => Choice.On, _ => throw new InvalidDataException() };
             }
+            if (id == Preference.PointerAcceleration) return (Choice)ReadMouse().Acceleration;
             if (!ReadFlag(GetAction(id),0,out int value,0)) throw new Win32Exception();
             return value == 0 ? Choice.Off : Choice.On;
         }
@@ -138,11 +199,18 @@ public static partial class PersonalSettings
         {
             if (ValueName(id) is string name)
             {
-                using var key = id == Preference.GameMode ? Registry.CurrentUser.CreateSubKey(GameBar)
+                using var key = OptionalPath(id) ? Registry.CurrentUser.CreateSubKey(PathFor(id))
                     : Registry.CurrentUser.OpenSubKey(PathFor(id),true) ?? throw new IOException();
                 if (value == Choice.Default) key.DeleteValue(name);
-                else key.SetValue(name,(int)value,RegistryValueKind.DWord);
+                else if (id == Preference.HideEndTask) key.SetValue(name,1-(int)value,RegistryValueKind.DWord);
+                else key.SetValue(name,(int)value + (id == Preference.HideHiddenFiles ? 1 : 0),RegistryValueKind.DWord);
                 key.Flush();
+            }
+            else if (id == Preference.PointerAcceleration)
+            {
+                var mouse = ReadMouse();
+                mouse.Acceleration = value == Choice.On ? 1 : 0;
+                if (!MouseInfo(4,0,ref mouse,3)) throw new Win32Exception();
             }
             else if (id == Preference.DragContents)
             {

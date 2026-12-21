@@ -1,6 +1,6 @@
 <UserControl x:Class="DaDebloater11.ActionsPanel"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ xmlns:ui="clr-namespace:DaDebloater11" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <UserControl.Resources>
   <BooleanToVisibilityConverter x:Key="BoolVisibility"/>
   <Style TargetType="TextBlock">
@@ -13,8 +13,8 @@
   </Style>
   <Style x:Key="Row" TargetType="Border">
    <Setter Property="CornerRadius" Value="10"/>
-   <Setter Property="Padding" Value="15,12"/>
-   <Setter Property="Margin" Value="0,0,6,9"/>
+   <Setter Property="Padding" Value="9,4"/>
+   <Setter Property="Margin" Value="0,0,5,3"/>
    <Setter Property="Background" Value="#14888888"/>
   </Style>
  </UserControl.Resources>
@@ -32,14 +32,12 @@
     </WrapPanel>
    </StackPanel>
   </Border>
+  <Grid>
   <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto">
    <StackPanel x:Name="Body">
     <StackPanel x:Name="PreferencesPage">
-     <DockPanel Margin="0,0,8,10">
-      <Button DockPanel.Dock="Right" Content="Refresh" Click="RefreshClick" Margin="8,0,0,0"/>
-      <TextBlock Text="Adjust one preference at a time. Undo restores the previous value for your account. Visual effects can change how Windows feels without improving FPS."/>
-     </DockPanel>
-     <WrapPanel Margin="0,0,0,10">
+     <WrapPanel Margin="0,0,0,6">
+      <Button Content="Refresh" Click="RefreshClick" Margin="0,0,6,0"/>
       <ComboBox x:Name="Impact" Width="150" Margin="0,0,8,0" SelectedIndex="0" SelectionChanged="FilterSettings" AutomationProperties.Name="Impact">
        <ComboBoxItem Content="All impacts"/><ComboBoxItem Content="Light impact"/><ComboBoxItem Content="Medium impact"/><ComboBoxItem Content="High impact"/>
       </ComboBox>
@@ -49,35 +47,31 @@
       <TextBlock x:Name="SettingCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
      </WrapPanel>
      <ItemsControl x:Name="Options">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate><DataTemplate>
        <Border Style="{StaticResource Row}">
         <DockPanel>
          <Button DockPanel.Dock="Right" Content="{Binding Verb}" IsEnabled="{Binding Enabled}" VerticalAlignment="Center"
-                 AutomationProperties.AutomationId="{Binding AutomationId}" Click="Preview" Margin="14,0,0,0"/>
-         <StackPanel>
-          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16"/>
-          <TextBlock Text="{Binding Rating}" FontSize="13" Margin="0,3,0,0"/>
-          <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}"/>
-          <TextBlock Text="{Binding State}" FontWeight="SemiBold"/>
+                 AutomationProperties.AutomationId="{Binding AutomationId}" Click="Preview" Padding="6,3" FontSize="12" Margin="4,0,0,0"/>
+         <StackPanel ToolTip="{Binding Detail}" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Rating}" FontSize="11" Opacity=".78"/>
+          <DockPanel><ui:StateDot State="{Binding Current}"/><TextBlock Text="{Binding State}" FontSize="11"/></DockPanel>
          </StackPanel>
         </DockPanel>
        </Border>
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
-     <Border Style="{StaticResource Row}" Visibility="{Binding Expert,Converter={StaticResource BoolVisibility}}">
-      <StackPanel>
-       <TextBlock FontWeight="SemiBold" Text="High impact · Review in Windows Settings"/>
-       <TextBlock Style="{StaticResource Hint}" Text="Moderate risk · Background recording can add load during play. Turn off Record what happened only if you can give up instant replays. Restore the switch to record again."/>
-       <Button HorizontalAlignment="Left" Content="Review captures" Click="Captures"/>
-       <TextBlock Style="{StaticResource Hint}" Text="High risk · Optional features may use disk space. Removing one can break dependent apps or require downloads to restore. Keep virtualization, security and developer components you use."/>
-       <Button HorizontalAlignment="Left" Content="Review optional features" Click="Features"/>
-      </StackPanel>
-     </Border>
     </StackPanel>
    </StackPanel>
   </ScrollViewer>
   <DockPanel x:Name="Installers" Visibility="Collapsed" IsEnabled="{Binding IsEnabled, ElementName=Body}">
      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <ComboBox x:Name="Operation" SelectedIndex="0" SelectionChanged="OperationChanged" Width="145" Margin="0,0,8,0" AutomationProperties.Name="App action">
+       <ComboBoxItem Content="Install"/>
+       <ComboBoxItem Content="Check installed"/>
+       <ComboBoxItem Content="Update"/>
+      </ComboBox>
       <Button x:Name="ReviewBatch" Content="Review selected" Click="Preview" IsEnabled="False"/>
       <Button x:Name="ClearBatch" Content="Clear selection" Click="ClearSelection" Margin="8,0" IsEnabled="False"/>
       <Button x:Name="LastBatch" Content="Last results" Click="ShowResults" Visibility="Collapsed" Margin="0,0,10,0"/>
@@ -95,7 +89,7 @@
               VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="Available apps">
       <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-       <Setter Property="Padding" Value="0"/>
+       <Setter Property="Padding" Value="0"/><Setter Property="MinHeight" Value="30"/>
       </Style></ListBox.ItemContainerStyle>
       <ListBox.ItemTemplate><DataTemplate>
        <Border Style="{StaticResource Row}">
@@ -103,19 +97,19 @@
          <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0"
                    IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                    AutomationProperties.Name="{Binding App.Name}" AutomationProperties.AutomationId="{Binding PickId}"/>
-         <Border DockPanel.Dock="Left" VerticalAlignment="Center" CornerRadius="10" Background="#2461B6A8" Width="42" Height="42" Margin="0,0,12,0">
-          <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons" FontSize="22" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-         </Border>
-         <Button Content="↓  Install…" DockPanel.Dock="Right" Click="Preview" VerticalAlignment="Center"
+         <ui:AppMark Width="26" Height="26" Label="{Binding App.Name}" VerticalAlignment="Center"/>
+         <Button Content="{Binding Verb}" DockPanel.Dock="Right" Padding="9,3" Click="Preview" VerticalAlignment="Center"
                  AutomationProperties.AutomationId="{Binding App.AutomationId}" AutomationProperties.Name="{Binding App.Name}"/>
-         <StackPanel>
-          <TextBlock Text="{Binding App.Name}" FontWeight="SemiBold" FontSize="16"/>
-          <TextBlock Style="{StaticResource Hint}"><Run Text="{Binding App.Category,Mode=OneWay}"/> · <Run Text="{Binding App.InstallKind,Mode=OneWay}"/> · <Run Text="{Binding App.Id,Mode=OneWay}"/></TextBlock>
-         </StackPanel>
+         <DockPanel VerticalAlignment="Center" ToolTip="{Binding App.Id}">
+          <TextBlock Text="{Binding App.InstallKind}" Width="110" DockPanel.Dock="Right" Margin="8,0,14,0" FontSize="12" Opacity=".8"/>
+          <TextBlock Text="{Binding App.Category}" DockPanel.Dock="Right" Width="122" FontSize="12" Opacity=".75"/>
+          <TextBlock Text="{Binding App.Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+         </DockPanel>
         </DockPanel>
        </Border>
       </DataTemplate></ListBox.ItemTemplate>
      </ListBox>
   </DockPanel>
+  </Grid>
  </DockPanel>
 </UserControl>

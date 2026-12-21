@@ -36,14 +36,18 @@ public sealed record RemovalPreview(string Name, string Identity, string Impact)
 public static class Debloat
 {
     // Review candidates only. These identities confer no authority to remove a package.
-    static readonly Dictionary<string, string> Catalog = new(StringComparer.Ordinal)
-    {
-        ["Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe"] = "Keep if you play Solitaire. Local game progress may be lost.",
-        ["Microsoft.BingNews_8wekyb3d8bbwe"] = "Keep if you use Microsoft News or its alerts.",
-        ["Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe"] = "Keep for Windows feedback, Insider reports and troubleshooting.",
-        ["Microsoft.Todos_8wekyb3d8bbwe"] = "Keep if you use To Do. Check that tasks have synced first.",
-        ["Clipchamp.Clipchamp_yxz26nhyzhsrt"] = "Keep if you edit videos. Back up projects and local media first."
-    };
+    static readonly Dictionary<string, string> Catalog =
+        ProfileApps.Catalog.ToDictionary(app => app.Family, app => app.Impact, StringComparer.Ordinal);
+
+    // Frozen v1 maintenance wire indexes. Desktop additions must never change this mapping.
+    public static ImmutableArray<string> MaintenanceFamilies { get; } =
+    [
+        "Clipchamp.Clipchamp_yxz26nhyzhsrt",
+        "Microsoft.BingNews_8wekyb3d8bbwe",
+        "Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe",
+        "Microsoft.Todos_8wekyb3d8bbwe",
+        "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe"
+    ];
 
     public static ImmutableArray<string> ReviewedFamilies { get; } = [.. Catalog.Keys.Order(StringComparer.Ordinal)];
 

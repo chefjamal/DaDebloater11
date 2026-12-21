@@ -1,4 +1,35 @@
 # Action and observation catalog
+
+## 0.19 development
+
+Green denotes on or allowed and red denotes off or denied. Gray includes defaults and unverified readings. The dots describe current preferences, independent of the pending action or whether the preference is recommended.
+
+## 0.17–0.18 · execution map
+Light adds Start suggestions and Settings offers. Medium also disables advertising ID, diagnostic-based offers and launch tracking. Heavy adds Explorer recent and frequent items, the taskbar End task command and always-visible scrollbars. The resulting 6 / 16 / 33 defaults become 6 / 15 / 17 with UI changes excluded. Customization options included in presets are summarized once and listed again at confirmation. Dismissing a profile cannot restore cleared usage history.
+
+- **Customize Preferences** owns Windows and app colors, file extensions, hidden files, Game Mode, mouse acceleration, scrollbars, recommendations, taskbar alignment, Task View, Snap, search icon, Sticky Keys, Num Lock at sign-in, battery percentage on supported devices, the classic Outlook switch and the Explorer suggestions policy. Some builds still return Bing results. App sign-in, firmware and driver overrides are not implied by switches.
+- **Startup and Start menu** changes only recognized current-user startup approvals. Use Review pins to preserve selected pins and apply a [one-time Windows layout](https://learn.microsoft.com/en-us/windows/configuration/start/layout). Windows can flatten folders and omit items. Verify after sign-in, or undo to reapply the saved export. Hide Recommended, personalized websites, recently added apps and category view are distinct policies with [edition and build limitations](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-start).
+- **PC Info** uses Windows [power plan enumeration](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerenumerate), [duplication](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerduplicatescheme) and [activation](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersetactivescheme). Creation leaves a separate plan installed. Undo restores the previous active scheme.
+- **Maintenance only** includes long paths, sign-in blur, verbose logon, activity feed and peer downloads. It remains unsigned and unenrolled.
+- **Tools** provides guided Windows controls for temporary files, System Protection, location, search, widgets, optional software, browsers, notification settings, DNS, power and other system policies. No automatic driver blocking, BitLocker removal, RDP warning suppression, service lists, firmware or sleep-state overrides, third-party block lists, network protocol disabling or bundled optimizers. The [WinUtil reference](https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json) is a comparison source only.
+
+## 0.16 · promotions and per-user privacy
+**Reduce promotions** selects eleven existing reversible choices covering Start, suggested installs, OEM promotions, tips and Settings offers. It leaves existing pins, startup registrations and app packages intact. Windows may ignore individual values. Installed app removal is a separate confirmation.
+
+Direct opt-in choices now include advertising ID, diagnostic-based offers, launch tracking, recent document tracking, Explorer recent files and Explorer frequent folders. The last two respect Include UI changes. Undo restores values, not the advertising identifier or cleared history. See [launch tracking](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services), [advertising ID](https://www.elevenforum.com/t/enable-or-disable-advertising-id-for-personalized-ads-in-apps-in-windows-11.3730/) and [personalized offers](https://www.elevenforum.com/t/enable-or-disable-personalized-offers-in-windows-11.7554/).
+
+## 0.15 · quick selection
+Overview groups changes under Essential, Advanced and Personalization. Hover or use accessibility help for the effect, risk and proposed state. Use **Apply settings only** for preferences alone. More tweaks opens Windows controls or explains exclusions. It never schedules a change. Privacy, power, DNS and app-specific settings stay manual. Security protections, service configuration, firmware overrides, third-party block lists and remote scripts remain out of scope.
+
+Two opt-in visual changes are excluded when Include UI changes is off. [End task](https://www.elevenforum.com/t/enable-or-disable-end-task-in-taskbar-by-right-click-in-windows-11.14325/) uses the inverse of Hide taskbar End task, writing TaskbarEndTask = 1. This only exposes a command. Using it can discard unsaved work. [Always show scrollbars](https://compourri.github.io/essentials/dev/tweaks/customize-preferences/scrollbars/) sets DynamicScrollbars = 0. Both are current-user DWORDs with absent-value restoration. Availability depends on build and app.
+
+## 0.14 development · customizable profiles
+Light adds introductory tips. Medium also limits promotional installs, manufacturer apps and further offers, and shows extensions. Heavy adds transparency, taskbar alignment and background replay controls. The 4 / 13 / 26 defaults are independent of optional app removal. Switching off Include UI changes excludes taskbar, animation, theme, Explorer visibility and Snap controls. Only differences need writing.
+
+Custom-only additions include showing hidden files, dark app and Windows themes, turning off Storage Sense, Snap and pointer acceleration. Visibility changes can expose unfamiliar files. Input changes can affect precision. Disabling Storage Sense may consume more disk space and disabling replay stops retrospective clips. No FPS gain is assumed. Registry behavior varies by build. Validate effective behavior as well as Undo.
+
+References include [WinUtil definitions](https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json), [Windows preferences](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-common), [SystemParametersInfoW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow), [capture behavior](https://www.elevenforum.com/t/enable-or-disable-record-what-happened-for-gaming-captures-in-windows-11.17900/) and [Settings destinations](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-settings). Tools provides manual routes for privacy, power, network, update and maintenance decisions. A shortcut does not apply or undo the change.
+
 ## 0.13 development · optional package removal
 
 [WinUtil’s current presets](https://github.com/ChrisTitusTech/winutil/blob/main/config/preset.json) separate Minimal, Standard and Advanced from the default Appx list. [Its tweak definitions](https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json) cover additional system changes. DaDebloater11 uses its own allowlist. It never downloads WinUtil code.

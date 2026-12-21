@@ -52,9 +52,8 @@
   </StackPanel>
   <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <StackPanel Margin="0,0,10,12">
-    <StackPanel x:Name="Gaming" Visibility="Collapsed">
-     <TextBlock Text="Gaming optimization" Style="{StaticResource Heading}"/>
-     <TextBlock Style="{StaticResource Hint}" Text="Choose a profile. For a comparison, sample the same scene before and after applying it. Settings stay in effect until you undo them. FPS gains vary."/>
+    <StackPanel x:Name="Gaming">
+
      <Border Background="#1261B6A8" CornerRadius="9" Padding="14" Margin="0,6" IsEnabled="{Binding Ready}">
       <StackPanel>
        <WrapPanel>
@@ -86,91 +85,11 @@
       <TextBlock Text="Median activity   ·   Before   /   After   /   Difference   /   Reliability" Style="{StaticResource Hint}"/>
       <ItemsControl ItemsSource="{Binding Trial.Results}" ItemTemplate="{StaticResource Metric}"/>
      </StackPanel>
-     <TextBlock Text="Repeat each side at least three times with identical power, game and cache conditions. These session-only samples show system load. Differences can have other causes." Style="{StaticResource Hint}"/>
-     <TextBlock Text="Possible background work" Style="{StaticResource Heading}"/>
-     <TextBlock Text="Uses the latest trial sample, or your last Performance sample if there is no trial. Recognized apps with CPU activity are grouped by name. Foreground processes observed at one-second checks are excluded. Helpers can still belong to your game. Nothing is closed." Style="{StaticResource Hint}"/>
      <ItemsControl ItemsSource="{Binding Background}" ItemTemplate="{StaticResource Fact}"/>
-     <TextBlock Text="Game performance" Style="{StaticResource Heading}"/>
-     <TextBlock Text="Import matching Before and After PresentMon files in Benchmarks to see FPS, 1% lows and P99 frame time here. Those captures are separate from this trial." Style="{StaticResource Hint}"/>
-     <ItemsControl ItemsSource="{Binding GameFrames}" ItemTemplate="{StaticResource Fact}" Visibility="{Binding HasFrames,Converter={StaticResource Show}}"/>
-     <DockPanel>
-      <Button DockPanel.Dock="Right" Content="Refresh" Click="InspectClick" IsEnabled="{Binding Ready}"/>
-      <TextBlock Text="Gaming setup" Style="{StaticResource Heading}"/>
-     </DockPanel>
-     <TextBlock Text="These shortcuts open Windows Settings. Record your original values and compare one change at a time." Style="{StaticResource Hint}"/>
-     <WrapPanel Margin="0,3,0,10" IsEnabled="{Binding CanOpenSettings}">
-      <Button Margin="0,0,6,6" Content="Game Mode" Click="SettingsClick" Tag="Mode"/>
-      <Button Margin="0,0,6,6" Content="Captures" Click="SettingsClick" Tag="Capture"/>
-      <Button Margin="0,0,6,6" Content="Graphics" Click="SettingsClick" Tag="Graphics"/>
-      <Button Margin="0,0,6,6" Content="Display" Click="SettingsClick" Tag="Display"/>
-      <Button Margin="0,0,6,6" Content="Power" Click="SettingsClick" Tag="Power"/>
-     </WrapPanel>
-     <ItemsControl ItemsSource="{Binding HardwareFacts}" ItemTemplate="{StaticResource Fact}"/>
-     <TextBlock Text="Cache sizes cover top-level files in known folders only. Startup delays use Windows event 101 from the last seven days. They are estimates and may overlap." Style="{StaticResource Hint}"/>
-     <TextBlock Text="What to check" Style="{StaticResource Heading}"/>
-     <TextBlock Text="Guidance uses this PC and the last sample or import when available. They may describe different sessions." Style="{StaticResource Hint}"/>
-     <ItemsControl ItemsSource="{Binding Advice}" ItemTemplate="{StaticResource Fact}"/>
-    </StackPanel>
-    <StackPanel x:Name="Lab" Visibility="Collapsed">
-     <StackPanel IsEnabled="{Binding Ready}">
-      <TextBlock x:Name="Instructions" Style="{StaticResource Hint}"/>
-      <TextBlock Text="Workload and settings" FontWeight="SemiBold"/>
-      <TextBox x:Name="ContextLabel" Text="{Binding Workload,UpdateSourceTrigger=PropertyChanged}" MaxLength="120" AutomationProperties.Name="Workload and settings" Margin="0,4,0,8" ToolTip="Game, scene, resolution, settings, driver and power conditions"/>
-      <WrapPanel>
-       <RadioButton x:Name="Before" Content="Before" IsChecked="True" GroupName="Side" VerticalAlignment="Center"/>
-       <RadioButton x:Name="After" Content="After" IsChecked="{Binding After}" GroupName="Side" VerticalAlignment="Center" Margin="10,0,16,0"/>
-       <TextBlock Text="Cache" Margin="0,0,6,0"/>
-       <ComboBox ItemsSource="{Binding Caches}" SelectedItem="{Binding Cache}" Width="140" AutomationProperties.Name="Cache condition"/>
-      </WrapPanel>
-      <WrapPanel Margin="0,8,0,0">
-       <StackPanel x:Name="SampleActions" Orientation="Horizontal">
-        <ComboBox ItemsSource="{Binding Durations}" SelectedItem="{Binding Duration}" Width="70" AutomationProperties.Name="Sample duration in seconds"/>
-        <TextBlock Text="seconds" Margin="6,0,10,0"/>
-        <Button Content="Measure" Click="MeasureClick"/>
-       </StackPanel>
-       <Button x:Name="Import" Content="Import frame CSV" Click="ImportClick"/>
-       <Button Content="Undo last" Click="UndoClick" Margin="8,0,0,0"/>
-       <Button Content="Clear set" Click="ClearClick" Margin="8,0,0,0"/>
-      </WrapPanel>
-     </StackPanel>
-     <TextBlock x:Name="Count" Style="{StaticResource Heading}"/>
-     <Border Background="#15888888" CornerRadius="7" Padding="8,7">
-      <Grid>
-       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="1.25*"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="1.8*"/>
-       </Grid.ColumnDefinitions>
-       <TextBlock Text="Metric"/><TextBlock Grid.Column="1" Text="Before"/><TextBlock Grid.Column="2" Text="After"/>
-       <TextBlock Grid.Column="3" Text="Change"/><TextBlock Grid.Column="4" Text="Comparison"/>
-      </Grid>
-     </Border>
-     <ItemsControl x:Name="Results" ItemTemplate="{StaticResource Metric}"/>
-     <TextBlock Text="Medians across runs. Change is after minus before. Hover over medians for median absolute deviation (MAD). Spread uses the sum of both MADs and is descriptive only. A dash means unavailable." Style="{StaticResource Hint}"/>
-     <StackPanel x:Name="PerformanceDetail">
-      <StackPanel Visibility="{Binding HasSamples,Converter={StaticResource Show}}">
-       <TextBlock Text="Last run · total CPU from 0 to 100%" Style="{StaticResource Heading}"/>
-       <TextBlock Text="{Binding SampleSummary}"/>
-       <local:TraceView Values="{Binding CpuTrace}" Ceiling="100" Height="98" Margin="0,8"/>
-       <TextBlock Text="Highest CPU use among readable processes present at both endpoints. 100% is one logical CPU. Includes foreground apps. DaDebloater11 is excluded from this list." Style="{StaticResource Hint}"/>
-       <ItemsControl ItemsSource="{Binding Top}" ItemTemplate="{StaticResource Fact}"/>
-      </StackPanel>
-     </StackPanel>
-     <StackPanel x:Name="FrameDetail">
-      <StackPanel Visibility="{Binding HasFrames,Converter={StaticResource Show}}">
-       <TextBlock Text="Last capture · peak frame time by interval group" Style="{StaticResource Heading}"/>
-       <TextBlock Text="{Binding FrameSummary}"/>
-       <local:TraceView Values="{Binding Peaks}" Height="112" Margin="0,8"/>
-       <TextBlock Text="Left to right in capture order. Scale runs from zero to the worst interval. Slowest five intervals appear below." Style="{StaticResource Hint}"/>
-       <ItemsControl ItemsSource="{Binding Slowest}" ItemTemplate="{StaticResource Fact}"/>
-      </StackPanel>
-     </StackPanel>
-     <TextBlock Text="Run history" Style="{StaticResource Heading}"/>
-     <ItemsControl x:Name="History"/>
-     <TextBlock Text="Export includes both sets of runs, application and workload labels, and available hardware readings. Process rankings and source paths are excluded." Style="{StaticResource Hint}"/>
-     <WrapPanel IsEnabled="{Binding CanExport}">
-      <Button Content="Export session JSON" Click="ExportClick" Margin="0,0,8,4"/>
-      <Button Content="Save to profile" Click="ProfileClick" Margin="0,0,0,4"
-              ToolTip="Save a new JSON file in your Windows user folder (%USERPROFILE%)"/>
-     </WrapPanel>
+     <TextBlock Text="Samples show system load only. Repeat the same scene under matching conditions." Style="{StaticResource Hint}"/>
+     <Expander Header="Things to check">
+      <ItemsControl ItemsSource="{Binding Advice}" ItemTemplate="{StaticResource Fact}"/>
+     </Expander>
     </StackPanel>
    </StackPanel>
   </ScrollViewer>

@@ -37,6 +37,14 @@ internal static class Channel
         await pipe.WriteAsync(nonce.ToByteArray(), stop);
         var wire = await Read(pipe, 19, stop);
         using var client = Trust.CheckClient(pipe);
+        if (wire[0] == 3)
+        {
+            timeout.CancelAfter(TimeSpan.FromMinutes(4));
+            using var store = new RegistryStore();
+            var applied = await MachineTweaks.Run(new MachineHost(pipe),store,wire,nonce,Trust.Sid());
+            await pipe.WriteAsync(new byte[] { (byte)(applied ? 1 : 0) },stop);
+            return;
+        }
         if (wire[0] == 2)
         {
             var kind = Servicing.Parse(wire, nonce);
@@ -69,7 +77,10 @@ internal static class Channel
     internal static async Task<RepairResult> Repair(RepairKind kind) =>
         await Connect(null, null, kind) ?? throw new InvalidDataException();
 
-    static async Task<RepairResult?> Connect(ActionKind? action, string? family, RepairKind? kind)
+    internal static async Task<bool> ChangeMachine(MachineId id,bool undo) =>
+        await Connect(null,null,null,id,undo)==RepairResult.Restored;
+
+    static async Task<RepairResult?> Connect(ActionKind? action, string? family, RepairKind? kind,MachineId? machine=null,bool undo=false)
     {
         Trust.Self(false);
         using var broker = Process.Start(new ProcessStartInfo(Trust.Image)
@@ -86,6 +97,14 @@ internal static class Channel
         await pipe.ConnectAsync(stop);
         Trust.CheckServer(pipe, broker);
         var challenge = new Guid(await Read(pipe, 16, stop));
+        if (machine.HasValue)
+        {
+            await pipe.WriteAsync(MachineTweaks.Frame(machine.Value,undo,challenge),stop);
+            timeout.CancelAfter(TimeSpan.FromMinutes(4));
+            var response=(await Read(pipe,1,stop))[0];
+            Require(response<=1);
+            return response==1 ? RepairResult.Restored : RepairResult.Declined;
+        }
         if (kind.HasValue)
         {
             await pipe.WriteAsync(Servicing.Frame(kind.Value, challenge), stop);

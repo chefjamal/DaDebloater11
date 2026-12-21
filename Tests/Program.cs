@@ -16,6 +16,15 @@ void Check(string name, bool pass)
     count++;
 }
 
+var namedDevice = new DriverInfo("Contoso Audio","Contoso","Microsoft","1","Audio");
+Check("Named drivers survive generic filtering and deduplication",
+    PcDisplay.Drivers([namedDevice,namedDevice,namedDevice with { Device="Generic Monitor" },
+        namedDevice with { Device="USB Composite Device" }]).SequenceEqual([namedDevice]));
+Check("Named models survive placeholder manufacturers",
+    PcDisplay.Specs([new("Device","System Manufacturer · Model A"),new("Motherboard","To be filled by OEM · Default string"),
+        new("Audio","(Generic USB Audio) · USB Audio Device"),new("Physical memory","33% used"),new("CPU · 750 ms sample","50% busy"),new("Memory capacity","32 GiB")])
+        .Select(x=>x.Value).SequenceEqual(["Model A","32 GiB"]));
+
 void Reject(string name, string json)
 {
     try { Planner.Parse(json); }
@@ -112,12 +121,8 @@ var vm = new Dashboard(new Fake(host));
 await vm.Scan();
 Check("Hide clear checks by default",vm.Visible.All(d=>d.Status!=Outcome.Clear));
 vm.ShowClear = true;
-Check("Beginner default",vm.Visible.Count()==3);
-vm.Expert=true;
-vm.Risk="Experimental";
-Check("Expert filter",vm.Visible.Single().Rule.Id==Probe.Cpu);
-vm.Expert=false;
-Check("Beginner reset",vm.Visible.Count()==3);
+Check("Beginner default",vm.Visible.Count()==2 && vm.Visible.All(d=>d.Rule.Id!=Probe.Memory));
+Check("Standard reviews only",vm.Plan.All(d=>d.Rule.Id!=Probe.Cpu));
 vm.Filter="sign-in";
 Check("Text search",vm.Visible.Single().Rule.Id==Probe.Startup);
 vm.Category="Gaming";

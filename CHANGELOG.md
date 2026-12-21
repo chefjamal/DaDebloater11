@@ -1,3 +1,38 @@
+# 0.19.0 development
+
+- Removed Gaming profiles from Optimize and retained recovery of previous settings in Overview.
+- Added a black theme and labeled status dots. Compacted Privacy and Tools with contextual guidance.
+- Filtered generic hardware and duplicate drivers in PC Info. Removed memory usage snapshots from the desktop.
+
+# 0.18.0 development
+
+- Made both app lists compact, grouped Gaming profiles with Optimize and moved personal switches to Customize Preferences.
+- Added PC Info with searchable driver records, plan activation, Undo and optional Ultimate Performance creation.
+- Expanded the Light, Medium and Heavy defaults to 6, 16 and 33 settings.
+
+# 0.17.0 development
+
+- Added current-user startup Disable and Undo, one-time Start layout review and Recommended policies.
+- Added five protected machine actions to the separate, unenrolled Maintenance client.
+
+# 0.16.0 development
+
+- Choose which of 50 supported Store families to keep, review a scrollable removal list and retry local recovery in bulk.
+- Added a promotions selection, four direct privacy controls and two File Explorer history controls.
+- Preserved the privileged broker’s original request mapping and documented separate admin review.
+
+# 0.15.0 development
+
+- Grouped Overview tweaks into three columns with details, an independent settings confirmation and more Windows controls.
+- Added reversible End task menu and scrollbar preferences. Existing presets keep their defaults.
+- Added direct removal and recovery controls to App inventory, local package logos and offline catalog icons.
+
+# 0.14.0 development
+
+- Customize 32 preferences from Overview, omit Windows appearance changes and undo saved selections from earlier versions.
+- Simplified navigation to seven pages. Removed Expert and standalone Performance and Benchmark screens. Added searchable Windows tools.
+- Check installed apps or update selected catalog entries through WinGet.
+
 # 0.13.0 development
 
 - Choose which eligible Store apps to keep in each profile. Review exact identities and confirm current-user removals. Restore individual apps from a saved registration or open their Microsoft Store pages.

@@ -1,4 +1,22 @@
 # Security boundaries
+## 0.17–0.18 preview
+The machine executor remains unenrolled. See MAINTENANCE.md. Windows startup approval edits are restricted to recognized HKCU Run value names. Do not execute or display command strings. A matching name is not publisher verification. Review the entry in Task Manager before restoring it. Startup entries may change between actions.
+
+Start layout review requires a personal non-elevated session and supports Pro or higher from build 26200. Fixed local Windows PowerShell exports the current user's Start layout on request. Only bounded flat lists with recognized fields are accepted. The one-time policy references a local JSON file under the user profile. Layout files are private user data and can be altered by same-user programs. Verify or undo after sign-in. Existing managed settings block writes. Neither this feature nor Restore apps backs up app data.
+
+Power changes use Windows power APIs under the caller’s existing access. Explicit activation affects all users. Undo checks both plan identities and the expected current selection. Creating a plan is separate from activating one and does not delete plans. The creation check requires desktop classification, AC power, no system battery and no detected Modern Standby. Never claim higher FPS. The driver list and Windows hardware data stay local.
+
+## 0.16 boundaries
+Only the desktop expands to 50 exact current-user Store families. Maintenance uses its original five wire indexes. Package health, management, dependency, removability and recovery checks remain mandatory. A Store result never substitutes for the installed family and version checks. Both Teams packages use family links. The [Store URI reference](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/launch-store-app) marks this fallback deprecated. A replacement Teams installation with a different family cannot clear an old receipt.
+
+The owner authorized six additional current-user choices with preview, saved originals and drift protection. Privacy controls outside this set stay in Windows Settings. The machine route is a design only. See MAINTENANCE.md.
+
+## 0.15 scope
+Inventory removal matches every selected identity against the full five-family catalog, requires confirmation, passes no settings plan and rechecks eligibility under the deployment lock. No command or path comes from an app label. Icon rendering uses bundled geometry and bounded local Windows logo streams for exact installed Store package identities. Icons convey no trust. New per-user controls affect taskbar menu visibility and scrollbars only. The desktop cannot terminate a process through these controls.
+
+## 0.14 desktop boundary
+Only defined preferences can be selected. Keep enum positions append-only. Custom debloat backups encode the selected mask and original states, while legacy profiles retain their original ordering. Do not extend these masks to Gaming. New controls use current-user preferences and fixed User32 operations. Review input, visibility and recording tradeoffs before changing them. Tools opens fixed destinations. WinGet list and upgrade use the same exact catalog IDs, source and scope as installs. An upgrade can run publisher code and has no profile rollback. Never auto-approve elevation.
+
 ## 0.13 development · per-user app removal
 The separately confirmed Overview action is independent of the read-only inventory. The portable client checks the non-elevated session, current-user package graph, build, management, removable flag and Store availability before deployment. An in-process fixed table defines tier, family, name and Store product. The package check invokes a fixed inbox Appx query with no interpolated inputs. No command field, executable path or recovery URL comes from inventory or saved data.
 

@@ -32,9 +32,9 @@ internal static class CompatibilityTests
         foreach (var sample in new[] { pc with { Managed = true }, pc with { Managed = null },
             pc with { Client = false }, pc with { Edition = "Unknown" }, pc with { Build = 99999 } })
         {
-            var model = new Dashboard(new Fake(sample)) { Expert = true };
+            var model = new Dashboard(new Fake(sample));
             await model.Scan();
-            check("Expert respects device policy", !model.Lab.CanOpenSettings && !model.Tools.Personal &&
+            check("Dashboard respects device policy", !model.Lab.CanOpenSettings && !model.Tools.Personal &&
                 model.Plan.All(d => d.Status == DaDebloater11.Outcome.Skipped));
         }
     }

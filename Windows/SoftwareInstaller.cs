@@ -49,15 +49,23 @@ public static class SoftwareInstaller
         finally { if (!process.HasExited) process.Kill(); }
     }
 
-    public static async Task<int> Install(Software item, bool machineApproved)
+    public static async Task<int> Install(Software item, bool machineApproved, PackageOperation operation = PackageOperation.Install)
     {
-        if (item.Machine && !machineApproved) throw new InvalidOperationException("Machine installation requires confirmation.");
-        var arguments = SoftwareCatalog.InstallArguments(item);
+        if (operation != PackageOperation.Detect && item.Machine && !machineApproved) throw new InvalidOperationException("Machine installation requires confirmation.");
+        var arguments = SoftwareCatalog.InstallArguments(item,operation);
         if (!WindowsScanner.PersonalSession()) throw new InvalidOperationException("Unsupported session.");
         var file = Resolve();
         if (!await CheckSource(file) || Resolve() != file || !WindowsScanner.PersonalSession())
             throw new InvalidOperationException("Could not verify WinGet or the current session.");
-        using var process = Process.Start(StartInfo(file,arguments)) ?? throw new IOException();
+        var start = StartInfo(file,arguments);
+        if (operation == PackageOperation.Detect) start.CreateNoWindow = true;
+        using var process = Process.Start(start) ?? throw new IOException();
+        if (operation == PackageOperation.Detect)
+        {
+            try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(45)); }
+            catch (TimeoutException) { if (!process.HasExited) process.Kill(); throw; }
+            return process.ExitCode;
+        }
         await process.WaitForExitAsync();
         return process.ExitCode;
     }

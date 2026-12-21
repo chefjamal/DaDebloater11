@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -13,6 +12,7 @@ public partial class ActionsPanel : UserControl
         public string Rating => Preferences.Rating(Option.Id);
         public string AutomationId => $"{Option.Id}{(Plan?.Undo == true ? "Undo" : "Change")}";
         public bool Enabled => Plan != null;
+        public string? Current => Plan?.From.ToString();
         public string State => Plan == null ? "Unavailable or conflicting backup" : $"Current · {Plan.From}";
         public string Verb => Plan == null ? "Unavailable" : Plan.AlreadyRestored ? "Clear backup" :
             Plan.Undo ? "Undo…" : Plan.To == Choice.Off ? "Turn off…" : "Turn on…";
@@ -22,6 +22,7 @@ public partial class ActionsPanel : UserControl
     sealed class Entry(Software app, ActionsPanel owner)
     {
         public Software App => app;
+        public string Verb => owner.Operation.SelectedIndex switch { 1 => "Check…", 2 => "Update…", _ => "↓  Install…" };
         public string Glyph => app.Id switch
         {
             "Valve.Steam" => "\uE7FC", "VideoLAN.VLC" => "\uE768", "OBSProject.OBSStudio" => "\uE714",
@@ -48,6 +49,11 @@ public partial class ActionsPanel : UserControl
     }
     readonly List<Software> selection = [];
     InstallBatch? batch;
+    PackageOperation reviewedOperation;
+    void OperationChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Catalog != null && !busy && batch == null) FilterApps();
+    }
     CancellationTokenSource? stopping;
     string lastResults = "";
     bool busy;
@@ -108,7 +114,7 @@ public partial class ActionsPanel : UserControl
     {
         bool Match(ComboBox box, string rating) => box.SelectedIndex <= 0 ||
             rating.Contains((string)((ComboBoxItem)box.SelectedItem).Content, StringComparison.Ordinal);
-        var rows = Preferences.Options.Where(o => Match(Impact,Preferences.Rating(o.Id)) && Match(Risk,Preferences.Rating(o.Id)))
+        var rows = Preferences.Options.Where(o => !Preferences.Personalization(o.Id)).Where(o => Match(Impact,Preferences.Rating(o.Id)) && Match(Risk,Preferences.Rating(o.Id)))
             .Select(Read).ToArray();
         Options.ItemsSource = rows;
         SettingCount.Text = rows.Length == 0 ? "No matches" : $"{rows.Length} settings";
@@ -162,12 +168,16 @@ public partial class ActionsPanel : UserControl
             if (button == ReviewBatch && selection.Count > 0) batch = new InstallBatch(selection);
             else if (button.DataContext is Entry entry && Catalog.Items.Contains(entry)) batch = new InstallBatch([entry.App]);
             else return;
-            Message.Text = "WinGet will contact Microsoft and these publishers in order. Hosts may redirect. " +
+            reviewedOperation = (PackageOperation)Operation.SelectedIndex;
+            Message.Text = reviewedOperation == PackageOperation.Detect ?
+                "Check these exact IDs and scopes using Microsoft WinGet. This may contact Microsoft. Nothing will be installed." :
+                "WinGet will contact Microsoft and these publishers in order. Hosts may redirect. " +
                 "Installers may add startup items. Remove apps separately in Settings. " +
                 (batch.Items.Any(x=>x.Machine) ? "Admin installs require a separate confirmation." : "Decline elevation.");
             Display(string.Join(Environment.NewLine,batch.Items.Select((app,i)=>
                 $"{i+1}. {app.Name} · {app.Id} · {app.InstallKind} · {app.DownloadHost}")));
-            ConfirmAction.Content = batch.Items.Length == 1 ? "Download and install" : $"Install {batch.Items.Length} apps";
+            ConfirmAction.Content = reviewedOperation == PackageOperation.Detect ? "Check installed apps" :
+                reviewedOperation == PackageOperation.Update ? "Update selected apps" : batch.Items.Length == 1 ? "Download and install" : $"Install {batch.Items.Length} apps";
         }
         else return;
         Body.IsEnabled = false;
@@ -179,7 +189,7 @@ public partial class ActionsPanel : UserControl
         if (!Allowed || (batch == null && change == null)) { Reset(); return; }
         var machine = batch?.Items.Where(x=>x.Machine).ToArray() ?? [];
         bool machineApproved = false;
-        if (machine.Length > 0)
+        if (machine.Length > 0 && reviewedOperation != PackageOperation.Detect)
         {
             machineApproved = MessageBox.Show(Window.GetWindow(this),
                 "These installs affect all users and may add services or drivers. Check each Windows administrator prompt. " +
@@ -209,7 +219,7 @@ public partial class ActionsPanel : UserControl
                 StopQueue.IsEnabled = true;
                 StopQueue.Visibility = Visibility.Visible;
                 var results = await approved!.RunAsync(
-                    app => Allowed ? Task.Run(() => SoftwareInstaller.Install(app,machineApproved)) : throw new InvalidOperationException(),
+                    app => Allowed ? Task.Run(() => SoftwareInstaller.Install(app,machineApproved,reviewedOperation)) : throw new InvalidOperationException(),
                     (index,app) => Message.Text = $"{index} of {approved.Items.Length} · {app.Name} · Review any installer prompts.",
                     stop.Token);
                 int completed = results.Count(r=>r.State == QueueItemState.Completed);
@@ -217,6 +227,14 @@ public partial class ActionsPanel : UserControl
                 UpdateCount();
                 status = $"WinGet completed {completed} of {results.Length}. Check Installed apps.";
                 lastResults = string.Join(Environment.NewLine,results.Select(r=>r.Summary));
+                if (reviewedOperation == PackageOperation.Detect)
+                {
+                    status = $"WinGet found {completed} of {results.Length} in the requested scope.";
+                    lastResults = string.Join(Environment.NewLine,results.Select(r=>r.State == QueueItemState.Completed
+                        ? $"{r.App.Name} · Installed" : $"{r.Summary} · Presence unverified"));
+                }
+                else if (reviewedOperation == PackageOperation.Update)
+                    status = $"WinGet reported {completed} successful updates of {results.Length}. Check results for unavailable updates.";
                 if (results.Any(r=>r.State == QueueItemState.Blocked))
                     lastResults += Environment.NewLine + "Stopped. Check the user session, Microsoft App Installer and WinGet source.";
                 LastBatch.Visibility = Visibility.Visible;
@@ -233,13 +251,5 @@ public partial class ActionsPanel : UserControl
         Reset(status);
         if (approved != null && installing && lastResults.Length > 0) Display(lastResults);
         Model.Record(status);
-    }
-    void Captures(object sender,RoutedEventArgs e) => Review("ms-settings:gaming-gamedvr");
-    void Features(object sender,RoutedEventArgs e) => Review("ms-settings:optionalfeatures");
-    void Review(string uri)
-    {
-        if (!Allowed || !Model.Expert || busy) return;
-        try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute=true })?.Dispose(); }
-        catch (System.ComponentModel.Win32Exception) { Reset("Could not open Windows Settings."); }
     }
 }

@@ -87,7 +87,34 @@ internal static class GameTests
             check("Already configured", !Read(f).CanCommit && Blocked(() => Toggle(f)));
         }
 
-        check("Game Mode is profile only", Blocked(() => Preferences.Preview(new Fake(), Preference.GameMode)));
+        foreach (var (id,total,plain) in new[] { (GameProfile.Light,6,6),(GameProfile.Medium,16,15),(GameProfile.Heavy,33,17) })
+        {
+            var mask = PresetSelection.Defaults(id);
+            var filtered = PresetSelection.WithoutAppearance(mask);
+            check($"Preset expansion {id}",PresetSelection.Resolve(id,mask).Length==total &&
+                PresetSelection.Resolve(id,filtered).Length==plain && PresetSelection.Resolve(id,filtered).All(p=>!PresetSelection.Appearance(p)));
+            foreach (var choices in new ulong?[] { null,mask,filtered,PresetSelection.Promotions,PresetSelection.Bit(Preference.LightApps),
+                PresetSelection.Bit(Preference.HideEndTask) | PresetSelection.Bit(Preference.AutoHideScrollbars),
+                Preferences.Options.Aggregate(0UL,(bits,o)=>bits | PresetSelection.Bit(o.Id)) })
+            {
+                var store = new Fake();
+                var start = GameProfiles.Preview(store,id,choices);
+                GameProfiles.Commit(store,start);
+                store.Journal = PresetSelection.Decode(PresetSelection.Encode(store.Journal!));
+                var undo = GameProfiles.Preview(store,GameProfile.Focus);
+                check($"Persist exact selection {id} {choices}",undo.Undo && undo.Backup.Selection==choices &&
+                    store.Values.Keys.Order().SequenceEqual(PresetSelection.Resolve(id,choices).Order()));
+                GameProfiles.Commit(store,undo);
+                check($"Custom undo {id} {choices}",store.Journal==null && start.Matches(GameProfiles.Preview(store,id,choices)));
+            }
+        }
+        check("No settings selected",!GameProfiles.Preview(new Fake(),GameProfile.Heavy,0).CanCommit);
+        check("No noncatalog bits",Blocked(()=>PresetSelection.Resolve(GameProfile.Heavy,1UL<<63)));
+        check("Gaming masks rejected",Blocked(()=>PresetSelection.Resolve(GameProfile.Focus,1)));
+        check("Corrupt mask rejected",Blocked(()=>PresetSelection.Decode([255,2,1])));
+        check("All tool routes fixed",ToolDirectory.Items.All(x=>x.Settings==null ||
+            x.Settings.All(c=>char.IsAsciiLetterOrDigit(c) || c=='-')));
+        check("Direct Game Mode enables absent preference", Preferences.Preview(new Fake(),Preference.GameMode).To==Choice.On);
         var groups = WorkloadDetection.Detect([new("Chrome",2),new("chrome",4.5),new("OBS64",3),
             new("steam",0),new("discord",double.NaN),new("chrome-copy",10),new("game",70)]);
         check("Group only active exact matches", groups.Length == 2 && groups[0] == new WorkloadGroup("Browsers",2,6.5));

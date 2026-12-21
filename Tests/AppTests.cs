@@ -48,7 +48,7 @@ static class AppTests
         foreach (var name in new[] {"Microsoft.WindowsStore","Microsoft.DesktopAppInstaller","Microsoft.Windows.Search",
             "Microsoft.Windows.ShellExperienceHost","Microsoft.GamingServices","Microsoft.SecHealthUI",
             "Microsoft.VCLibs.140.00","Microsoft.NET.Native.Runtime","Microsoft.AAD.BrokerPlugin",
-            "Microsoft.EdgeWebView2","MSTeams","Microsoft.BingNews.Fake","Microsoft.XboxGamingOverlay"})
+            "Microsoft.EdgeWebView2","MSTeams.Fake","Microsoft.BingNews.Fake","Microsoft.XboxGamingOverlay"})
         {
             var item = Package(name) with { Name = news.Name };
             check("Protected " + name, Denied(With(item), item.Identity));
@@ -100,8 +100,8 @@ static class AppTests
         var dashboard = new Dashboard(new Sim(system));
         dashboard.Scan().GetAwaiter().GetResult();
         dashboard.Apps.Visible.First(r => r.Result.Selectable).Selected = true;
-        dashboard.Expert = true;
-        check("Expert preserves selection", dashboard.Apps.Plan.Length == 1);
+        dashboard.ShowClear = true;
+        check("Review filter preserves selection", dashboard.Apps.Plan.Length == 1);
         dashboard.Scan().GetAwaiter().GetResult();
         check("Rescan clears plan", dashboard.Apps.Plan.IsEmpty);
         using var cancelled = new CancellationTokenSource();

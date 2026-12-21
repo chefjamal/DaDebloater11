@@ -11,6 +11,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = model;
+        BuildTools();
+        InventoryPanel.SelectionChanged += (_,e) => { if (e.Source==InventoryPanel && ShellTab.IsSelected) LoadStartup(); };
+        ShowPreset();
         model.Lab.Logged+=model.Record;
         model.Tools.Logged+=model.Record;
         Loaded += async (_,_) => { await model.Scan(); await LoadPage(); };
@@ -26,7 +29,9 @@ public partial class MainWindow : Window
     {
         if(!IsLoaded || !model.Ready || model.Tools.Busy || model.Lab.Busy) return;
         if(Nav.SelectedItem==OverviewPage) ShowPreset();
-        if(Nav.SelectedItem==GamingPage && model.Lab.Hardware==null) await model.Lab.Inspect();
+        if(Nav.SelectedItem==DebloatPage && ShellTab.IsSelected) LoadStartup();
+        if(Nav.SelectedItem==CustomPage) LoadCustom();
+        if(Nav.SelectedItem==InfoPage) await LoadPc();
         if(SelectedTool is {} page && page!=ToolPage.Repairs)
         {
             await model.Tools.Load(page);
@@ -34,35 +39,47 @@ public partial class MainWindow : Window
         }
     }
 
-    async void Navigate(object sender, SelectionChangedEventArgs e)
+    async void Navigate(object sender, SelectionChangedEventArgs e) => await RenderPage();
+    async Task RenderPage()
     {
         if (Pages is null) return;
         bool apps = Nav.SelectedItem == DebloatPage;
         bool actions = Nav.SelectedItem == OptimizePage || Nav.SelectedItem == InstallPage;
         Actions.Visibility = actions ? Visibility.Visible : Visibility.Collapsed;
         if (actions) Actions.ShowPage(Nav.SelectedItem == InstallPage);
-        bool lab = Nav.SelectedItem==GamingPage || Nav.SelectedItem==PerformancePage || Nav.SelectedItem==BenchmarksPage;
-        LabHost.Visibility=lab ? Visibility.Visible : Visibility.Collapsed;
         bool tools=SelectedTool!=null;
         ToolsHost.Visibility=tools ? Visibility.Visible:Visibility.Collapsed;
         if(SelectedTool is {} page) ToolsPanel.ShowPage(page);
-        ReviewBanner.Visibility=apps ? Visibility.Visible : Visibility.Collapsed;
-        ScanButtons.Visibility=lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
-        if(lab) LabPanel.ShowPage(Nav.SelectedItem==GamingPage,Nav.SelectedItem==BenchmarksPage);
+        ScanButtons.Visibility=tools || actions || Nav.SelectedItem==InfoPage ? Visibility.Collapsed : Visibility.Visible;
         InventoryPanel.Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
-        Scroll.Visibility = apps || lab || tools || actions ? Visibility.Collapsed : Visibility.Visible;
+        Scroll.Visibility = apps || tools || actions ? Visibility.Collapsed : Visibility.Visible;
+        int pageIndex = Nav.SelectedItem == OverviewPage ? 0 : Nav.SelectedItem == ReviewPage ? 1 :
+            Nav.SelectedItem == DiagnosticsPage ? 2 : Nav.SelectedItem == HistoryPage ? 3 :
+            Nav.SelectedItem == ToolkitPage ? 4 : Nav.SelectedItem==CustomPage ? 5 : Nav.SelectedItem==InfoPage ? 6 : -1;
         for (int i = 0; i < Pages.Children.Count; i++)
-            Pages.Children[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
+            Pages.Children[i].Visibility = i == pageIndex ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToTop();
         await LoadPage();
     }
 
     // ThemeMode is a preview API in WPF 10. Keep its use confined to presentation.
 #pragma warning disable WPF0001
-    void ThemeClick(object sender, RoutedEventArgs e) =>
-        Application.Current.ThemeMode = ((CheckBox)sender).IsChecked == true ? ThemeMode.Light : ThemeMode.Dark;
+    void ThemeClick(object sender, RoutedEventArgs e)
+    {
+        bool light = ((CheckBox)sender).IsChecked == true;
+        Application.Current.ThemeMode = light ? ThemeMode.Light : ThemeMode.Dark;
+        void Set(string key, string day, string night) => Resources[key] =
+            new System.Windows.Media.BrushConverter().ConvertFromString(light ? day : night)!;
+        Set("Canvas","#F3F6F9","#000000");
+        Set("Rail","#E9EFF4","#000000");
+        Set("Panel","#FFFFFF","#0D0E10");
+        Set("Ink","#19232D","#EDF2F8");
+        Set("Accent","#006952","#56DFBB");
+        Set("Edge","#CBD6DF","#303235");
+        HighlightPreset();
+    }
 #pragma warning restore WPF0001
-    void ReviewClick(object sender, RoutedEventArgs e) => Nav.SelectedIndex = 1;
+    void ReviewClick(object sender, RoutedEventArgs e) => Nav.SelectedItem = ReviewPage;
     void ClearClick(object sender, RoutedEventArgs e) => model.Apps.Clear();
     void CleanupClick(object sender, RoutedEventArgs e)
     {

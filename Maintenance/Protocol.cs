@@ -33,7 +33,7 @@ internal static class Protocol
     // Only fixed binary fields travel from a lower integrity process to the broker.
     internal static byte[] Encode(Request request)
     {
-        var index = Debloat.ReviewedFamilies.IndexOf(request.Family);
+        var index = Debloat.MaintenanceFamilies.IndexOf(request.Family);
         Require(index >= 0 && Enum.IsDefined(request.Action) && request.Nonce != Guid.Empty);
         return [1, (byte)request.Action, (byte)index, .. request.Nonce.ToByteArray()];
     }
@@ -41,8 +41,8 @@ internal static class Protocol
     internal static Request Decode(ReadOnlySpan<byte> data, Guid challenge)
     {
         Require(data.Length == 19 && data[0] == 1 && Enum.IsDefined((ActionKind)data[1]) &&
-            data[2] < Debloat.ReviewedFamilies.Length && challenge != Guid.Empty && new Guid(data[3..]) == challenge);
-        return new((ActionKind)data[1], Debloat.ReviewedFamilies[data[2]], challenge);
+            data[2] < Debloat.MaintenanceFamilies.Length && challenge != Guid.Empty && new Guid(data[3..]) == challenge);
+        return new((ActionKind)data[1], Debloat.MaintenanceFamilies[data[2]], challenge);
     }
 
     internal static void Validate(Ticket ticket, Request request, string sid)

@@ -91,6 +91,11 @@ internal static class PreferenceTests
             string[] expected = ["install","--id",app.Id,"--exact","--source","winget","--scope",app.Machine ? "machine" : "user","--no-upgrade"];
             if (app.Format=="portable") expected=[..expected,"--installer-type","portable"];
             check($"Scope exact {app.Id}",SoftwareCatalog.InstallArguments(app).SequenceEqual(expected));
+            var upgrade = SoftwareCatalog.InstallArguments(app,PackageOperation.Update);
+            var detect = SoftwareCatalog.InstallArguments(app,PackageOperation.Detect);
+            check($"Scoped update {app.Id}",upgrade[0]=="upgrade" && upgrade.Skip(1).SequenceEqual(expected.Skip(1).Where(x=>x!="--no-upgrade")));
+            check($"Read-only detection {app.Id}",detect[0]=="list" && detect[^1]=="--disable-interactivity" &&
+                detect.Skip(1).Take(7).SequenceEqual(expected.Skip(1).Take(7)) && detect.Length==9);
             check($"Metadata {app.Id}",Uri.CheckHostName(app.DownloadHost)==UriHostNameType.Dns &&
                 app.Format is "portable" or "user" or "appx" or "msix" or "machine" && SoftwareCatalog.Find(app.Id,app.Category).Contains(app));
             check($"Reject forged format {app.Id}",Blocked(()=>SoftwareCatalog.InstallArguments(app with { Format="--override" })));

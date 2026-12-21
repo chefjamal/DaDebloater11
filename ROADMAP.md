@@ -1,4 +1,9 @@
 # Delivery gates
+
+## 0.19 development
+
+The compact OLED layout is implemented. Review localized device labels and recovery of older gaming settings in the next client validation pass.
+
 1. Read-only desktop, local inventory, evidence catalog, compatibility, preview, log and tests. Ship a framework-dependent portable preview.
 2. Simulation implemented for verified backup, journal, drift checks and crash recovery. Broker design documented. Before real writes, review broker isolation, production storage, restore points, reboot handling and authorized snapshot VM tests.
 3. Implemented current-user package inventory, dependency-aware review, desktop and startup registrations. Guided cleanup now covers ten manual workflows including startup load, background permissions and promotions. Direct execution and profile selection remain gated. Safe, Gaming, Maximum Performance and granular Expert plans require review. Keep irreversible removals manual.
@@ -14,6 +19,15 @@
 12. Development adds three reversible debloat presets, impact and risk filters, category icons and 258 catalog entries. Validate settings and machine-scope install behavior before promotion. Automatic package deletion and system service changes stay outside the presets.
 
 13. Overview now supports explicit removal for five exact app families, per-app recovery and Store fallback. Verify true package eligibility, interrupted deployment, local registration, Store reinstall and data-loss warnings on an authorized disposable Windows client before release.
+14. Custom presets, appearance exclusion, scoped WinGet updates and simplified navigation are in development. Verify actual Windows behavior and rollback before promoting the download.
+
+15. Verify the compact picker at different display scales, local icon fallback, independent app removal and recovery and the two new UI preferences in a future authorized Windows lab.
+
+16. Validate eligibility and reinstallation on clean Windows builds, including Teams variants and promoted shortcuts. Verify privacy changes and history effects in a disposable guest. The separately confirmed admin design remains unenrolled.
+
+17. Check startup and pin changes across sign-in, approval drift and supported Start layouts. Review the machine preferences broker with a signed, protected installation before enrollment.
+18. Validate compact navigation, settings defaults, driver inventory and power plans on supported desktops, laptops, Modern Standby devices and localized Windows clients.
+
 ## Feature priorities
 Keep the [public feature guide](README.md#find-the-right-tool) and [app catalog](CATALOG.md) in sync with each preview. Distinguish manual Windows Settings steps, direct changes and test-only workflows.
 

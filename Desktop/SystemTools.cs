@@ -52,7 +52,7 @@ public sealed class SystemTools(ICheckup? source, Connectivity network) : INotif
     public ImmutableArray<RepairGuide> Guides => RepairPolicy.Guides;
     public bool Personal => pc is { Managed: false } && Planner.Supported(pc, DateOnly.FromDateTime(DateTime.Today));
     public string PrivacyNotice => Personal ?
-        "Preferences may differ from effective access. Review individual permissions in Windows Settings. Save original values before changing them." :
+        "Preferences may differ from effective access. Hover for guidance." :
         "Device support or management is unverified. Read-only inventory only.";
     public string RepairState => RepairPolicy.Block(pc, Health, DateOnly.FromDateTime(DateTime.Today)) ??
         "Basic checks passed. This does not establish corruption. The unsigned desktop cannot execute repairs.";

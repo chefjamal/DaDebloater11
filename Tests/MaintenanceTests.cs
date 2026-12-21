@@ -178,6 +178,7 @@ internal static class MaintenanceTests
 
     internal static async Task Run(Action<string, bool> check, Snapshot basis)
     {
+        await ShellTests.Run(check);
         await RecoveryTests(check, basis);
         var request = New();
         var wire = Protocol.Encode(request);

@@ -1,4 +1,22 @@
 # Public preview handoff
+
+## 0.19 development
+
+Overview handles earlier gaming backups. Optimize opens directly to settings. Validate older receipts in the next authorized offline guest cycle. Check localized placeholder names and high DPI. No live changes in this iteration.
+
+## 0.18 handoff
+PC Info, Customize Preferences, compact inventory and installation rows, and Optimize with Gaming profiles replace the earlier navigation. Presets select 6, 16 and 33 changes. Startup and Start menu are under App inventory. The machine route is implemented in Maintenance and remains unenrolled. No guest or real configuration writes were requested during this iteration. Preserve the existing published download until client validation. Test policy refresh, sign-in, unknown startup approval formats, replaced launch entries, multiple languages, power permissions, layout drift and the active plan journal in an authorized guest.
+
+## 0.16 development handoff
+50 desktop app families, 40 preferences, explicit keep review, local bulk recovery and an eleven-choice promotions selection. Confirmed 48 Store product-to-family mappings from the US public Microsoft display catalog. Teams uses two unverified family links. Store listings do not prove availability on any particular device. The separate admin design is documented in MAINTENANCE.md. No live removal, rollback or registry writes tested. Preserve the published preview until live validation.
+
+## 0.15 development handoff
+Overview exposes a compact 34-item selection with direct and guided routes separated. Inventory can independently remove selected eligible apps after confirmation. Restore opens existing receipts. Offline marks and local Store logos are presentation only. Live Windows validation of removal, recovery, taskbar behavior, scrollbars and Undo remains pending. Keep the 0.11 public download unchanged.
+
+## 0.14 development handoff
+Overview supports custom presets, an appearance exclusion and separate app recovery. Seven primary pages replace Expert and the standalone measurement pages. Tools holds secondary workflows. Install apps supports explicit scoped checks and upgrades. Preserve the legacy backup order when extending presets.
+Local Debug and extended Release passed 2,888 and 2,908 checks respectively. Lab simulation, release tests and unsigned packaging passed. No live validation of the new preferences, app removal, WinGet updates or recovery. Keep the 0.11 public download until live validation. See QA.md for remaining work.
+
 ## 0.13 development handoff
 Development stays on codex/debloat-presets. Overview owns the new removal selector and Restore apps list. The inventory selection remains review-only. Checked apps stay installed. App recovery entries are separate from settings Undo. The public ZIP remains on 0.11. Live testing is paused by request. No new VM, guest or host deployment was performed. See QA.md for remaining checks.
 

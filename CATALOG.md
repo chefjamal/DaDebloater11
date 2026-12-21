@@ -1,6 +1,29 @@
 # Install apps
 
+## 0.19 development
+
+Optimize shows individual settings. Customize, startup and Privacy use labeled status indicators where available. PC Info shows capacity and named hardware, with common generic device descriptions excluded. Tools groups shortcuts and manual guidance by task.
+
+## 0.18 desktop controls
+**App inventory → Startup and Start menu** manages recognized current-user Run approvals, separately from uninstalling software. [StartupCatalog](Core/ShellChanges.cs) has 39 exact registration names, including alternate names for some apps. Other sources remain read-only. App rows use Details for identity, publisher, dependency and risk information. Install apps displays scope on every row and exact IDs in search, tooltips and confirmation.
+
+## Optional app removal · 0.16
+The [fixed catalog](Core/ProfileApps.cs) lists exact identifiers, local data risks and Store links. A check in **Choose apps to keep** protects that app. All eligible packages are initially kept unless already selected for removal. Only healthy current-user Store packages with verified identity and dependencies qualify. Desktop installers, sign-in entries, Start pins and provisioned apps are separate. A reinstallation cannot restore local app data.
+
+- **Light** includes Microsoft News, MSN Weather, Windows Tips, Microsoft 365 Copilot hub, MSN Money, TikTok, Instagram, Facebook, Netflix, Spotify, Prime Video, Disney+, LinkedIn, Pinterest, Candy Crush Saga, Candy Crush Soda Saga.
+- **Medium additions** includes Microsoft Solitaire Collection, Feedback Hub, Microsoft Copilot, Get Help, Phone Link, 3D Viewer, Teams personal, Microsoft Teams, Quick Assist, Power Automate, Microsoft Journal, WhatsApp, Adobe Express, Adobe Photoshop Express, Microsoft Whiteboard, Microsoft Messaging.
+- **Heavy additions** includes Microsoft To Do, Microsoft Clipchamp, Outlook for Windows, People, Sticky Notes, OneNote for Windows, Media Player, Movies & TV, Sound Recorder, Clock, Camera, Photos, Paint, Snipping Tool, Calculator, Notepad, Xbox app, Windows Scan.
+
+48 Store IDs matched Microsoft catalog metadata. The two Teams variants use family links and may require manual recovery from Store Library. Reinstalling a different family does not fulfill the original receipt.
+
+## Software installation
+
+0.15 includes 146 catalog matches with locally bundled brand or publisher artwork from [Simple Icons](https://github.com/simple-icons/simple-icons) versions 11.15.0, 13.21.0 and 16.41.0 ([CC0 and brand rights](https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md)). Other entries use letter tiles. The installed inventory also requests local Store package logos from Windows. Check the package ID and installation scope before confirming.
+
+
 [Back to setup](README.md) · [Queue instructions](README.md#install-apps)
+
+In 0.14 choose **Check installed** for a [WinGet list](https://learn.microsoft.com/en-us/windows/package-manager/winget/list) query or **Update** for a [WinGet upgrade](https://learn.microsoft.com/en-us/windows/package-manager/winget/upgrade) of selected entries. A different installation scope may prevent a match. Updates can contact publishers and run installers. Profile Undo cannot reverse them.
 
 The development catalog has 258 entries. Steam and portable VLC appear first. The released 0.11 ZIP has 223 entries. All 35 additions were checked against Microsoft package metadata only. Each ID links to the corresponding WinGet manifests. Versions and hosts can change.
 

@@ -1,4 +1,13 @@
 # Gaming and measurement guide
+
+## 0.19 development
+
+Gaming profiles and paired samples are no longer in the desktop navigation. Earlier backups can be undone from Overview. The sections below document previous versions and engine behavior.
+
+In 0.18 use **Optimize → Gaming profiles** for profiles and opt-in paired activity samples. PC Info lists active and available power plans. Keep the same plan for both samples. Ultimate Performance can increase heat and power use and provides no guaranteed frame-rate benefit.
+
+In 0.14 the desktop keeps paired activity samples in Gaming. Standalone Performance and Benchmark screens are retired. Earlier screen and export instructions below refer to older builds. Engine and fixture checks remain available.
+
 ## Compare a gaming profile
 Choose a profile in Gaming, run **Sample before** on a repeatable scene, review and apply, then run **Sample after**. Repeat at least three times per side. Undo before switching profiles. Reset samples to start a new experiment. Trials hold up to 40 ten-second samples in memory, separate from Performance exports. Profile checks cover the endpoints. Keep scene, driver, cache and power conditions constant yourself. Changed plans or power sources suppress deltas. Unknown power readings cannot verify stability.
 

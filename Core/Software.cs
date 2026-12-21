@@ -10,6 +10,8 @@ public sealed record Software(string Name, string Id, string Category, string Do
     public string InstallKind => Format switch { "machine" => "All users · Admin", "portable" => "Portable", "user" => "User setup", _ => "Windows package" };
 }
 
+public enum PackageOperation { Install, Detect, Update }
+
 public static class SoftwareCatalog
 {
     public static ImmutableArray<Software> Items { get; } =
@@ -287,10 +289,19 @@ public static class SoftwareCatalog
             .ThenBy(i=>i.Name,StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
-    public static string[] InstallArguments(Software item)
+    public static string[] InstallArguments(Software item, PackageOperation operation = PackageOperation.Install)
     {
         if (!Items.Contains(item)) throw new ArgumentException("Unknown catalog entry.");
-        string[] args = ["install","--id",item.Id,"--exact","--source","winget","--scope",item.Machine ? "machine" : "user","--no-upgrade"];
+        var verb = operation switch
+        {
+            PackageOperation.Install => "install",
+            PackageOperation.Detect => "list",
+            PackageOperation.Update => "upgrade",
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+        string[] args = [verb,"--id",item.Id,"--exact","--source","winget","--scope",item.Machine ? "machine" : "user"];
+        if (operation == PackageOperation.Detect) return [..args,"--disable-interactivity"];
+        if (operation == PackageOperation.Install) args = [..args,"--no-upgrade"];
         return item.Format == "portable" ? [..args,"--installer-type","portable"] : args;
     }
 

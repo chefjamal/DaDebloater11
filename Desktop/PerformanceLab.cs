@@ -13,7 +13,6 @@ public sealed class PerformanceLab(IMeter? meter) : INotifyPropertyChanged
     readonly List<Run<FrameRun>> frames = [];
     CancellationTokenSource? active;
     public GamingInfo? Hardware { get; private set; }
-    public bool Expert { get; set; }
     public double? FreePercent { get; set; }
     public bool Busy => active != null;
     public bool Ready => !Busy;
@@ -69,7 +68,7 @@ public sealed class PerformanceLab(IMeter? meter) : INotifyPropertyChanged
             yield return new("Thermal throttling", "Unavailable without reliable device telemetry.");
         }
     }
-    public IEnumerable<Fact> Advice => Hardware is { } h ? GamingAdvice.Review(h, LastSample, LastFrame, FreePercent, Expert) : [];
+    public IEnumerable<Fact> Advice => Hardware is { } h ? GamingAdvice.Review(h, LastSample, LastFrame, FreePercent, false) : [];
     public IEnumerable<Fact> Top => LastSample?.TopCpu.Select(x => new Fact(x.Process, $"{x.CpuPercent:F2}% of one logical CPU")) ?? [];
     public string SampleSummary => LastSample is { } s ?
         $"{s.Readings[^1].Seconds:F1} s   ·   {s.Power ?? "Unknown power"}   ·   {s.Plan ?? "Unknown plan"}" +

@@ -10,6 +10,12 @@ public partial class ToolsPanel : UserControl
     ToolPage page;
     public ToolsPanel() => InitializeComponent();
 
+    void QuickPrivacy(object sender, RoutedEventArgs e)
+    {
+        if (page == ToolPage.Privacy && Model.Personal && Window.GetWindow(this) is MainWindow shell)
+            shell.ReviewPrivacy();
+    }
+
     public void ShowPage(ToolPage selected)
     {
         page = selected;

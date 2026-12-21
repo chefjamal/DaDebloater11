@@ -34,7 +34,7 @@ public static partial class PersonalSettings
             ProfileApps.Check(host, profile, apps, Today);
             if (plan != null)
             {
-                if (!GameProfiles.Preview(store, profile).Matches(plan)) throw new InvalidOperationException();
+                if (!GameProfiles.Preview(store, profile, plan.Backup.Selection).Matches(plan)) throw new InvalidOperationException();
                 if (plan.CanCommit) GameProfiles.Commit(store, plan);
             }
             foreach (var app in apps)

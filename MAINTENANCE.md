@@ -1,4 +1,16 @@
 # Maintenance · validation build only
+## 0.17–0.18 implementation
+Maintenance includes a machine preferences review and Undo for long paths, logon status messages, acrylic blur, activity feed and Delivery Optimization peer downloads. Each frame has a distinct type byte, one compiled operation ID, an Undo bit and the session challenge. The broker checks trust, the peer, Windows eligibility, servicing state and original DWORD before any write. The registry store holds the nonce and an authenticated receipt. The client and broker require separate consent. The client remains outside the portable ZIP. Signing, protected installation, recovery review and disposable client testing are still required for enrollment. An absent value is restored by deleting that value. Newly created parent keys may remain. No automatic replay.
+
+## 0.16 design for separate administrator confirmation
+The portable UI stays unelevated. Personal presets, bulk removal and Undo cannot include machine requests. Keep the existing unsigned broker unenrolled. A future signed Maintenance build should offer a distinct **All users** review for one compiled operation at a time, starting with long-path support.
+
+1. The desktop displays the expected previous state, requested state, restart implications, affected users and rollback limitations. Cancel is the default. No silent consent or chained elevation.
+2. Launch only the installed, signed Maintenance client. Windows owns the UAC prompt. Bind both ends of a one-use request to verified binaries, session, caller and nonce using a new protocol version. Accept only operation IDs and expected typed states. Never accept paths, commands or registry names from the desktop.
+3. Independently recheck Windows version, policy and management status, concurrent work, restore capability and the original value. Show an elevated confirmation with the actual change. Refuse on mismatch, denied elevation or unknown eligibility.
+4. Save a protected machine receipt including absence, type and original value, verify it, apply the single reviewed change, then read back the result. A failure retains the receipt and blocks new actions. Never replay a write automatically.
+5. Undo uses the same approval path and restores only when the current value still matches the recorded target. Require signed installation, cancellation, crash, drift and rollback tests on an authorized disposable Windows client before enrollment. This design adds no execution route for security weakening, service lists or boot changes.
+
 
 The normal desktop and ZIP remain read-only. Maintenance is a separate Windows executable with a client and a one-request broker. The repository has no enrolled signing certificate. Main exits with code 10 before opening a window, asking for elevation, connecting a pipe or touching the journal. No runtime configuration enables it. There is no signed installation package.
 

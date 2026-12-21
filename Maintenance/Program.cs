@@ -26,10 +26,10 @@ internal static class Program
                 Text =
                 "Current user only. Choose a package family, then review the exact version. Administrator approval is required for recovery records. Local data cannot be restored."
             });
-            var families = new ComboBox { ItemsSource = Debloat.ReviewedFamilies, Margin = new Thickness(0, 14, 0, 14) };
+            var families = new ComboBox { ItemsSource = Debloat.MaintenanceFamilies, Margin = new Thickness(0, 14, 0, 14) };
             panel.Children.Add(families);
             var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) };
-            var window = new Window { Title = "DaDebloater11 maintenance", Content = panel, Width = 510, Height = 510 };
+            var window = new Window { Title = "DaDebloater11 maintenance", Content = new ScrollViewer { Content=panel }, Width = 510, Height = 510 };
             window.Closing += (_, e) => e.Cancel = !panel.IsEnabled;
             foreach (var kind in new[] { ActionKind.Remove, ActionKind.Restore })
             {
@@ -80,6 +80,25 @@ internal static class Program
                 finally { panel.IsEnabled = true; }
             };
             panel.Children.Add(review);
+            panel.Children.Add(new TextBlock { Text="Windows preferences · all users",Margin=new Thickness(0,16,0,6) });
+            var tweaks=new ComboBox { ItemsSource=MachineTweaks.Options,DisplayMemberPath="Title" };
+            panel.Children.Add(tweaks);
+            foreach (bool undo in new[] { false,true })
+            {
+                var change=new Button { Content=undo ? "Undo machine change…" : "Review machine change…",Padding=new Thickness(8) };
+                change.Click += async (_,_) =>
+                {
+                    if (tweaks.SelectedItem is not MachineOption option ||
+                        MessageBox.Show(window,$"{(undo?"Undo":"Apply")} for all users?\n\n{option.Title}\n\nWindows will ask for administrator permission. Review the exact values before continuing.",
+                        "Machine change",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
+                    panel.IsEnabled=false;
+                    try { status.Text=await Task.Run(()=>Channel.ChangeMachine(option.Id,undo)) ?
+                        "Machine value verified. Restart may be needed." : "Declined."; }
+                    catch (Exception) { status.Text="Blocked or unconfirmed. Verify the current value and any saved Undo before retrying."; }
+                    finally { panel.IsEnabled=true; }
+                };
+                panel.Children.Add(change);
+            }
             panel.Children.Add(status);
             return app.Run(window);
         }

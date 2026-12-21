@@ -35,7 +35,7 @@ if ($VerifyInstallers) {
 $signer = Confirm-LabPackage $Package $Sha256
 $interactive = [bool]($UpgradePackage -or $UpgradeSha256)
 $automated = $PSBoundParameters.ContainsKey('ProbeSha256')
-if ($VerifyExport -and !$automated) { throw 'Report test requires the signed automatic probe' }
+if ($VerifyExport) { throw 'The report export page was retired in 0.14. Use the existing gaming probe for activity samples.' }
 if ($VerifyPreferences -and (!$automated -or $VerifyExport)) { throw 'Preference testing requires its own automated cycle' }
 if ($automated) {
     if (!$interactive) { throw 'Automated launch requires an upgrade pair' }

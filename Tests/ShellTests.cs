@@ -1,0 +1,115 @@
+using DaDebloater11;
+using DaDebloater11.Maintenance;
+using System.IO;
+using System.Security;
+
+internal static class ShellTests
+{
+    sealed class Host : IMachineHost,IDisposable
+    {
+        internal byte State=2;
+        internal bool Allow=true,Fail;
+        internal int Writes;
+        public Task Check()=>Task.CompletedTask;
+        public bool Confirm(string message)=>Allow;
+        public byte Read(MachineOption option)=>State;
+        public IDisposable RestorePoint()=>this;
+        public void Dispose() { }
+        public void Write(MachineOption option,byte state)
+        {
+            Writes++;
+            if (Fail) throw new IOException();
+            State=state;
+        }
+    }
+
+    sealed class PowerHost : IPlanHost
+    {
+        internal Guid Active=Guid.NewGuid();
+        internal PlanChange? Record;
+        internal bool Refuse,Missing;
+        public Guid Current()=>Active;
+        public bool Exists(Guid id)=>!Missing;
+        public PlanChange? Saved()=>Record;
+        public void Save(PlanChange? change)=>Record=change;
+        public void Activate(Guid id) { if (!Refuse) Active=id; }
+    }
+
+    internal static async Task Run(Action<string,bool> check)
+    {
+        static bool Invalid(Action action)
+        {
+            try { action(); return false; }
+            catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException) { return true; }
+        }
+        var power=new PowerHost();
+        var plan=new PlanChange(power.Active,Guid.NewGuid());
+        PerformancePlans.Commit(power,plan,false);
+        check("Verified plan switch",power.Active==plan.Target && power.Record==plan);
+        power.Active=Guid.NewGuid();
+        check("Protect external plan change",Invalid(()=>PerformancePlans.Commit(power,plan,true)));
+        power.Active=plan.Target;
+        PerformancePlans.Commit(power,plan,true);
+        check("Restore prior plan",power.Active==plan.Original && power.Record==null);
+        power.Missing=true;
+        check("Missing plan rejected",Invalid(()=>PerformancePlans.Commit(power,plan,false)));
+        power.Missing=false;
+        power.Refuse=true;
+        bool refused=false;
+        try { PerformancePlans.Commit(power,plan,false); } catch(IOException) { refused=true; }
+        check("Denied change verified",refused && power.Active==plan.Original && power.Record==plan);
+        PerformancePlans.Commit(power,plan,true);
+        check("Reconcile unchanged plan",power.Record==null);
+        for (int mask=0;mask<32;mask++)
+            check("Ultimate eligibility "+mask,PerformancePlans.CanCreate((mask&1)>0,(mask&2)>0,(mask&4)>0,(mask&8)>0,(mask&16)>0)==(mask==7));
+        check("Preserve Num Lock flags",PersonalSettings.NextFeature(PersonalFeature.NumLock,2147483648)==2147483650 &&
+            PersonalSettings.NextFeature(PersonalFeature.NumLock,2147483651)==2147483649);
+        check("Search icon conversions",PersonalSettings.NextFeature(PersonalFeature.SearchIcon,3)==1 &&
+            PersonalSettings.NextFeature(PersonalFeature.SearchIcon,1)==0);
+        check("Start policies have unique targets",Enum.GetValues<StartRule>().Select(rule=>StartRules.Describe(rule).Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count()==5);
+        check("Startup catalog unique",StartupCatalog.Items.DistinctBy(x=>x.Key,StringComparer.OrdinalIgnoreCase).Count()==StartupCatalog.Items.Length);
+        check("Startup approval flags", StartupCatalog.Enabled(null) && StartupCatalog.Enabled([2,0,0,0,0,0,0,0,0,0,0,0]) &&
+            !StartupCatalog.Enabled(StartupCatalog.Disable(100)) && !StartupCatalog.Enabled([2]));
+        StartPin[] pins=[new("packagedAppId","MSTeams_8wekyb3d8bbwe!App"),new("desktopAppId","Microsoft.Windows.Explorer"),
+            new("desktopAppLink",@"%APPDATA%\Microsoft\Windows\Start Menu\Programs\Sample.lnk")];
+        var original=StartPins.Encode(pins);
+        var filtered=StartPins.Filter(original,[pins[0]]);
+        check("Selective pin removal preserves other items",StartPins.Parse(filtered).SequenceEqual(pins.Skip(1)) &&
+            StartPins.Parse(original).SequenceEqual(pins) && pins[0].KnownApp=="Microsoft Teams");
+        check("Reject ambiguous or unsupported pins",Invalid(()=>StartPins.Encode([pins[0],pins[0]])) &&
+            Invalid(()=>StartPins.Encode([new("folder","X")])) && Invalid(()=>StartPins.Filter(filtered,[pins[0]])) &&
+            Invalid(()=>StartPins.Encode([new("desktopAppLink",@"\\host\share\x.lnk")])) &&
+            Invalid(()=>StartPins.Encode([new("desktopAppLink",@"%APPDATA%\Microsoft\Windows\Start Menu\Programs\..\bad.lnk")])));
+        foreach (var option in MachineTweaks.Options)
+        {
+            var host=new Host();
+            var store=new MaintenanceTests.Storage();
+            Task<bool> Send(bool undo,Guid nonce)=>MachineTweaks.Run(host,store,MachineTweaks.Frame(option.Id,undo,nonce),nonce,"synthetic");
+            async Task<bool> Refused(Task<bool> attempt)
+            {
+                try { await attempt; return false; }
+                catch (Exception ex) when (ex is SecurityException or IOException) { return true; }
+            }
+            host.Allow=false;
+            check("Explicit refusal "+option.Id,!await Send(false,Guid.NewGuid()) && host.Writes==0);
+            host.Allow=true;
+            var id=Guid.NewGuid();
+            check("Simulated machine apply "+option.Id,await Send(false,id) && host.State==option.Target);
+            check("Replay blocked "+option.Id,await Refused(Send(false,id)));
+            host.State=(byte)(1-option.Target);
+            check("External change protected "+option.Id,await Refused(Send(true,Guid.NewGuid())));
+            host.State=option.Target;
+            check("Restore absence "+option.Id,await Send(true,Guid.NewGuid()) && host.State==2);
+            host.Fail=true;
+            check("Interrupted machine action "+option.Id,await Refused(Send(false,Guid.NewGuid())) &&
+                await Send(true,Guid.NewGuid()) && host.State==2);
+            host.Fail=false;
+            host.State=(byte)(1-option.Target);
+            check("Existing DWORD round trip "+option.Id,await Send(false,Guid.NewGuid()) &&
+                await Send(true,Guid.NewGuid()) && host.State==1-option.Target);
+            store.History["Machine.v1."+option.Id][2]^=1;
+            check("Modified receipt rejected "+option.Id,await Refused(Send(false,Guid.NewGuid())));
+        }
+    }
+}

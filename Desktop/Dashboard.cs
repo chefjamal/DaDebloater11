@@ -10,7 +10,7 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
 
     Snapshot? sample;
     CancellationTokenSource? active;
-    bool expert, showClear;
+    bool showClear;
     public bool ShowClear { get => showClear; set { showClear = value; Refresh(); } }
     string filter = "";
     string category = "All categories";
@@ -18,15 +18,15 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
     public string Status { get; private set; } = "Ready to scan";
     public bool Busy => active != null;
     public bool Ready => !Busy;
-    public bool Expert { get => expert; set { expert = value; Lab.Expert=value; Lab.Notify(); risk = "All levels"; UpdatePlan(); } }
+
     public PerformanceLab Lab { get; } = new(scanner as IMeter);
     public SystemTools Tools {get;}=new(scanner as ICheckup,WindowsScanner.NetworkTest());
     public string Filter { get => filter; set { filter = value; Refresh(); } }
     public string Category { get => category; set { if (value != null && value != category) { category = value; Refresh(); } } }
     public string Risk { get => risk; set { if (value != null && value != risk) { risk = value; Refresh(); } } }
     static readonly string[] StandardLevels = ["All levels","Low"];
-    static readonly string[] ExpertLevels = ["All levels","Low","Experimental"];
-    public string[] Levels => Expert ? ExpertLevels : StandardLevels;
+
+    public string[] Levels => StandardLevels;
     public ObservableCollection<string> Log { get; } = [];
     public AppReview Apps { get; private set; } = new(null);
     public IEnumerable<Fact> Facts => sample?.Facts ?? [];
@@ -51,8 +51,8 @@ public sealed class Dashboard(IScanner scanner) : INotifyPropertyChanged
     }
     void UpdatePlan()
     {
-        Plan = sample == null ? [] : Planner.Preview(sample,Expert);
-        if (sample != null) Record($"Preview · {(Expert ? "Expert" : "Standard")} · {Summary}");
+        Plan = sample == null ? [] : Planner.Preview(sample,false).Where(d => d.Rule.Id != Probe.Memory).ToArray();
+        if (sample != null) Record($"Preview · {Summary}");
         Refresh();
     }
     public void Cancel() => active?.Cancel();

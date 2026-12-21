@@ -1,4 +1,21 @@
 # Test matrix
+
+## 0.19 development
+
+Check both themes, current-state colors, absent gaming navigation, driver and specification filtering, and all eleven privacy rows. With a guest backup from 0.18, separately verify Overview Undo and receipt clearance before release.
+
+## 0.18 development checks
+Locked restore, Debug (3,296 checks), Release with security analysis and extended tests (3,316 checks), WPF navigation, read-only scan, lab simulation, release tests and unsigned ZIP/MSIX packaging passed. Layout renders were reviewed locally. Startup flag handling, layout filtering, machine rollback, all 32 power eligibility combinations, active plan drift, interrupted plan activation and restoration were tested with synthetic state. Live user changes, power plan creation, re-login, package removal and elevation remain unvalidated pending the combined disposable Windows 11 test.
+
+## 0.16 development checks
+Locked restore, Debug (3,211 checks), extended Release (3,231 checks including WPF, read-only scan and fixtures), lab simulation, release scripts and unsigned package validation passed. The sandbox denied a simulated maintenance pipe. The normal Windows rerun passed. Tests cover each of 50 fake package families, bulk removal with reverse-order restoration, frozen maintenance indexes and promotion Undo. Microsoft metadata matched 48 Store IDs. Neither the two Teams family links nor actual uninstall, restore, policy effects or registry writes were live-tested.
+
+## 0.15 development checks
+Locked restore, Debug (2,930 checks), extended Release (2,950 checks), simulated lab, release tests and unsigned packaging passed. Tested three-column selection, appearance filtering, all-preference simulated recovery, offline icon construction, Steam and VLC artwork, and the empty selection path in App inventory. No confirmation of a live uninstall or settings change. Verify actual Windows package icons, taskbar behavior, scrollbar behavior, removal and recovery separately in an authorized guest.
+
+## 0.14 development checks
+Locked restore, Debug (2,888 checks), extended Release (2,908 checks including read-only scan, WPF and PresentMon fixtures), simulated lab, release tests and unsigned ZIP/MSIX packaging passed locally. Coverage includes preset filtering, custom selections, old backup decoding, simulated recovery and fixed WinGet arguments. No live changes, network diagnostics or deployments. Before release, test the new controls and Undo across restarts, actual WinGet scope matching, Store recovery and Tools destinations on supported Windows clients.
+
 ## 0.13 development checks
 Debug passed 2,150 checks and extended Release passed 2,170 with locked restore, WPF navigation, read-only scan and PresentMon fixtures. The lab simulation and release script checks passed. Synthetic package cases verify tier membership, keeping every other app, identity drift, duplicate or untrusted requests, missing dependency evidence, management, nonremovability, lost or substituted receipts, interrupted removal, retained recovery after registration failure and external reinstall reconciliation. UI checks toggle a keep checkbox only if eligible apps are present. They never confirm deployment.
 

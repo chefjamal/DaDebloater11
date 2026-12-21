@@ -1,39 +1,45 @@
 # DaDebloater11
 
-Review what starts with Windows, adjust your taskbar and animations, and install multiple apps from one list. DaDebloater11 also helps you measure whether a change made a difference in your games.
+Review what starts with Windows, adjust your taskbar and animations, and install multiple apps from one list.
 
-**[Download the Windows 11 x64 ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.11.0-preview/DaDebloater11-0.11.0-preview-x64-Unsigned.zip)** · [Release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.11.0-preview) · [Browse the development catalog](CATALOG.md)
+**[Download the Windows 11 x64 ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.19.0-preview/DaDebloater11-0.19.0-preview-x64-Unsigned.zip)** · [Release notes](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.19.0-preview) · [Browse the catalog](CATALOG.md)
 
-**v0.11.0 · Unsigned preview** · Portable · Requires [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+**v0.19.0 · Unsigned preview** · Portable · Requires [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
-### Development branch · 0.13
+### What’s in the 0.19 preview
 
-The downloadable ZIP above is the tested 0.11 build. The following additions are in source and await live validation.
+Dark mode uses a black canvas. Green means on or allowed, red means off or denied, and gray means default or unconfirmed. PC Info shows RAM capacity and named devices. Use Overview to undo a saved gaming profile from an earlier preview.
+
+This preview passed non-destructive tests. Live Windows 11 validation of the new changes is pending. Back up app data before removal.
 
 |Overview preset|Settings|Optional app removal for this account|
 |---|---|---|
-|Light Debloat|3 · Fewer tips and prompts|Microsoft News|
-|Medium Debloat|8 · Also limits promoted apps|Light plus Solitaire and Feedback Hub|
-|Heavy Debloat|18 · Also reduces motion and taskbar distractions|Medium plus To Do and Clipchamp|
+|Light Debloat|6 · Fewer tips and prompts|Up to 16 including Tips, TikTok and Spotify|
+|Medium Debloat|16 · Also limits promotions and launch tracking and shows file extensions|Up to 32 including both Teams families and Copilot|
+|Heavy Debloat|33 · Also changes effects, Explorer history display, End task and replay recording|Up to 50 including apps that handle photos, text and email|
 
-1. In **Overview**, select a preset. Expand **Review settings and risk** to see each change. Only eligible, installed apps appear.
-2. **Checked means keep.** Uncheck only the apps you want removed. Back up files and sync data first. Review the removal list and confirm. Windows can delete local data and unused dependencies.
+1. In **Overview**, select a preset. Turn off **Include UI changes** to preserve your layout, themes, animations and Explorer display. Tick the changes you want under **Customize settings**. Use **Apply settings only** to leave apps alone. **More tweaks** offers separate Windows controls and explains restrictions.
+2. **For apps, checked means keep.** Only eligible installed apps appear. Uncheck only the apps you want removed. Back up files and sync data first. Review the removal list and confirm. Windows can delete local data and unused dependencies.
 3. **Undo settings** restores preferences. For software, use **Restore apps** on Overview. Restore tries to register the original version locally. If unavailable, open its Store page, reinstall, then select Restore again to verify. Availability and version can change. Local files, projects and settings cannot be recovered here.
 
-Only one settings profile can be active. App recovery stays available separately across sessions. **Optimize** has 19 individual settings with impact and risk filters. [Review the scope and WinUtil comparison](TWEAKS.md).
+Only one settings profile can be active. App recovery stays available separately across sessions. **Optimize** has 30 settings with impact and risk filters. **Customize Preferences** holds the individual theme, input and taskbar controls. [Review the scope and WinUtil comparison](TWEAKS.md).
 
-**Install apps** now lists 258 apps with local category icons. Steam and portable VLC are first. Machine-wide installers require an additional confirmation and may show Windows administrator prompts. No prompt is accepted automatically.
+**Remove apps without applying a preset** in **App inventory → Choose apps to keep**. Leave the apps you want checked, then review the removal list. In the regular inventory list a tick instead selects removal. Only eligible [catalog entries](CATALOG.md) qualify. Use **Restore apps** for individual or bulk local recovery. Microsoft Store fallback depends on availability.
 
-### Released build · 0.11
+**Reduce promotions** prepares 11 settings for review. A recommendation may be a Start pin with nothing installed. Use **App inventory → Startup and Start menu** to disable supported sign-in entries, hide Recommended or review individual pins. One-time pin changes require a supported Pro or higher build from 25H2. Sign out and back in, then verify the layout. Windows may flatten folders and omit items. Undo can only restore the exported list.
 
-The first scan only reads information. **Debloat** helps you decide what to remove in Windows Settings. **Optimize** changes individual preferences with Undo. **Gaming** lets you try and undo a profile. **Install apps** runs the software installers you approve.
+**PC Info** shows hardware, driver manufacturer, provider, version and power plans. Activation affects the PC. Undo restores the previous active plan. Adding Ultimate Performance on supported AC desktops does not switch plans or promise a performance gain. Machine changes requiring the signed Maintenance helper are unavailable in this unsigned download.
+
+Use **App inventory** for a broader review, **Optimize** for individual settings, **Privacy** for four direct controls and Windows Settings and **Tools** for diagnostics, recovery and searchable Windows controls. Manual changes made outside the app are outside Undo.
+
+**Install apps** lists 258 apps with local category icons. Choose Install, Check installed or Update for selected entries. Steam and portable VLC are first. Machine-wide installers require an additional confirmation and may show Windows administrator prompts. No prompt is accepted automatically.
 
 ## Get started
 
 1. Download the ZIP above. If you use the Releases page, choose the file ending in `Unsigned.zip`. The two **Source code** downloads are for developers.
 2. Install the **.NET 10 Desktop Runtime** for **Windows x64** if it's missing.
 3. Right-click the ZIP, choose **Extract All**, then open **DaDebloater11.exe** from the extracted folder. Keep the other files beside it. Run as a regular user.
-4. Wait for the scan. Start with **Overview → Review plan** to see what the app found and why each item matters.
+4. Wait for the scan. Start with **Tools → Review plan** to see what the app found and why each item matters.
 
 <details>
 <summary>How to verify the download before opening it</summary>
@@ -41,12 +47,15 @@ The first scan only reads information. **Debloat** helps you decide what to remo
 Open PowerShell in the folder containing the ZIP and run
 
 ```powershell
-Get-FileHash .\DaDebloater11-0.11.0-preview-x64-Unsigned.zip -Algorithm SHA256
+Get-FileHash .\DaDebloater11-0.19.0-preview-x64-Unsigned.zip -Algorithm SHA256
 ```
 
-Compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.11.0-preview/DaDebloater11-0.11.0-preview-x64-Unsigned.zip.sha256). Stop if they differ. Matching hashes verify the file contents against this release. The preview has no trusted publisher signature. Keep Windows security protections enabled.
+Compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.19.0-preview/DaDebloater11-0.19.0-preview-x64-Unsigned.zip.sha256). Stop if they differ. Matching hashes verify the file contents against this release. The preview has no trusted publisher signature. Keep Windows security protections enabled.
 
 </details>
+
+<details>
+<summary>Previous version 0.11 — screenshots and instructions for older installations</summary>
 
 ## Find the right tool
 
@@ -124,6 +133,8 @@ Try one change at a time. For example, compare the same game scene with a backgr
 
 [How to benchmark a small change](BENCHMARKS.md)
 
+</details>
+
 ## Common questions
 
 **Why is an action unavailable?**
@@ -140,7 +151,7 @@ Use **Undo** first for any preferences you want to restore. Then close the app a
 
 **What was tested?**
 
-All 223 catalog IDs passed online lookups in a Windows 11 test VM. Visual Studio Code and Telegram Desktop were installed together and removed in that VM. The other 221 installers were not run. All ten preferences passed change and restore checks. [Full test results and limitations](QA.md)
+Version 0.19 passed 3,318 Release checks including WPF navigation. The following results apply to the earlier catalog only. All 223 original catalog IDs passed online lookups in a Windows 11 test VM. Visual Studio Code and Telegram Desktop were installed together and removed in that VM. The other 221 installers were not run. All ten preferences passed change and restore checks. [Full test results and limitations](QA.md)
 
 ## Project links
 

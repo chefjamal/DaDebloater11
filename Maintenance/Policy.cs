@@ -8,7 +8,7 @@ internal static class Policy
     internal static Entry? Current(Snapshot sample, string family, DateOnly today)
     {
         Require(Planner.Supported(sample, today) && sample.Managed == false &&
-            sample.Apps is { PackagesComplete: true } && Debloat.ReviewedFamilies.Contains(family));
+            sample.Apps is { PackagesComplete: true } && Debloat.MaintenanceFamilies.Contains(family));
         var all = sample.Apps!.Entries.Where(e => e.Source == Source.Package).ToArray();
         Require(all.Length > 0 && all.All(e => !e.Dependencies.IsDefault) &&
             all.Select(e => e.Identity).Distinct(StringComparer.OrdinalIgnoreCase).Count() == all.Length);

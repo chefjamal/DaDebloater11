@@ -18,15 +18,36 @@ static class Smoke
                 var vm = (Dashboard)window.DataContext;
                 while (vm.Busy) await Task.Delay(50);
                 var nav = (ListBox)window.FindName("Nav");
-                var presetRows = (ItemsControl)window.FindName("PresetChanges");
-                bool presetOk = true;
-                foreach (var (name,size) in new[] { ("LightPreset",3),("MediumPreset",8),("HeavyPreset",18) })
+                var presetRows = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("PickRows");
+                bool presetOk = SoftwareCatalog.Items.All(a => new AppMark { Label=a.Name }.Child != null);
+                presetOk &= new AppMark { Label="Steam" }.Child is Viewbox &&
+                    new AppMark { Label="VLC media player" }.Child is Viewbox;
+                foreach (var (name,size) in new[] { ("LightPreset",6),("MediumPreset",16),("HeavyPreset",33) })
                 {
                     var button = (Button)window.FindName(name);
                     if (!button.IsEnabled) break; // an existing recovery record takes priority
                     button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     window.UpdateLayout();
-                    presetOk &= presetRows.Items.Count == size;
+                    int Picks() => window.SelectedSettingCount;
+                    presetOk &= Picks() == size && presetRows.Children.Count == 4;
+                    CheckBox Toggle(Preference id) => presetRows.Children.OfType<StackPanel>()
+                        .SelectMany(g => g.Children.OfType<CheckBox>()).Single(b => Equals(b.Tag,id));
+                    var task = Toggle(Preference.HideEndTask);
+                    bool prior=task.IsChecked==true;
+                    task.IsChecked = !prior;
+                    task.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    presetOk &= Picks() == size + (prior ? -1 : 1);
+                    task = Toggle(Preference.HideEndTask);
+                    task.IsChecked = prior;
+                    task.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var appearance = (CheckBox)window.FindName("Appearance");
+                    appearance.IsChecked = false;
+                    appearance.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    presetOk &= !Toggle(Preference.HideEndTask).IsEnabled && !Toggle(Preference.Transparency).IsEnabled;
+                    presetOk &= Picks() == (size == 6 ? 6 : size == 16 ? 15 : 17);
+                    appearance.IsChecked = true;
+                    appearance.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    presetOk &= Picks() == size;
                     var keep = (StackPanel)window.FindName("KeepRows");
                     if (keep.Children.OfType<CheckBox>().FirstOrDefault() is { } choice)
                     {
@@ -39,24 +60,27 @@ static class Smoke
                     }
                 }
                 var items = (ItemsControl)window.FindName("Reviews");
-                var toggle = (CheckBox)window.FindName("Advanced");
-                foreach (var index in new[] { 2, 3, 1 })
+                presetOk &= window.FindName("Advanced")==null && window.FindName("PerformancePage")==null &&
+                    window.FindName("BenchmarksPage")==null;
+                nav.SelectedItem=window.FindName("ToolkitPage");
+                window.UpdateLayout();
+                var query = (TextBox)window.FindName("ToolQuery");
+                query.Text = "Quad9";
+                window.UpdateLayout();
+                presetOk &= query.IsVisible && ((StackPanel)window.FindName("ToolSections")).Children.Count==1;
+                foreach (var page in new[] { "DiagnosticsPage","HistoryPage","ReviewPage" })
                 {
-                    nav.SelectedIndex = index;
+                    nav.SelectedItem=window.FindName(page);
                     window.UpdateLayout();
                 }
                 presetOk &= items.Items.Count == vm.Plan.Count(d=>d.Status!=Outcome.Clear);
                 vm.ShowClear = true;
-                toggle.IsChecked = true;
                 window.UpdateLayout();
-                success = presetOk && items.IsVisible && items.Items.Count == 4 && vm.Expert;
-                toggle.IsChecked = false;
-                window.UpdateLayout();
-                success &= items.Items.Count == 3 && !vm.Expert;
+                success = presetOk && items.IsVisible && items.Items.Count == vm.Plan.Length && vm.Plan.All(d=>d.Rule.Id!=Probe.Memory);
                 nav.SelectedItem=window.FindName("OptimizePage");
                 window.UpdateLayout();
                 var actions=(ActionsPanel)window.FindName("Actions");
-                success &= actions.IsVisible && ((ItemsControl)actions.FindName("Options")).Items.Count==19;
+                success &= actions.IsVisible && ((ItemsControl)actions.FindName("Options")).Items.Count==30;
                 var impact = (ComboBox)actions.FindName("Impact");
                 impact.SelectedIndex = 3;
                 success &= ((ItemsControl)actions.FindName("Options")).Items.Count==1;
@@ -93,11 +117,19 @@ static class Smoke
                 success &= !review.IsEnabled;
                 nav.SelectedItem = window.FindName("DebloatPage");
                 window.UpdateLayout();
+                var remove = (Button)window.FindName("RemoveOptionalApps");
+                success &= remove.IsVisible && vm.Apps.Plan.IsEmpty;
+                if (vm.Apps.Plan.IsEmpty) remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                success &= vm.Apps.Plan.IsEmpty && ((TextBlock)window.FindName("InventoryResult")).Text.Length > 0;
+                vm.Apps.Group = "All entries";
                 var apps = (ListBox)window.FindName("Applications");
                 var groups = (ComboBox)window.FindName("AppGroup");
                 var search = (TextBox)window.FindName("AppQuery");
                 success &= apps.IsVisible && apps.Items.Count > 0;
                 var inventory = (TabControl)window.FindName("InventoryPanel");
+                inventory.SelectedItem=window.FindName("ShellTab");
+                window.UpdateLayout();
+                success &= ((StackPanel)window.FindName("StartupRows")).IsVisible;
                 inventory.SelectedIndex = 1;
                 window.UpdateLayout();
                 var guide = (ItemsControl)window.FindName("GuideSteps");
@@ -118,7 +150,7 @@ static class Smoke
                     checkbox.SetCurrentValue(CheckBox.IsCheckedProperty, true);
                     window.UpdateLayout();
                     success &= row.Selected && vm.Apps.Plan.Length == 1;
-                    nav.SelectedIndex = 1;
+                    nav.SelectedItem = window.FindName("ReviewPage");
                     window.UpdateLayout();
                     success &= ((ItemsControl)window.FindName("AppPlan")).Items.Count == 1;
                     vm.Apps.Clear();
@@ -129,24 +161,23 @@ static class Smoke
                 search.SetCurrentValue(TextBox.TextProperty, "ZZZ_no_app_matches_this_search_999");
                 window.UpdateLayout();
                 success &= apps.Items.Count == 0 && vm.Apps.Group == "Desktop";
-                nav.SelectedItem=window.FindName("PerformancePage");
+                nav.SelectedItem=window.FindName("CustomPage");
                 window.UpdateLayout();
-                var lab=(PerformancePanel)window.FindName("LabPanel");
-                var results=(ItemsControl)lab.FindName("Results");
-                success &= lab.IsVisible && results.Items.Count==8;
-                await vm.Lab.Measure();
+                success &= window.FindName("GamingPage")==null && ((System.Windows.Controls.Primitives.UniformGrid)window.FindName("CustomRows")).Children.Count>=24;
+                nav.SelectedItem=window.FindName("OptimizePage");
                 window.UpdateLayout();
-                success &= vm.Lab.HasSamples && vm.Lab.CpuTrace.Length==10;
-                nav.SelectedItem=window.FindName("BenchmarksPage");
+                success &= actions.IsVisible && window.FindName("GameTab")==null && window.FindName("LabHost")==null;
+                var dot=new StateDot { State="On" };
+                var green=((System.Windows.Media.SolidColorBrush)dot.Background).Color;
+                dot.State="Off";
+                var red=((System.Windows.Media.SolidColorBrush)dot.Background).Color;
+                dot.State="Default";
+                success &= green.G>green.R && red.R>red.G && dot.Background==System.Windows.Media.Brushes.Gray;
+                nav.SelectedItem=window.FindName("InfoPage");
+                var driverCount=(TextBlock)window.FindName("DriverCount");
+                for(int wait=0;wait<400 && driverCount.Text.StartsWith("Reading",StringComparison.Ordinal);wait++) await Task.Delay(100);
                 window.UpdateLayout();
-                success &= results.Items.Count==10;
-                await vm.Lab.Import(BenchmarkTests.Fixture());
-                window.UpdateLayout();
-                success &= vm.Lab.HasFrames && vm.Lab.Peaks.Length==120;
-                nav.SelectedItem=window.FindName("GamingPage");
-                while(vm.Lab.Busy) await Task.Delay(50);
-                window.UpdateLayout();
-                success &= vm.Lab.Hardware!=null && vm.Lab.Advice.Any();
+                success &= driverCount.IsVisible && ((ItemsControl)window.FindName("Specs")).Items.Count>0;
                 var panel=(ToolsPanel)window.FindName("ToolsPanel");
                 foreach(var (page,rows,count) in new[]{("Privacy","Preferences",11),("Network","Interfaces",-1),("Health","Findings",10),("Repairs","Plans",4)})
                 {
@@ -172,6 +203,7 @@ static class Smoke
                     window.Width=light?840:1280;
                     window.Height=light?560:820;
                     window.UpdateLayout();
+                    success &= ((System.Windows.Media.SolidColorBrush)window.Resources["Canvas"]).Color == (light ? System.Windows.Media.Color.FromRgb(243,246,249) : System.Windows.Media.Colors.Black);
                     success &= panel.IsVisible && panel.ActualWidth>400 && panel.ActualHeight>200;
                 }
                 await vm.Scan();
