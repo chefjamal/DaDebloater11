@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Paste into the SignPath project's "release" artifact configuration. The GitHub artifact is a ZIP of stage/.
-     Sign only DaDebloater11's own binaries. Microsoft runtime files keep their original signatures. -->
+     Sign only DaDebloater11's own binaries. Microsoft runtime files keep their original signatures.
+     The Release workflow passes version, for example 0.32.0-preview. SignPath refuses files with other metadata. -->
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true"/>
+  </parameters>
   <zip-file>
     <directory path="portable">
-      <pe-file path="DaDebloater11.exe"><authenticode-sign/></pe-file>
-      <pe-file path="DaDebloater11.dll"><authenticode-sign/></pe-file>
-      <pe-file path="Core.dll"><authenticode-sign/></pe-file>
-      <pe-file path="Windows.dll"><authenticode-sign/></pe-file>
+      <pe-file path="DaDebloater11.exe" product-name="DaDebloater11" product-version="${version}"><authenticode-sign/></pe-file>
+      <pe-file path="DaDebloater11.dll" product-name="DaDebloater11" product-version="${version}"><authenticode-sign/></pe-file>
+      <pe-file path="Core.dll" product-name="DaDebloater11" product-version="${version}"><authenticode-sign/></pe-file>
+      <pe-file path="Windows.dll" product-name="DaDebloater11" product-version="${version}"><authenticode-sign/></pe-file>
     </directory>
     <directory path="standalone">
-      <pe-file path="DaDebloater11.exe"><authenticode-sign/></pe-file>
+      <pe-file path="DaDebloater11.exe" product-name="DaDebloater11" product-version="${version}"><authenticode-sign/></pe-file>
     </directory>
   </zip-file>
 </artifact-configuration>

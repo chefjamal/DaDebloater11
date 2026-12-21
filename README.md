@@ -67,6 +67,14 @@ These totals are what each preset can review. The real number depends on your cu
 - **Settings.** Use **Overview → Undo settings** for a preset. Each individual setting, Start switch, startup entry and power plan has its own Undo. Changes you make later in Windows Settings are outside the app's Undo history, and the app won't overwrite them.
 - **Removed apps.** Use **Overview → Restore apps**. If the original package is unavailable, follow the Store link, reinstall and run Restore again. **Reinstalling cannot recover deleted app data.**
 
+## Remove DaDebloater11
+
+There is no installer. First undo any changes you don't want to keep and restore removed apps, because the app needs its saved records to do that. Then close it and delete its folder. Your saved Undo records stay in the registry under `HKEY_CURRENT_USER\Software\DaDebloater11`. You can delete that key too, but Undo and Restore won't be possible afterwards.
+
+## Code signing policy
+
+Releases are currently unsigned. We plan to use free code signing provided by [SignPath.io](https://about.signpath.io/), with a certificate by [SignPath Foundation](https://signpath.org/). The [code signing policy](CODE_SIGNING_POLICY.md) lists what will be signed, who approves it and the privacy policy.
+
 <details>
 <summary><strong>Compatibility, privacy and testing</strong></summary>
 

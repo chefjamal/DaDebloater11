@@ -6,6 +6,8 @@ The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-
 
 ## 0.32 handoff
 
+SignPath readiness: all project binaries share the product name DaDebloater11 and a product version without the commit hash. The artifact configuration enforces both through the version parameter that release.yml passes. The signed path is still untested. The owner has not applied yet, because SignPath requires verifiable reputation.
+
 0.32 adds the guided setup restore point step, themed pop-ups, interrupted-change coverage and Home support in the lab helper. ReviewChanges merges the MainWindow resources so tokens follow ThemeClick. The guest cycle needs five sign-ins: start, restart, sign-out and two power cuts. The Pro cycle passed (report 977e646c). The owner decided on 2026-12-21 to test on Pro only for now. The Home lab support is unused and Home stays listed as untested. Build with -p:AnalysisLevelSecurity=latest-all before pushing, because CI treats those findings as errors.
 
 ## 0.31 release handoff
