@@ -1,6 +1,8 @@
 # Public preview handoff
 
-## 0.19 development
+## 0.19 preview
+
+The public download is v0.19.0-preview at commit 90f9580. Release titles use publication order, independently of build versions. Keep existing tags and download names stable. README screenshots show Overview, Install apps and Tools from the release binaries. Earlier download instructions below are historical.
 
 Overview handles earlier gaming backups. Optimize opens directly to settings. Validate older receipts in the next authorized offline guest cycle. Check localized placeholder names and high DPI. No live changes in this iteration.
 

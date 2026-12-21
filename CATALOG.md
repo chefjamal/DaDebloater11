@@ -1,6 +1,6 @@
 # Install apps
 
-## 0.19 development
+## 0.19 preview
 
 Optimize shows individual settings. Customize, startup and Privacy use labeled status indicators where available. PC Info shows capacity and named hardware, with common generic device descriptions excluded. Tools groups shortcuts and manual guidance by task.
 
@@ -25,7 +25,7 @@ The [fixed catalog](Core/ProfileApps.cs) lists exact identifiers, local data ris
 
 In 0.14 choose **Check installed** for a [WinGet list](https://learn.microsoft.com/en-us/windows/package-manager/winget/list) query or **Update** for a [WinGet upgrade](https://learn.microsoft.com/en-us/windows/package-manager/winget/upgrade) of selected entries. A different installation scope may prevent a match. Updates can contact publishers and run installers. Profile Undo cannot reverse them.
 
-The development catalog has 258 entries. Steam and portable VLC appear first. The released 0.11 ZIP has 223 entries. All 35 additions were checked against Microsoft package metadata only. Each ID links to the corresponding WinGet manifests. Versions and hosts can change.
+The 0.19 preview includes 258 entries, up from 223 in 0.11. Steam and portable VLC appear first. All 35 additions were checked against Microsoft package metadata only. Each ID links to the corresponding WinGet manifests. Versions and hosts can change.
 
 **All users** indicates machine scope. Review the extra confirmation, then check Windows prompts yourself. Decline unexpected requests. Removing software is a separate action in Windows Settings.
 

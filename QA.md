@@ -1,6 +1,8 @@
 # Test matrix
 
-## 0.19 development
+## 0.19 preview
+
+Release commit 90f9580 passed 3,318 non-destructive Release checks, WPF navigation, simulated rollback and package checks. The public ZIP matched its SHA-256 checksum. Live Windows 11 validation of the new controls is pending.
 
 Check both themes, current-state colors, absent gaming navigation, driver and specification filtering, and all eleven privacy rows. With a guest backup from 0.18, separately verify Overview Undo and receipt clearance before release.
 

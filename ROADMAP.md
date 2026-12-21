@@ -1,6 +1,8 @@
 # Delivery gates
 
-## 0.19 development
+## 0.19 preview
+
+The 0.19 portable preview is published. Next, validate the expanded presets, app removal and recovery on an authorized disposable Windows 11 guest. The numbered phases below record earlier plans.
 
 The compact OLED layout is implemented. Review localized device labels and recovery of older gaming settings in the next client validation pass.
 

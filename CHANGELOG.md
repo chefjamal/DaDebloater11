@@ -1,4 +1,6 @@
-# 0.19.0 development
+# [Release 07 · 0.19.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.19.0-preview)
+
+This download includes the development changes since 0.11. The sections below group changes by build version.
 
 - Removed Gaming profiles from Optimize and retained recovery of previous settings in Overview.
 - Added a black theme and labeled status dots. Compacted Privacy and Tools with contextual guidance.
