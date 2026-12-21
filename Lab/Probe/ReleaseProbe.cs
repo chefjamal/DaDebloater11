@@ -148,7 +148,7 @@ internal static class ReleaseProbe
                     try
                     {
                         if(!SpinWait.SpinUntil(()=>child.HasExited || (int)key.GetValue("LoopRounds")!>0,20000) || child.HasExited) return 861;
-                        Thread.Sleep(Random.Shared.Next(0,1500));
+                        Thread.Sleep(System.Security.Cryptography.RandomNumberGenerator.GetInt32(1500));
                         if(child.HasExited) return 861;
                     }
                     finally { if(!child.HasExited) child.Kill(); child.WaitForExit(); }

@@ -8,7 +8,7 @@ Next, in order:
 
 1. Trusted signing. The owner applies to SignPath Foundation and adds the repository secret and variable.
 2. 0.32 adds the restore point step. Its guest cycle passed with killed changes and hard power cuts.
-3. Guest coverage for Windows 11 Home (lab support ready), build 26100, another display language, interrupted app removal and the five Look & feel switches.
+3. Guest coverage for build 26100, another display language, interrupted app removal and the five Look & feel switches. Windows 11 Home is deferred by the owner. Lab support is ready.
 4. Protected deployment, licensing and package availability reviews before a stable release.
 
 ## 0.26 local preview
