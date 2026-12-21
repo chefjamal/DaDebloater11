@@ -41,6 +41,7 @@ public sealed partial class WindowsScanner
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { partial=true; }
+        Add("Missing drivers",Query("Win32_PnPEntity WHERE ConfigManagerErrorCode=28","Name"));
         return new([..specs],[..drivers.OrderBy(d=>d.Class).ThenBy(d=>d.Device)],partial || drivers.Count==0);
     }
 

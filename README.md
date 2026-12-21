@@ -4,13 +4,13 @@
 
 Choose what stays on your Windows 11 PC. Reduce prompts, manage startup apps and install your favorites in one go.
 
-**[Download for Windows 11 x64](https://github.com/chefjamal/DaDebloater11/releases/download/v0.19.0-preview/DaDebloater11-0.19.0-preview-x64-Unsigned.zip)** &nbsp; · &nbsp; [Release notes](https://github.com/chefjamal/DaDebloater11/releases/latest) &nbsp; · &nbsp; [Verify the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.19.0-preview/DaDebloater11-0.19.0-preview-x64-Unsigned.zip.sha256)
+**[Download for Windows 11 x64](https://github.com/chefjamal/DaDebloater11/releases/download/v0.30.0-preview/DaDebloater11-0.30.0-preview-x64-Unsigned.zip)** &nbsp; · &nbsp; [Release notes](https://github.com/chefjamal/DaDebloater11/releases/latest) &nbsp; · &nbsp; [Verify the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.30.0-preview/DaDebloater11-0.30.0-preview-x64-Unsigned.zip.sha256)
 
-**v0.19.0 Preview** &nbsp; · &nbsp; Portable &nbsp; · &nbsp; Unsigned &nbsp; · &nbsp; [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+**v0.30.0 Preview** &nbsp; · &nbsp; Portable &nbsp; · &nbsp; Unsigned &nbsp; · &nbsp; [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
 </div>
 
-![Overview with Medium selected, individual settings and the option to apply settings without removing apps](docs/overview-019.png)
+![Overview with Light selected, individual settings and the option to apply settings without removing apps](docs/overview-030.png)
 
 ## First run
 
@@ -35,17 +35,19 @@ The totals show what each preset can review. The actual change count depends on 
 
 | Open | What you can do |
 |:--|:--|
+| **Overview** | Start guided setup, save a settings profile or compare ten-second process, CPU and RAM samples across a restart. |
+| **Background** | Review running processes and startup items before deciding what to change. |
 | **Optimize** | Filter 30 settings by impact and risk. Green means on, red means off and gray means default or unconfirmed. |
 | **App inventory** | Review optional apps, disable supported startup entries and manage Start recommendations. |
-| **Install apps** | Search 258 WinGet entries, check which apps are installed and queue installs or updates. All-users installs require separate confirmation. |
+| **Install apps** | Search [500 WinGet entries](docs/catalog-030.md), filter to 322 Open Source apps, check which apps are installed and queue installs or updates. All-users installs require separate confirmation. |
 | **Customize Preferences** | Adjust themes, Explorer, Game Mode, mouse behavior and the taskbar. |
 | **PC Info** | See named hardware, drivers and manufacturers. Switch power plans or add Ultimate Performance on supported AC-powered desktops. Plan changes affect the whole PC. |
 | **Privacy** | Review 11 topics and open individual Windows permissions. |
-| **Tools** | Check Windows health, inspect network adapters, review scan results and preview repair steps. |
+| **Tools** | Check for new releases, review Windows health, inspect network adapters, review scan results and preview repair steps. |
 
 | Install apps · choose a batch | Tools · find a Windows control |
 |:--:|:--:|
-| [![Install apps showing Steam, VLC and other WinGet packages with installation scope](docs/install-019.png)](docs/install-019.png) | [![Tools showing health, network, diagnostics and searchable Windows controls](docs/tools-019.png)](docs/tools-019.png) |
+| [![Install apps showing VLC and other Open Source packages with installation scope](docs/install-030.png)](docs/install-030.png) | [![Tools showing health, network, diagnostics and searchable Windows controls](docs/tools-030.png)](docs/tools-030.png) |
 
 ## Undo and recovery
 
@@ -59,17 +61,17 @@ Direct changes require a supported, unmanaged Windows 11 x64 PC. Some controls d
 
 DaDebloater11 has no built-in telemetry. External network tests require confirmation. WinGet installs contact Microsoft and software publishers.
 
-The 0.19 build passed 3,318 non-destructive Release checks, including WPF navigation. Live Windows 11 validation of the new actions is pending. [Test coverage](QA.md) · [Security boundaries](SECURITY.md)
+A lower process count alone does not establish a performance improvement. Compare similar workloads and give Windows time to settle after a restart. [Test coverage](QA.md) · [Security boundaries](SECURITY.md)
 
 </details>
 
 <details>
 <summary><strong>Verify the download</strong></summary>
 
-Run this in PowerShell from the download folder and compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.19.0-preview/DaDebloater11-0.19.0-preview-x64-Unsigned.zip.sha256). Stop if they differ.
+Run this in PowerShell from the download folder and compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.30.0-preview/DaDebloater11-0.30.0-preview-x64-Unsigned.zip.sha256). Stop if they differ.
 
 ```powershell
-Get-FileHash .\DaDebloater11-0.19.0-preview-x64-Unsigned.zip -Algorithm SHA256
+Get-FileHash .\DaDebloater11-0.30.0-preview-x64-Unsigned.zip -Algorithm SHA256
 ```
 
 The checksum verifies file contents. The preview has no trusted publisher signature.

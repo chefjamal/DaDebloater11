@@ -1,4 +1,13 @@
 # Windows 11 isolated validation
+
+## Windows 11 preview 0.30
+
+Use the approved signed lab pair and digest-pinned limited probe with `-Verify030`. The initial run requires all twelve approved parents. A retry with `-Reuse030` requires separate authorization, all thirteen parents, verified recovery evidence for the 0.30 checkpoint and a clean baseline. The guest must remain dedicated to testing. Sign into the guest before testing and again after its offline restart.
+
+The helper exercises the installed engine under the interactive user, reads back changes, tests Undo and checks a saved activity comparison across reboot. It can remove one eligible News, Weather or Tips package and attempt re-registration. Report missing coverage and unavailable restoration separately. Keep measurements and raw evidence private.
+
+Only with fresh consent, add `-OnlineCatalog -OnlineBatch` for the Microsoft WinGet lookups, VS Code and Telegram batch, GitHub release API and Google and Cloudflare ICMP checks. Networking comes after the offline measurements. Remove the adapter before checkpoint recovery. Older examples below describe historical tests.
+
 The 0.14 desktop retired the standalone performance export page. Do not use VerifyExport for this build. The helper rejects that path before guest work. Previous export evidence applies only to the tested versions.
 
 ## Phase 11 offline validation

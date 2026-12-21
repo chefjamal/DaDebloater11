@@ -1,5 +1,10 @@
 # Public preview handoff
 
+## 0.26 local preview
+
+The local 0.26 preview covers the roadmap from live measurements to standalone packaging. GitHub remains on 0.19. No VM was started. Next validate saved comparisons through sign-out and reboot, profile imports, inventory recovery, startup changes, current WinGet IDs, update detection and installation, and runtime extraction on a clean Windows 11 desktop. The signed Maintenance enrollment and protected installation remain outstanding.
+
+
 ## 0.19 preview
 
 The public download is v0.19.0-preview at commit 90f9580. Release titles use publication order, independently of build versions. Keep existing tags and download names stable. README screenshots show Overview, Install apps and Tools from the release binaries. Earlier download instructions below are historical.

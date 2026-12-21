@@ -1,4 +1,14 @@
 # Security boundaries
+
+## 0.30 lab boundary
+
+The signed test helper and its private evidence stay outside public packages. The 0.30 probe uses fixed actions in the authorized disposable guest. It never accepts a user-supplied command or arbitrary package. Recovery of a checkpoint is independent of successful in-app Undo. Online probes require separate consent for destinations and a temporary adapter. New catalog filters do not change install scopes or permissions.
+
+
+## 0.26 local preview
+
+Live monitoring is opt-in. The process reader groups executable names in memory and requests timing and working-set statistics. No command lines, usernames or process paths are collected. A separately confirmed comparison stores only the most recent pair of timestamps, aggregate CPU and RAM, and process names with instance counts under HKCU\Software\DaDebloater11\Measurements. Current-user DPAPI protects the data. Use Clear comparison to remove it. Profiles accept only bounded JSON from fixed local drives and allowlisted setting names. Import never applies changes. The optional update check uses a fixed GitHub API endpoint, no redirects, a response limit and a separate fixed browser link. The unsigned standalone application excludes Maintenance.
+
 ## 0.17–0.18 preview
 The machine executor remains unenrolled. See MAINTENANCE.md. Windows startup approval edits are restricted to recognized HKCU Run value names. Do not execute or display command strings. A matching name is not publisher verification. Review the entry in Task Manager before restoring it. Startup entries may change between actions.
 

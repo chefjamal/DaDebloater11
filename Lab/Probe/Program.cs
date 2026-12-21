@@ -33,7 +33,7 @@ internal static class Program
             using var self = Process.GetCurrentProcess();
             if (args.Length is not (2 or 3) || user.User?.Value != args[1] || self.SessionId == 0 ||
                 new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)) return step;
-            if (args.Length == 3 && args[0] is "Code" or "Telegram" or "Catalog" or "Batch")
+            if (args.Length == 3 && args[0] is "Code" or "Telegram" or "Catalog" or "Batch" or "Before30" or "After30" or "Network30")
                 return SoftwareProbe.Run(args[0],args[2]);
             bool gaming = args.Length == 3 && args[2] == "gaming";
             bool preferences = gaming || args.Length == 3 && args[2] == "preferences";
@@ -75,7 +75,7 @@ internal static class Program
             step = 5;
             var nav = window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "Nav"));
             string[] pages = preferences ? ["Optimize","Install apps","Gaming","Overview"] :
-                export ? ["Performance","Gaming","Overview"] : ["Gaming","Overview"];
+                export ? ["Performance","Gaming","Overview"] : ["Background","Install apps","Overview"];
             foreach (var page in pages)
             {
                 var target = nav.FindFirst(TreeScope.Descendants, new AndCondition(
@@ -90,7 +90,7 @@ internal static class Program
                     if (!PreferenceProbe.RoundTrip(window,ref step)) return step;
                     step = 5;
                 }
-                else if (page == "Install apps")
+                else if (page == "Install apps" && preferences)
                 {
                     step = 120;
                     if (!PreferenceProbe.CancelInstall(window)) return step;

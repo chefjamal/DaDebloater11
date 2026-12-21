@@ -6,7 +6,7 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/Software.ps1"
 . "$PSScriptRoot/Provisioning.ps1"
 $errors=$null
-foreach ($script in 'New-DisposableVM.ps1','Invoke-DisposableVM.ps1') {
+foreach ($script in 'Activity.ps1','New-DisposableVM.ps1','Invoke-DisposableVM.ps1') {
     $null=[Management.Automation.Language.Parser]::ParseFile("$PSScriptRoot/$script",[ref]$null,[ref]$errors)
     if ($errors.Count) { throw $errors[0] }
 }
@@ -151,15 +151,23 @@ foreach ($receipt in 'Pending','ProfilesRestoredAndSamplesVerified') {
     else { & $cycle }
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after gaming test' }
 }
-foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog') {
+foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog','Restart','Network','NoEffect','AppUndo','Persistence','Drift') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
         Preferences='TenRestoredAndInstallCanceled'; Outcome='Incomplete'; Broker='NotRun'
         Installers=@('Code-InstalledRemoved','Telegram-InstalledRemoved')
         Catalog=@(Get-ExpectedCatalog | ForEach-Object { [pscustomobject]@{Id=$_;ExitCode=0} })
         Disconnected=$true; Batch='BothInstalledAndRemoved'
+        Rebooted=$true; Before30=8030; After30=8030; Network30=8030
+        Activity30=@('Applied=1','Removed=1','AppRestored=1','Drift=0','Persistence=1','SettingsRestored=1','Cleared=1')
     }
     switch ($fault) {
+        'Restart' { $record.Rebooted=$false }
+        'Network' { $record.Network30=815 }
+        'NoEffect' { $record.Activity30+='NoEffect31=1' }
+        'AppUndo' { $record.Activity30[2]='RestoreUnavailable=1' }
+        'Drift' { $record.Activity30[3]='Drift=1' }
+        'Persistence' { $record.Activity30[4]='Persistence=0' }
         'Partial' { $record.Installers=@('Code-InstalledRemoved') }
         'Batch' { $record.Batch='Pending' }
         'MissingCatalog' { $record.Remove('Catalog') }
@@ -171,6 +179,7 @@ foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','
     }
     if ($fault -eq 'None') { & $cycle }
     elseif ($fault -eq 'Partial') { Assert-ProvisioningBlock $cycle 'Missing software recovery evidence' }
+    elseif ($fault -in 'Restart','Network','NoEffect','AppUndo','Persistence','Drift') { Assert-ProvisioningBlock $cycle 'Incomplete restart test' }
     elseif ($fault -in 'Batch','MissingCatalog') { Assert-ProvisioningBlock $cycle 'Missing batch recovery evidence' }
     else { Assert-ProvisioningBlock $cycle 'Incomplete WinGet catalog verification' }
     if ($record.Rollback -ne 'BaselineVerified' -or ($record.Outcome -eq 'DesktopCycleVerified') -ne ($fault -eq 'None')) {

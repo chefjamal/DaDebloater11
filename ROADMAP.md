@@ -1,5 +1,15 @@
 # Delivery gates
 
+## 0.30 preview
+
+The public preview combines guided setup, live activity comparisons and the filtered software catalog. The [test matrix](QA.md) separates guest measurements from synthetic checks. Before stable distribution, verify more Windows editions, startup and installer combinations, protected deployment and trusted signing. Recheck licensing and package availability as publishers change their offerings.
+
+
+## 0.26 local preview
+
+0.20 live Overview and 0.21 local comparisons are joined by 0.22 Background, 0.23 targeted debloat selections, 0.24 guided setup and settings profiles, 0.25 expanded WinGet queues and 0.26 standalone distribution with a user-initiated update check. Outstanding gates include broker trust, Windows 11 compatibility, real rollback tests and signing. No automatic reboot or unattended machine changes.
+
+
 ## 0.19 preview
 
 The 0.19 portable preview is published. Next, validate the expanded presets, app removal and recovery on an authorized disposable Windows 11 guest. The numbered phases below record earlier plans.

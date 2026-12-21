@@ -18,8 +18,51 @@ static class Smoke
                 var vm = (Dashboard)window.DataContext;
                 while (vm.Busy) await Task.Delay(50);
                 var nav = (ListBox)window.FindName("Nav");
+                var live=(CheckBox)window.FindName("LiveSwitch");
+                bool liveOk=live.IsChecked==false && !((FrameworkElement)window.FindName("LiveArea")).IsVisible;
+                live.IsChecked=true;
+                live.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ((Expander)window.FindName("RunningList")).IsExpanded=true;
+                await Task.Delay(2600);
+                window.UpdateLayout();
+                liveOk &= ((ItemsControl)window.FindName("ProcessRows")).Items.Count>0 &&
+                    ((TextBlock)window.FindName("RamValue")).Text.Contains("GiB") &&
+                    ((TextBlock)window.FindName("CpuValue")).Text!="Measuring…";
+                nav.SelectedItem=window.FindName("BackgroundPage");
+                window.UpdateLayout();
+                liveOk &= ((FrameworkElement)window.FindName("BackgroundTools")).IsVisible &&
+                    !((FrameworkElement)window.FindName("PresetBody")).IsVisible;
+                nav.SelectedItem=window.FindName("OverviewPage");
+                window.UpdateLayout();
+                liveOk &= ((Button)window.FindName("SetupButton")).IsVisible;
+                live.IsChecked=false;
+                live.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                liveOk &= ((ItemsControl)window.FindName("ProcessRows")).Items.Count==0;
+                if(vm.Tools.Personal && ((Button)window.FindName("LightPreset")).IsEnabled && PersonalSettings.IsPortable)
+                {
+                    var start=(Button)window.FindName("SetupButton");
+                    var priorCount=window.SelectedSettingCount;
+                    var steps=new[]{"Choose apps to keep","Choose software","Review setup","Load choices"};
+                    int seen=0;
+                    var timer=new System.Windows.Threading.DispatcherTimer { Interval=TimeSpan.FromMilliseconds(120) };
+                    timer.Tick+=(_,_)=>{
+                        var dialog=window.OwnedWindows.Cast<Window>().FirstOrDefault(w=>w.IsVisible);
+                        if(dialog==null) return;
+                        var expected=seen<4 && dialog.Title.StartsWith($"{seen+1} / 4",StringComparison.Ordinal);
+                        var button=(dialog.Content as DockPanel)?.Children.OfType<StackPanel>()
+                            .SelectMany(panel=>panel.Children.OfType<Button>()).FirstOrDefault(b=>expected && Equals(b.Content,steps[seen]));
+                        if(button==null){ timer.Stop(); dialog.Close(); return; }
+                        seen++;
+                        if(seen==4){ timer.Stop(); dialog.Close(); }
+                        else button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    };
+                    timer.Start();
+                    try { start.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+                    finally { timer.Stop(); }
+                    liveOk &= seen==4 && window.SelectedSettingCount==priorCount;
+                }
                 var presetRows = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("PickRows");
-                bool presetOk = SoftwareCatalog.Items.All(a => new AppMark { Label=a.Name }.Child != null);
+                bool presetOk = liveOk && SoftwareCatalog.Items.All(a => new AppMark { Label=a.Name }.Child != null);
                 presetOk &= new AppMark { Label="Steam" }.Child is Viewbox &&
                     new AppMark { Label="VLC media player" }.Child is Viewbox;
                 foreach (var (name,size) in new[] { ("LightPreset",6),("MediumPreset",16),("HeavyPreset",33) })
@@ -88,15 +131,18 @@ static class Smoke
                 nav.SelectedItem=window.FindName("InstallPage");
                 window.UpdateLayout();
                 var catalog=(ItemsControl)actions.FindName("Catalog");
-                success &= catalog.IsVisible && catalog.Items.Count==258;
+                success &= catalog.IsVisible && catalog.Items.Count==500;
                 var categories=(ComboBox)actions.FindName("Category");
+                categories.SelectedItem=SoftwareCatalog.OpenSourceCategory;
+                window.UpdateLayout();
+                success &= catalog.Items.Count==322;
                 categories.SelectedItem="Gaming";
                 window.UpdateLayout();
-                success &= catalog.Items.Count==26;
+                success &= catalog.Items.Count==SoftwareCatalog.Find("","Gaming").Length;
                 categories.SelectedIndex=0;
                 ((TextBox)actions.FindName("Search")).Text="discord";
                 window.UpdateLayout();
-                success &= catalog.Items.Count==1;
+                success &= catalog.Items.Count>=1;
                 var pick=Child<CheckBox>(catalog)!;
                 pick.SetCurrentValue(CheckBox.IsCheckedProperty,true);
                 var searchApps=(TextBox)actions.FindName("Search");

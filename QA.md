@@ -1,5 +1,10 @@
 # Test matrix
 
+## 0.26 local preview
+
+Use synthetic process groups and an in-memory store for failed saves, stale revisions, replacement, cancellation, corruption, and restart simulations. Use the scan and UI switches for live read-only process readings and WPF navigation. The setup smoke test cancels at final review when eligible. Network response tests use JSON fixtures. No actual installation, removal, registry persistence, reboot or privileged operation is exercised on the development PC.
+
+
 ## 0.19 preview
 
 Release commit 90f9580 passed 3,318 non-destructive Release checks, WPF navigation, simulated rollback and package checks. The public ZIP matched its SHA-256 checksum. Live Windows 11 validation of the new controls is pending.

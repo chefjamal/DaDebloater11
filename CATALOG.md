@@ -1,5 +1,15 @@
 # Install apps
 
+## 0.30 Install apps
+
+[Browse all 500 apps](docs/catalog-030.md). The Open Source filter spans 322 entries across the existing categories. There are 219 machine-scope entries. Each installation still requires review. Brand and publisher symbols are bundled locally where available, with a category icon for the remaining rows.
+
+
+## 0.26 local preview
+
+The local catalog has 537 exact WinGet IDs, including 240 machine-scope entries. The 279 additions use cached and newly retrieved Microsoft WinGet installer metadata. The tests validate argument construction and queue behavior. Availability, installer behavior and rollback remain pending Windows 11 validation. See [the full 0.26 list](docs/catalog-026.md). The published 0.19 lists below remain available for the public download.
+
+
 ## 0.19 preview
 
 Optimize shows individual settings. Customize, startup and Privacy use labeled status indicators where available. PC Info shows capacity and named hardware, with common generic device descriptions excluded. Tools groups shortcuts and manual guidance by task.

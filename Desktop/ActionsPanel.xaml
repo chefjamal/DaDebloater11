@@ -74,6 +74,7 @@
       </ComboBox>
       <Button x:Name="ReviewBatch" Content="Review selected" Click="Preview" IsEnabled="False"/>
       <Button x:Name="ClearBatch" Content="Clear selection" Click="ClearSelection" Margin="8,0" IsEnabled="False"/>
+      <Button x:Name="QueueUpdates" Content="Queue installed for update" Click="UpdateDetected" Visibility="Collapsed" Margin="0,0,8,0" ToolTip="Queue verified installed IDs from the last check. WinGet determines update availability after confirmation."/>
       <Button x:Name="LastBatch" Content="Last results" Click="ShowResults" Visibility="Collapsed" Margin="0,0,10,0"/>
       <TextBlock x:Name="SelectedCount" Text="Check apps to build a queue" VerticalAlignment="Center"/>
      </WrapPanel>

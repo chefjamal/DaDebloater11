@@ -48,7 +48,7 @@ public partial class MainWindow
                 button.Click += async (_,_) =>
                 {
                     if (!ShellReady() || !ReviewChanges(review.Undo ? "Restore startup" : "Disable startup",
-                        "Only this account changes. Running programs stay open.",[review.Item.Name,review.Item.Key],
+                        "Only this account changes. Running programs stay open. This may stop sync, password autofill or a media server at sign-in. Verify the publisher in Task Manager first.",[review.Item.Name,review.Item.Key],
                         review.Undo ? "Restore" : "Disable")) return;
                     await ShellWork(()=> { PersonalSettings.ToggleStartup(review); return "Startup flag verified. Applies at next sign-in."; });
                 };

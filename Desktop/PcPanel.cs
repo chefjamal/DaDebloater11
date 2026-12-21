@@ -15,6 +15,7 @@ public partial class MainWindow
         if (readingPc || runningPreset || !model.Ready) return;
         pcDetails=null;
         Drivers.ItemsSource=null;
+        DriverIssues.Text="";
         await model.Scan();
         await LoadPage();
     }
@@ -33,6 +34,8 @@ public partial class MainWindow
                 pcDetails=await Task.Run(WindowsScanner.DeviceInfo).WaitAsync(TimeSpan.FromSeconds(35));
             }
             Specs.ItemsSource=PcDisplay.Specs(model.Facts.Concat(pcDetails.Specs)).Distinct();
+            var missing=pcDetails.Specs.FirstOrDefault(x=>x.Label=="Missing drivers")?.Value;
+            DriverIssues.Text=missing is null or "Unavailable" ? "" : "Windows reports missing drivers · "+missing;
             ShowDrivers();
         }
         catch(Exception ex) when (ex is not OutOfMemoryException) { DriverCount.Text="Driver scan unavailable. Refresh to retry."; }

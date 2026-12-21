@@ -109,6 +109,14 @@ public sealed class AppMark : Border
         };
         string? symbol = name switch { "To Do" => "\uE73E", "Solitaire" => "♠", "Feedback Hub" => "\uE939",
             "Clipchamp" => "\uE8B2", _ => null };
+        var catalog=SoftwareCatalog.Items.FirstOrDefault(x=>x.Name==name);
+        if(catalog!=null && symbol==null) symbol=catalog.Category switch
+        {
+            "AI tools"=>"\uE945","Browsers"=>"\uE774","Communication"=>"\uE8BD",
+            "Design & photos"=>"\uE91B","Desktop tools"=>"\uE713","Development"=>"\uE943",
+            "Files"=>"\uE8B7","Gaming"=>"\uE7FC","Music & video"=>"\uE768",
+            "Passwords"=>"\uE72E","Productivity"=>"\uE8A5",_=>"\uE756"
+        };
         Brush[] colors = [Brushes.MidnightBlue, Brushes.Teal, Brushes.Indigo, Brushes.DarkSlateBlue,
             Brushes.RoyalBlue, Brushes.DarkSlateGray, Brushes.DarkMagenta];
         mark.Background = name switch { "Steam"=>Brushes.MidnightBlue, "VLC media player"=>Brushes.DarkOrange,

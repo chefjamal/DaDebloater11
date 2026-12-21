@@ -133,6 +133,7 @@ Check("Scanner failure",broken.Ready && broken.Plan.Length==0 && broken.Status.C
 AppTests.Run(Check,host);
 await CompatibilityTests.Run(Check,host);
 await BenchmarkTests.Run(Check);
+await WorkloadTests.Run(Check,args.Contains("--scan"));
 if(args.Contains("--presentmon-fixtures"))
 {
     foreach(var (suffix,rows,fps) in new[]{("",197,41.0072214549616),("_v1",199,40.8583614922385),("_v2",197,41.0075005840967)})

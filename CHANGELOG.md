@@ -1,3 +1,15 @@
+# [Release 08 · 0.30.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.30.0-preview)
+
+This release includes the changes from 0.20 through 0.26 below. Install apps now has a cross-category Open Source filter with 322 entries. The [500-app catalog](docs/catalog-030.md) drops 37 paid, trial or uncertain listings. More rows have brand icons and all others have category symbols. The Windows 11 lab checks individual preferences, preset recovery, restart persistence and before/after system activity.
+
+# 0.26.0 local preview
+
+- **0.20–0.21** added opt-in process, CPU and RAM trends and a local comparison that can be reopened after restarting.
+- **0.22–0.23** added a Background page, more startup choices, focused debloat selections, driver issue reporting and an indicator when removed packages appear again.
+- **0.24** added a four-step setup review and portable settings-only profiles.
+- **0.25** expanded the catalog to 537 entries. Check selected apps with WinGet and queue detected packages for a separate update review.
+- **0.26** added a standalone x64 build and an explicit GitHub release check under Tools. Machine-wide Maintenance remains unenrolled.
+
 # [Release 07 · 0.19.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.19.0-preview)
 
 This download includes the development changes since 0.11. The sections below group changes by build version.

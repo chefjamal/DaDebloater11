@@ -36,7 +36,11 @@ public static class StartupCatalog
         new("DiscordCanary","Discord Canary"), new("DiscordPTB","Discord PTB"), new("Twitch","Twitch"),
         new("LogiOptionsPlus","Logi Options+"), new("Overwolf","Overwolf"), new("BattleNet","Battle.net"),
         new("TIDAL","TIDAL"), new("Amazon Music","Amazon Music"), new("ZoomIt","ZoomIt"),
-        new("PowerToys","PowerToys"), new("Signal","Signal"), new("Opera Browser Assistant","Opera Browser Assistant")
+        new("PowerToys","PowerToys"), new("Signal","Signal"), new("Opera Browser Assistant","Opera Browser Assistant"),
+        new("GoogleDriveFS","Google Drive"), new("Nextcloud","Nextcloud"), new("MEGAsync","MEGA"),
+        new("Plex Media Server","Plex Media Server"), new("Syncthing","Syncthing"), new("qBittorrent","qBittorrent"),
+        new("Rainmeter","Rainmeter"), new("ShareX","ShareX"), new("Everything","Everything"),
+        new("KeePassXC","KeePassXC"), new("Bitwarden","Bitwarden"), new("Viber","Viber")
     ];
 
     public static bool Enabled(byte[]? value) => value == null ||

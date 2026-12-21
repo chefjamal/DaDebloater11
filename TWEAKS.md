@@ -1,5 +1,15 @@
 # Action and observation catalog
 
+## 0.30 preset review
+
+When Windows stores an unexpected value for a preference, preset review names the excluded setting and removes it from the proposed changes. Managed settings, read errors and damaged recovery records still block the operation. Undo never shrinks the saved selection. Window Snap now passes a consistent flag to Windows and verifies the result before reporting success.
+
+
+## 0.26 local preview
+
+Quick selections group promotions, Explorer history and suggestions, visual effects or background game recording. They replace unsaved settings selections for review. Guided setup also prepares optional app and software queues. Final confirmation remains separate. Only settings can be transferred by JSON. Startup reviews now recognize 51 fixed registration names. Process name matches can filter the inventory and cannot authorize actions.
+
+
 ## 0.19 development
 
 Green denotes on or allowed and red denotes off or denied. Gray includes defaults and unverified readings. The dots describe current preferences, independent of the pending action or whether the preference is recommended.

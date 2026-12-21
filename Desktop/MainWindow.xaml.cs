@@ -12,13 +12,17 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = model;
         BuildTools();
+        LoadHistory();
+        RunningList.Expanded += (_,_)=>RefreshLive();
+        RunningList.Collapsed += (_,_)=>RefreshLive();
+        StateChanged += (_,_)=>RefreshLive();
         InventoryPanel.SelectionChanged += (_,e) => { if (e.Source==InventoryPanel && ShellTab.IsSelected) LoadStartup(); };
         ShowPreset();
         model.Lab.Logged+=model.Record;
         model.Tools.Logged+=model.Record;
         Loaded += async (_,_) => { await model.Scan(); await LoadPage(); };
         Closing += (_,e) => { if (runningPreset) e.Cancel = true; };
-        Closed += (_,_) => { model.Cancel(); model.Lab.Cancel(); model.Tools.Cancel(); };
+        Closed += (_,_) => { liveRequest?.Cancel(); model.Cancel(); model.Lab.Cancel(); model.Tools.Cancel(); };
     }
 
     ToolPage? SelectedTool=>Nav.SelectedItem==PrivacyPage?ToolPage.Privacy:
@@ -53,11 +57,18 @@ public partial class MainWindow : Window
         ScanButtons.Visibility=tools || actions || Nav.SelectedItem==InfoPage ? Visibility.Collapsed : Visibility.Visible;
         InventoryPanel.Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
         Scroll.Visibility = apps || tools || actions ? Visibility.Collapsed : Visibility.Visible;
-        int pageIndex = Nav.SelectedItem == OverviewPage ? 0 : Nav.SelectedItem == ReviewPage ? 1 :
+        bool background=Nav.SelectedItem==BackgroundPage;
+        BackgroundTools.Visibility=background ? Visibility.Visible : Visibility.Collapsed;
+        PresetBody.Visibility=background ? Visibility.Collapsed : Visibility.Visible;
+        Results.Visibility=background ? Visibility.Collapsed : Visibility.Visible;
+        ProcessRows.Height=background ? 275 : 184;
+        if(background) RunningList.IsExpanded=true;
+        int pageIndex = Nav.SelectedItem == OverviewPage || background ? 0 : Nav.SelectedItem == ReviewPage ? 1 :
             Nav.SelectedItem == DiagnosticsPage ? 2 : Nav.SelectedItem == HistoryPage ? 3 :
             Nav.SelectedItem == ToolkitPage ? 4 : Nav.SelectedItem==CustomPage ? 5 : Nav.SelectedItem==InfoPage ? 6 : -1;
         for (int i = 0; i < Pages.Children.Count; i++)
             Pages.Children[i].Visibility = i == pageIndex ? Visibility.Visible : Visibility.Collapsed;
+        RefreshLive();
         Scroll.ScrollToTop();
         await LoadPage();
     }

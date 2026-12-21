@@ -11,6 +11,8 @@ param(
     [switch]$VerifyExport,
     [switch]$VerifyPreferences,
     [switch]$VerifyGaming,
+    [switch]$Verify030,
+    [switch]$Reuse030,
     [switch]$VerifyInstallers,
     [switch]$OnlineCatalog,
     [switch]$OnlineBatch,
@@ -21,8 +23,12 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/../Release/Tools.ps1"
 . "$PSScriptRoot/Checks.ps1"
 . "$PSScriptRoot/Software.ps1"
+. "$PSScriptRoot/Activity.ps1"
+if ($Reuse030 -and (!$Verify030 -or $ParentCheckpoint.Count -ne 13)) {throw 'Expected verified 0.30 checkpoint for retry'}
+if ($Verify030 -and ($VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or $VerifyExport -or
+    !$ProbeSha256 -or (!$Reuse030 -and $ParentCheckpoint.Count -ne 12))) { throw 'Expected the approved twelve-parent 0.30 cycle' }
 if ($VerifyGaming -and (!$VerifyPreferences -or $VerifyInstallers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Gaming requires offline preference cycle' }
-if ($OnlineBatch -and (!$OnlineCatalog -or !$VerifyPreferences -or $VerifyInstallers)) {
+if ($OnlineBatch -and (!$OnlineCatalog -or (!$VerifyPreferences -and !$Verify030) -or $VerifyInstallers)) {
     throw 'Online batch requires a separate catalog and preference cycle'
 }
 if ($OnlineCatalog -and !$VerifyInstallers -and !$OnlineBatch) { throw 'Online checks require the software cycle' }
@@ -55,11 +61,11 @@ Confirm-LabMachine $vm $VMId $adapters $disks -ChildDisk:$child
 $existing = @(Get-VMSnapshot -VM $vm)
 if ($existing.Count -gt 8 -and (!$child -or $vm.ParentSnapshotId -ne $ParentCheckpoint[0] -or
     !(($existing.Count -eq 9 -and $VerifyInstallers) -or ($existing.Count -eq 10 -and $OnlineBatch) -or
-      ($existing.Count -eq 11 -and $VerifyGaming)))) {
+      ($existing.Count -eq 11 -and $VerifyGaming) -or ($existing.Count -eq 12 -and $Verify030) -or ($existing.Count -eq 13 -and $Reuse030)))) {
     throw 'Only the approved software or gaming cycles may extend this chain'
 }
 if ($child) {
-    if ($existing.Count -ne $ParentCheckpoint.Count -or $existing.Count -gt 11 -or
+    if ($existing.Count -ne $ParentCheckpoint.Count -or $existing.Count -gt 13 -or
         @($ParentCheckpoint | Sort-Object -Unique).Count -ne $existing.Count) {
         throw 'Expected the complete approved checkpoint chain'
     }
@@ -71,6 +77,13 @@ if ($child) {
             throw 'Unexpected snapshot identity'
         }
         $prior = Get-Content -LiteralPath "$PSScriptRoot/../artifacts/lab/$($Matches[1]).json" -Raw | ConvertFrom-Json
+        if ($Reuse030 -and $approved -eq $ParentCheckpoint[0] -and
+            ($prior.Version -cne '0.30.0.0' -or $prior.Rollback -cne 'BaselineVerified' -or !$prior.Activity30)) {
+            throw 'Not the restored 0.30 test checkpoint'
+        }
+        if ($Verify030 -and $approved -eq $ParentCheckpoint[[int]$Reuse030.IsPresent] -and
+            ($prior.Version -cne '0.11.0.0' -or $prior.Gaming -cne 'ProfilesRestoredAndSamplesVerified' -or
+             $prior.Outcome -cne 'DesktopCycleVerified')) { throw 'Expected verified Phase 11 parent' }
         if ($existing.Count -eq 11 -and $approved -eq $ParentCheckpoint[0] -and
             ($prior.Version -cne '0.10.0.0' -or $prior.Preferences -cne 'TenRestoredAndInstallCanceled' -or
              $prior.Batch -cne 'BothInstalledAndRemoved' -or !$prior.Disconnected -or $prior.Catalog.Count -ne 223 -or
@@ -114,6 +127,7 @@ if ($interactive) {
         $evidence.ProbeSHA256=$ProbeSha256
         $evidence.VerifiedLaunches=@()
         if ($VerifyExport) { $evidence.ReportChecks=@() }
+        if ($Verify030) { $evidence.Activity30=@(); $evidence.Rebooted=$false }
         if ($VerifyGaming) { $evidence.Gaming='Pending' }
         if ($VerifyPreferences) { $evidence.Preferences='Pending' }
         if ($VerifyInstallers) { $evidence.Installers=@() }
@@ -142,9 +156,13 @@ function Test-GuestBaseline {
     }
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag,([bool]$VerifyExport)
 }
+if($Verify030 -and $signer.Version -ne '0.30.0.0'){throw 'Expected 0.30 lab package'}
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
+if ($Verify030) { $steps += ', offline preference tests, removal of one eligible News, Weather or Tips package, samples, guest reboot and Undo'
+    if($OnlineCatalog){ $steps += ', GitHub release lookup and Cloudflare and Google ping tests' }
+}
 if ($VerifyGaming) { $steps += ' with two gaming profiles, Undo and two 10-second guest samples' }
 if ($VerifyPreferences) { $steps += ' with ten taskbar and visual preference toggles and Undo plus canceled WinGet preview' }
 if ($VerifyInstallers) { $steps += ', offline VS Code and Telegram installation and removal' }
@@ -163,6 +181,13 @@ try {
         $session = Open-GuestSession
         try {
             if ($interactive) {
+                if($Verify030){
+                    $loginDeadline=[datetime]::UtcNow.AddMinutes(6)
+                    while(!(Invoke-Command -Session $session -ScriptBlock $desktopReady30)){
+                        if([datetime]::UtcNow -gt $loginDeadline){throw "Sign in to guest first"}
+                        Start-Sleep -Seconds 4
+                    }
+                }
                 Invoke-Command -Session $session -ScriptBlock {
                     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
                     $shell = @(Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" | Where-Object {
@@ -175,6 +200,11 @@ try {
         }
         finally { Remove-PSSession -Session $session }
     } {
+        if($Reuse030) {
+            $evidence.Reused=$true
+            Write-LabStage 'Reusing authorized 0.30 checkpoint after baseline verification'
+            return $ParentCheckpoint[0]
+        }
         $snapshot = Checkpoint-VM -VM $vm -SnapshotName "DaDebloater11-$tag" -Passthru
         if (!$snapshot -or $snapshot.VMId -ne $VMId) { throw 'Checkpoint identity mismatch' }
         $snapshot.Id
@@ -192,7 +222,7 @@ try {
             if ($automated) {
                 Copy-Item -LiteralPath $probePath -Destination "$folder\LabProbe.zip" -ToSession $session
             }
-            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences),([bool]$VerifyGaming) |
+            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences),([bool]$VerifyGaming),([bool]$Verify030) |
                 ForEach-Object {
                     if ($automated -and $_ -cin 'Initial','Upgrade','Recovery') {
                         $evidence.VerifiedLaunches += [string]$_
@@ -207,6 +237,29 @@ try {
                         $evidence.ReportChecks += [string]$_
                     } else { $_ }
                 }
+            if ($Verify030) {
+                Invoke-Activity30 $session 'Before30'
+                if (Get-VMNetworkAdapter -VM (Get-VM -Id $VMId)) { throw 'Network detected before restart' }
+                Write-LabStage 'Restarting guest. Sign back in to the guest desktop.'
+                $boot = Invoke-Command -Session $session -ScriptBlock {
+                    $os=Get-CimInstance Win32_OperatingSystem
+                    $os.LastBootUpTime.Ticks
+                    & "$env:SystemRoot\System32\shutdown.exe" /r /t 5
+                    if($LASTEXITCODE){throw 'Guest restart failed'}
+                }
+                Remove-PSSession -Session $session
+                Start-Sleep -Seconds 18
+                $session = Open-GuestSession -AfterRestore
+                $nextBoot = Invoke-Command -Session $session -ScriptBlock {(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks}
+                if ($nextBoot -le $boot) { throw 'Restart unverified' }
+                $evidence.Rebooted=$true
+                $limit=[datetime]::UtcNow.AddMinutes(12)
+                while(!(Invoke-Command -Session $session -ScriptBlock $desktopReady30)){
+                    if([datetime]::UtcNow -gt $limit){throw 'Guest sign-in timeout'}
+                    Start-Sleep -Seconds 4
+                }
+                Invoke-Activity30 $session 'After30'
+            }
             if ($VerifyInstallers) {
                 foreach ($mode in $fixtures.Keys) {
                     if (Get-VMNetworkAdapter -VM (Get-VM -Id $VMId)) { throw 'Installer requires isolation' }
@@ -219,13 +272,18 @@ try {
             }
             if ($OnlineCatalog) {
                 try { Invoke-CatalogCheck $VMId $session $tag $signer.Thumbprint $evidence }
-                finally { $evidence.Disconnected = !(Get-VMNetworkAdapter -VM (Get-VM -Id $VMId)) }
+                finally {
+                    $evidence.Disconnected = !(Get-VMNetworkAdapter -VM (Get-VM -Id $VMId))
+                    if($Verify030){ $evidence.Activity30=@(Invoke-Command -Session $session -ScriptBlock $metrics30 -ArgumentList $tag) }
+                }
             }
         } finally { Remove-PSSession -Session $session -ErrorAction SilentlyContinue }
     } {
         param($checkpointId)
         $target = Get-VMSnapshot -VM (Get-VM -Id $VMId) | Where-Object Id -eq $checkpointId
-        if (!$target -or $target.VMId -ne $VMId -or $target.Name -cne "DaDebloater11-$tag") { throw 'Lost checkpoint identity' }
+        $expectedName=if($Reuse030){($existing | Where-Object Id -eq $ParentCheckpoint[0]).Name}else{"DaDebloater11-$tag"}
+        if (!$target -or $target.VMId -ne $VMId -or $target.Name -cne $expectedName) { throw 'Lost checkpoint identity' }
+        Write-LabStage 'Restoring the verified production checkpoint'
         Restore-VMSnapshot -VMSnapshot $target -Confirm:$false
         $current = Get-VM -Id $VMId
         if ($current.State -eq 'Off') { Start-VM -VM $current -Confirm:$false }

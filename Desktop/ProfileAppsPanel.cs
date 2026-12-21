@@ -59,7 +59,7 @@ public partial class MainWindow
     void SetWorking(bool busy)
     {
         runningPreset = busy;
-        InventoryPanel.IsEnabled = PresetBody.IsEnabled = Nav.IsEnabled = !busy;
+        ActivityPanel.IsEnabled = InventoryPanel.IsEnabled = PresetBody.IsEnabled = Nav.IsEnabled = !busy;
         if (busy) ScanButtons.IsEnabled = false;
         else
         {
@@ -68,15 +68,22 @@ public partial class MainWindow
         }
     }
 
-    async Task RunPackageWork(Func<string> action)
+    async Task RunPackageWork(Func<string> action, bool compare=false, Func<bool>? succeeded=null)
     {
         SetWorking(true);
         InventoryResult.Text = PresetResult.Text = "Verifying packages for this account…";
         string result;
         try
         {
+            if(compare && !await CaptureSnapshot(false))
+            {
+                InventoryResult.Text=PresetResult.Text="Baseline not saved. No removal or settings change started.";
+                return;
+            }
             result = await Task.Run(action);
             await model.Scan();
+            if(compare && succeeded?.Invoke()==true)
+                result+=await CaptureSnapshot(true) ? " Comparison saved on Overview." : " Baseline kept. Save After on Overview.";
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -97,7 +104,9 @@ public partial class MainWindow
             {
                 var app = ProfileApps.Lookup(item.Family);
                 var row = new DockPanel { Margin=new Thickness(0,0,0,8) };
-                var restore = new Button { Content="Restore", Margin=new Thickness(8,0,0,0) };
+                bool detected=model.CurrentScan is {} scan && Debloat.Analyze(scan,DateOnly.FromDateTime(DateTime.Today))
+                    .Any(f=>f.App.Source==Source.Package && f.App.Family==item.Family && f.App.State is InstallState.Installed or InstallState.Registered);
+                var restore = new Button { Content=detected ? "Detected again · verify" : "Restore", Margin=new Thickness(8,0,0,0) };
                 var store = new Button { Content="Microsoft Store" };
                 AutomationProperties.SetName(restore, $"Restore {app.Name}");
                 AutomationProperties.SetName(store, $"Open Microsoft Store for {app.Name}");

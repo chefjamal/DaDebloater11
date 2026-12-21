@@ -63,8 +63,22 @@ public partial class ActionsPanel : UserControl
     public ActionsPanel()
     {
         InitializeComponent();
-        Category.ItemsSource = new[] { "All categories" }.Concat(SoftwareCatalog.Categories);
+        Category.ItemsSource = new[] { "All categories", SoftwareCatalog.OpenSourceCategory }.Concat(SoftwareCatalog.Categories);
         Category.SelectedIndex = 0;
+    }
+
+    internal bool StageQueue(Software[] apps)
+    {
+        if(busy || apps.Any(a=>!SoftwareCatalog.Items.Contains(a))) return false;
+        batch=null;
+        selection.Clear();
+        selection.AddRange(apps);
+        Operation.SelectedIndex=0;
+        Category.SelectedIndex=0;
+        Search.Clear();
+        FilterApps();
+        UpdateCount();
+        return true;
     }
 
     public void ShowPage(bool install)
@@ -137,6 +151,17 @@ public partial class ActionsPanel : UserControl
         Details.Visibility = Visibility.Visible;
         Details.ScrollToTop();
     }
+    Software[] detected=[];
+    void UpdateDetected(object sender,RoutedEventArgs args)
+    {
+        if(!installing || !Allowed || busy || batch!=null || detected.Length==0) return;
+        if(selection.Count>0 && MessageBox.Show(Window.GetWindow(this),"Replace your selection with the last detected apps?",
+            "Queue updates",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
+        if(!StageQueue(detected)) return;
+        Operation.SelectedIndex=2;
+        Message.Text="Review selected IDs. WinGet checks update availability on confirmation.";
+    }
+
     void ShowResults(object sender,RoutedEventArgs e)
     {
         if (!busy && batch == null) Display(lastResults);
@@ -222,6 +247,11 @@ public partial class ActionsPanel : UserControl
                     app => Allowed ? Task.Run(() => SoftwareInstaller.Install(app,machineApproved,reviewedOperation)) : throw new InvalidOperationException(),
                     (index,app) => Message.Text = $"{index} of {approved.Items.Length} · {app.Name} · Review any installer prompts.",
                     stop.Token);
+                if(reviewedOperation==PackageOperation.Detect)
+                {
+                    detected=results.Where(r=>r.State==QueueItemState.Completed).Select(r=>r.App).ToArray();
+                    QueueUpdates.Visibility=detected.Length>0 ? Visibility.Visible : Visibility.Collapsed;
+                }
                 int completed = results.Count(r=>r.State == QueueItemState.Completed);
                 foreach (var r in results.Where(r=>r.State == QueueItemState.Completed)) selection.Remove(r.App);
                 UpdateCount();

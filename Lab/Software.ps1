@@ -16,7 +16,7 @@ $guestSoftware = {
     $base = "DaDebloater11Lab-$tag"
     $dir = "$env:ProgramFiles\$base"
     $pc = Get-CimInstance Win32_ComputerSystem
-    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch' -or
+    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Network30' -or
         $pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
         !(Test-Path "HKLM:\SOFTWARE\$base")) { throw 'Unexpected guest' }
     $probe = "$dir\LabProbe.exe"
@@ -33,7 +33,7 @@ $guestSoftware = {
         if ($token -cnotmatch '^Microsoft\.DesktopAppInstaller_\d+\.\d+\.\d+\.\d+_x64__8wekyb3d8bbwe$' -or
             $app[0].InstallLocation -ne "$env:ProgramFiles\WindowsApps\$token" -or
             !(Test-Path "$env:ProgramFiles\WindowsApps\$token\winget.exe")) { throw 'Unexpected WinGet path' }
-    } else {
+    } elseif ($mode -in 'Code','Telegram') {
         $dest = "$dir\$mode.exe"
         Copy-Item -LiteralPath "$env:ProgramData\$base\$mode.exe" -Destination $dest
         if ((Get-FileHash -LiteralPath $dest).Hash -cne $digest) { throw 'Guest fixture mismatch' }
@@ -42,7 +42,7 @@ $guestSoftware = {
     $task = "$base-$mode"
     $action = New-ScheduledTaskAction -Execute $probe -WorkingDirectory $dir -Argument "$mode $($id.User.Value) $token"
     $principal = New-ScheduledTaskPrincipal -UserId $id.Name -LogonType Interactive -RunLevel Limited
-    $minutes = switch ($mode) { 'Catalog' {35} 'Batch' {22} default {6} }
+    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {22} 'Before30' {12} default {6} }
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries
     $null = Register-ScheduledTask -TaskName $task -Principal $principal -Action $action -Settings $settings
     try {
@@ -65,6 +65,7 @@ $guestSoftware = {
                     }
                     return
                 }
+                if ($mode -in 'Before30','After30','Network30') { return [int]$info.LastTaskResult }
                 throw "$mode result $($info.LastTaskResult)"
             }
         } until ([datetime]::UtcNow -gt $deadline)
@@ -83,6 +84,10 @@ function Invoke-CatalogCheck($VMId,$Session,$Tag,$Thumb,$Evidence) {
         Add-VMNetworkAdapter -VM $machine -Name $name -SwitchName 'Default Switch'
         Write-LabStage 'Temporary adapter attached for WinGet'
         Start-Sleep -Seconds 15
+        if ($Evidence.Contains('Activity30')) {
+            $Evidence.Network30=Invoke-Command -Session $Session -ScriptBlock $guestSoftware -ArgumentList $Tag,'Network30','',$Thumb
+            Write-LabStage "Ping and release checks · receipt $($Evidence.Network30)"
+        }
         $Evidence.Catalog = @(Invoke-Command -Session $Session -ScriptBlock $guestSoftware -ArgumentList $Tag,'Catalog','',$Thumb |
             Select-Object Id,ExitCode)
         Write-LabStage "WinGet lookups completed · $($Evidence.Catalog.Count)"

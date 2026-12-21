@@ -24,6 +24,19 @@ public partial class MainWindow
         picks = PresetSelection.Defaults(preset);
         ShowPreset(true);
     }
+    void QuickGroup(object sender,RoutedEventArgs args)
+    {
+        if(!CanRun || approvedPreset?.Undo==true || sender is not Button { Tag:string group }) return;
+        var mask=PresetSelection.QuickSelection(group);
+        if(Appearance.IsChecked!=true && PresetSelection.WithoutAppearance(mask)!=mask)
+        {
+            ActivityMessage.Text="Enable Include UI changes to select this group.";
+            return;
+        }
+        picks=mask;
+        ShowPreset(true);
+        ActivityMessage.Text="Group selected for review. Nothing applied.";
+    }
     void ClearPicks(object sender, RoutedEventArgs e) { picks = 0; ShowPreset(true); }
     void AppearanceClick(object sender, RoutedEventArgs e) => ShowPreset(true);
 
@@ -47,7 +60,7 @@ public partial class MainWindow
         bool undo = approvedPreset?.Undo == true;
         Customize.Header = undo ? "Review saved settings" : $"Customize settings   ·   {SelectedSettingCount} selected";
         Appearance.IsEnabled = !undo;
-        PickHint.Visibility = PresetOptions.Visibility = undo ? Visibility.Collapsed : Visibility.Visible;
+        QuickGroups.Visibility = PickHint.Visibility = PresetOptions.Visibility = undo ? Visibility.Collapsed : Visibility.Visible;
         PresetChanges.Visibility = undo ? Visibility.Visible : Visibility.Collapsed;
         SettingsApply.IsEnabled = approvedPreset is { CanCommit:true, Undo:false };
         ManualTweaks.Visibility = undo ? Visibility.Collapsed : Visibility.Visible;
@@ -183,7 +196,9 @@ public partial class MainWindow
         LoadRecovery();
         try
         {
-            var plan = PersonalSettings.InspectGame(preset,Selection);
+            var plan = PersonalSettings.ReviewPreset(preset,Selection);
+            var skipped = plan.Undo ? 0UL : Selection & ~plan.Backup.Selection.GetValueOrDefault();
+            picks &= ~skipped;
             if (!GameProfiles.Debloating(plan.Backup.Profile))
             {
                 Presets.IsEnabled = false;
@@ -209,6 +224,8 @@ public partial class MainWindow
                     "Taskbar, Explorer display, colors and motion will stay as they are.";
             PresetChanges.ItemsSource = plan.Changes.Select(x => new Fact(GameProfiles.Label(x.Id),
                 $"{x.From} → {x.To}    ·    " + (x.From == x.To ? "Unchanged" : Preferences.Rating(x.Id))));
+            if (skipped!=0)
+                PresetHint.Text="Excluded unsupported values · "+string.Join(", ",PresetSelection.Resolve(preset,skipped).Select(GameProfiles.Label))+". "+PresetHint.Text;
             approvedPreset = plan;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -233,12 +250,14 @@ public partial class MainWindow
 
     async Task ConfirmRemoval(GameProfile profile, GamePlan? settings, System.Collections.Immutable.ImmutableArray<Removal> chosen)
     {
+        var compare=ComparisonOption();
+        bool verified=false;
         var lines = chosen.Select(x => ProfileApps.Lookup(x.Family).Name + "  ·  " + x.Identity);
         if (settings != null) lines = lines.Concat(SettingsLines(settings));
         if (!ReviewChanges(settings == null ? $"Remove {chosen.Length} apps" : $"Apply settings and remove {chosen.Length} apps",
             "This account only. Uninstall can permanently erase local data and unused dependencies. Sync and back up first. " +
             "Store availability and reinstallation are not guaranteed. Undo cannot recover app data.",
-            lines,settings == null ? "Remove apps" : "Apply and remove")) return;
+            lines,settings == null ? "Remove apps" : "Apply and remove",option:compare)) return;
 
         await RunPackageWork(() =>
         {
@@ -246,6 +265,7 @@ public partial class MainWindow
             try
             {
                 PersonalSettings.ApplyWithApps(profile, settings, chosen, done.Add);
+                verified=true;
                 return (settings == null ? "" : "Settings applied. ") + "Removed " + string.Join(", ",done) + ".";
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -253,7 +273,7 @@ public partial class MainWindow
                 return $"Stopped after {done.Count} of {chosen.Length} verified removals. Check settings Undo and Restore apps. " +
                     "Windows must allow removal and Store access. The app or its dependencies may have changed.";
             }
-        });
+        },compare.IsChecked==true,()=>verified);
     }
 
     async void UndoSettings(object sender, RoutedEventArgs e)
@@ -264,7 +284,7 @@ public partial class MainWindow
     static IEnumerable<string> SettingsLines(GamePlan plan) => plan.Changes.Where(c=>c.From!=c.To)
         .Select(c=>$"{GameProfiles.Label(c.Id)}: {c.From} → {c.To}");
 
-    bool ReviewChanges(string title, string hint, IEnumerable<string> lines, string accept, StackPanel? content=null)
+    bool ReviewChanges(string title, string hint, IEnumerable<string> lines, string accept, StackPanel? content=null,CheckBox? option=null)
     {
         var dialog = new Window { Owner=this, Title=title, WindowStartupLocation=WindowStartupLocation.CenterOwner,
             Width=Math.Min(680,ActualWidth), Height=Math.Min(580,ActualHeight), MinWidth=400, MinHeight=320,
@@ -284,6 +304,7 @@ public partial class MainWindow
         buttons.Children.Add(confirm);
         DockPanel.SetDock(buttons,Dock.Bottom);
         body.Children.Add(buttons);
+        if(option!=null) { DockPanel.SetDock(option,Dock.Bottom); body.Children.Add(option); }
         var list = content ?? new StackPanel();
         foreach (string line in lines) list.Children.Add(new TextBlock { Text=line, TextWrapping=TextWrapping.Wrap,
             Margin=new Thickness(0,4,0,6) });
@@ -293,10 +314,22 @@ public partial class MainWindow
 
     async Task SettingsOnly(GamePlan plan)
     {
+        var compare=ComparisonOption();
         if (!plan.Undo && !ReviewChanges("Apply settings","Apps stay installed. Undo restores saved preferences.",
-            SettingsLines(plan),"Apply settings")) return;
+            SettingsLines(plan),"Apply settings",option:compare)) return;
         SetWorking(true);
-        try { await model.Lab.ChangeGame(plan); }
+        try
+        {
+            bool measure=!plan.Undo && compare.IsChecked==true;
+            if(measure && !await CaptureSnapshot(false))
+            {
+                PresetResult.Text="Baseline not saved. No settings change started.";
+                return;
+            }
+            bool verified=false;
+            await model.Lab.ChangeGame(plan,()=>verified=true);
+            if(measure && verified) await CaptureSnapshot(true);
+        }
         finally { SetWorking(false); }
         PresetResult.Text = model.Lab.Status;
     }

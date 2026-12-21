@@ -112,11 +112,12 @@ public sealed class PerformanceLab(IMeter? meter) : INotifyPropertyChanged
     public IEnumerable<Fact> GameFrames => FrameMetrics.Where(m => m.Label is "Average" or "1% low" or "P99")
         .Select(m => new Fact($"{m.Label} · {m.Unit}", $"{m.Before:0.##} → {m.After:0.##}   " +
             (m.RelativePercent is double p ? $"{p:+0.##;-0.##;0}%   " : "") + m.Note));
-    public Task ChangeGame(GamePlan plan) => Work("Checking your Windows session…", async _ =>
+    public Task ChangeGame(GamePlan plan, Action? verified=null) => Work("Checking your Windows session…", async _ =>
     {
         try
         {
             await Task.Run(() => PersonalSettings.ApplyGame(plan));
+            verified?.Invoke();
             return plan.Undo ? "Original settings restored." : "Profile verified. Undo is available here, even after restart.";
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
