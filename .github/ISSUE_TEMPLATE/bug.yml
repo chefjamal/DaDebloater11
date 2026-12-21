@@ -1,0 +1,51 @@
+name: Report a problem
+description: Something didn't work, looked wrong or couldn't be undone
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Reports are public. Leave out names, email addresses, serial numbers and anything else private, including in screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: undo
+    attributes:
+      label: Did Undo or Restore put things back?
+      options:
+        - I didn't need it
+        - Yes
+        - Only partly
+        - No
+        - I haven't tried
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DaDebloater11 version
+      description: Shown at the bottom left of the app.
+      placeholder: "0.32"
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Windows 11 edition
+      options: [Home, Pro, Education, Enterprise, Not sure]
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Windows version and build
+      description: Press Windows + R, type winver and press Enter.
+      placeholder: 25H2, build 26200
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots or anything else

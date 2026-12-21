@@ -2,12 +2,12 @@
 
 ## 0.32 preview
 
-Unsigned. 0.31 added Driver updates, the OLED redesign and Start switches that use Windows Settings values. 0.30 was not published. The [test matrix](QA.md) separates guest measurements from synthetic checks.
+Published unsigned on 2026-12-21. 0.32 added the restore point step and passed its guest cycle with killed changes and hard power cuts. 0.31 added Driver updates, the OLED redesign and Start switches that use Windows Settings values. 0.30 was not published. The [test matrix](QA.md) separates guest measurements from synthetic checks.
 
 Next, in order:
 
-1. Trusted signing. The owner applies to SignPath Foundation and adds the repository secret and variable.
-2. 0.32 adds the restore point step. Its guest cycle passed with killed changes and hard power cuts.
+1. Feedback from people using 0.32 on their own PCs, and fixes for what they report. Known: the Settings page keeps its wait message if it is opened during the first scan, until Refresh.
+2. Trusted signing. SignPath Foundation asks for a verifiable reputation, so the owner applies once there is public feedback.
 3. Guest coverage for build 26100, another display language, interrupted app removal and the five Look & feel switches. Windows 11 Home is deferred by the owner. Lab support is ready.
 4. Protected deployment, licensing and package availability reviews before a stable release.
 
@@ -47,7 +47,7 @@ The compact OLED layout is implemented. Review localized device labels and recov
 18. Validate compact navigation, settings defaults, driver inventory and power plans on supported desktops, laptops, Modern Standby devices and localized Windows clients.
 
 ## Feature priorities
-Keep the [public feature guide](README.md#find-the-right-tool) and [app catalog](CATALOG.md) in sync with each preview. Distinguish manual Windows Settings steps, direct changes and test-only workflows.
+Keep the [public feature guide](README.md#whats-inside) and [app catalog](CATALOG.md) in sync with each preview. Distinguish manual Windows Settings steps, direct changes and test-only workflows.
 
 |Feature|Expected value|Safety and compatibility|Recovery|Cost|
 |---|---|---|---|---|

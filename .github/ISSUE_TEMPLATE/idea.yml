@@ -1,0 +1,16 @@
+name: Share feedback or an idea
+description: Tell us how it went or what would make the app better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your feedback
+      description: What worked, what was confusing or what is missing? Reports are public, so leave out private details.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Your Windows 11 edition and version
+      placeholder: Home, 25H2

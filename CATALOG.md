@@ -31,7 +31,7 @@ The [fixed catalog](Core/ProfileApps.cs) lists exact identifiers, local data ris
 0.15 includes 146 catalog matches with locally bundled brand or publisher artwork from [Simple Icons](https://github.com/simple-icons/simple-icons) versions 11.15.0, 13.21.0 and 16.41.0 ([CC0 and brand rights](https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md)). Other entries use letter tiles. The installed inventory also requests local Store package logos from Windows. Check the package ID and installation scope before confirming.
 
 
-[Back to setup](README.md) · [Queue instructions](README.md#install-apps)
+[Back to setup](README.md) · [Queue instructions](README.md#whats-inside)
 
 In 0.14 choose **Check installed** for a [WinGet list](https://learn.microsoft.com/en-us/windows/package-manager/winget/list) query or **Update** for a [WinGet upgrade](https://learn.microsoft.com/en-us/windows/package-manager/winget/upgrade) of selected entries. A different installation scope may prevent a match. Updates can contact publishers and run installers. Profile Undo cannot reverse them.
 

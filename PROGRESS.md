@@ -2,9 +2,11 @@
 
 ## Signing handoff
 
-The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-PARTY-NOTICES.md, CODE_SIGNING_POLICY.md, .signpath/artifact-configuration.xml and the manual Release workflow are in place. The owner still has to apply at signpath.org, create the SignPath project, policy and artifact configuration and add the SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID variable. The workflow's unsigned packaging passed a local dry run. The signed path is untested until approval. Add the SignPath attribution to the README with the first signed release, not before. Desktop/Marks.txt matches Simple Icons (CC0).
+The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-PARTY-NOTICES.md, CODE_SIGNING_POLICY.md, .signpath/artifact-configuration.xml and the manual Release workflow are in place. The owner still has to apply at signpath.org, create the SignPath project, policy and artifact configuration and add the SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID variable. The workflow's unsigned packaging passed a local dry run. The signed path is untested until approval. The README states that signing is planned. Change it to the full SignPath attribution with the first signed release. Desktop/Marks.txt matches Simple Icons (CC0).
 
 ## 0.32 handoff
+
+v0.32.0-preview is published. The README links both downloads, uses 0.32 screenshots and lists what is untested. Bug and idea forms live in .github/ISSUE_TEMPLATE. Update the README version, file links and screenshots with each release.
 
 SignPath readiness: all project binaries share the product name DaDebloater11 and a product version without the commit hash. The artifact configuration enforces both through the version parameter that release.yml passes. The signed path is still untested. The owner has not applied yet, because SignPath requires verifiable reputation.
 
