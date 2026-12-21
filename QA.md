@@ -1,5 +1,11 @@
 # Test matrix
 
+## 0.33 partial guest cycle · 2026-12-21
+
+The 0.33.0.0 lab package (d0f1dd4f, report dfc20844) ran on Windows 11 Pro build 26300 and ended Incomplete. The guest was not signed in again within twelve minutes after the sign-out stage. Rollback was verified (BaselineVerified). Before the stop, the three launches, 39 individual settings, the three presets, restart persistence with zero drift, app removal and restore, startup approval, power plans and the Start switches after the restart passed (Before30 and After30 8030). Not run on 0.33: the check after sign-out, the twenty killed changes and the two power cuts. The owner chose to publish without a rerun. Core and Windows, which hold the settings, removal and Undo code, are unchanged since v0.32.0-preview, where the full cycle passed.
+
+The window smoke test opens Settings during a scan and requires the wait message to clear. It failed before the fix.
+
 ## 0.32 guest cycle · 2026-12-21
 
 The 0.32.0.0 lab package (65035a24, report 977e646c) passed the full offline cycle on Windows 11 Pro build 26300 with DesktopCycleVerified and BaselineVerified. It repeated every 0.31 check. It then killed a process that was applying and undoing Heavy twenty times at random moments. Sixteen kills left settings partly changed, four found no pending change. Two hard power cuts of the guest both left settings partly changed. After every interruption the original settings and an empty Undo record were verified, with recovery only through Undo. Simulated tests stop each preset before every write in both directions (72 checks). Not covered: Windows 11 Home, build 26100, other languages, interrupted app removal, the five Look & feel switches and opening System Protection from guided setup.

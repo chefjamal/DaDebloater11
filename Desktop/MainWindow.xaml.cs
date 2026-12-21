@@ -20,6 +20,8 @@ public partial class MainWindow : Window
         StateChanged += (_,_)=>RefreshLive();
         InventoryPanel.SelectionChanged += (_,e) => { if (e.Source==InventoryPanel && ShellTab.IsSelected) LoadStartup(); };
         ShowPreset();
+        foreach(var source in new System.ComponentModel.INotifyPropertyChanged[] { model, model.Tools, model.Lab })
+            source.PropertyChanged += (_,_) => Actions.UpdateNotice();
         model.Lab.Logged+=model.Record;
         model.Tools.Logged+=model.Record;
         Loaded += async (_,_) => { await model.Scan(); await LoadPage(); };

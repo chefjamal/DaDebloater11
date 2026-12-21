@@ -1,12 +1,12 @@
 # Delivery gates
 
-## 0.32 preview
+## 0.33 preview
 
-Published unsigned on 2026-12-21. 0.32 added the restore point step and passed its guest cycle with killed changes and hard power cuts. 0.31 added Driver updates, the OLED redesign and Start switches that use Windows Settings values. 0.30 was not published. The [test matrix](QA.md) separates guest measurements from synthetic checks.
+0.33 adds the app icon, ten more catalog marks and a fix for the Settings wait message. Its guest cycle passed through the restart stage and was not rerun, because the code that changes Windows is the same as in 0.32. 0.32 was published unsigned on 2026-12-21. It added the restore point step and passed its guest cycle with killed changes and hard power cuts. 0.31 added Driver updates, the OLED redesign and Start switches that use Windows Settings values. 0.30 was not published. The [test matrix](QA.md) separates guest measurements from synthetic checks.
 
 Next, in order:
 
-1. Feedback from people using 0.32 on their own PCs, and fixes for what they report. Known: the Settings page keeps its wait message if it is opened during the first scan, until Refresh.
+1. Collect feedback from people using 0.33 on their own PCs and fix what they report. Run the full guest cycle again before the next release that changes settings, removal or Undo code.
 2. Trusted signing. SignPath Foundation asks for a verifiable reputation, so the owner applies once there is public feedback.
 3. Guest coverage for build 26100, another display language, interrupted app removal and the five Look & feel switches. Windows 11 Home is deferred by the owner. Lab support is ready.
 4. Protected deployment, licensing and package availability reviews before a stable release.

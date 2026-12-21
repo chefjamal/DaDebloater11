@@ -4,9 +4,13 @@
 
 The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-PARTY-NOTICES.md, CODE_SIGNING_POLICY.md, .signpath/artifact-configuration.xml and the manual Release workflow are in place. The owner still has to apply at signpath.org, create the SignPath project, policy and artifact configuration and add the SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID variable. The workflow's unsigned packaging passed a local dry run. The signed path is untested until approval. The README states that signing is planned. Change it to the full SignPath attribution with the first signed release. Desktop/Marks.txt matches Simple Icons (CC0).
 
-## 0.32 handoff
+## 0.33 handoff
 
-Unreleased on main: Desktop/App.ico and docs/icon.png are drawn by Release/New-AppIcon.ps1 from the sidebar logo, and the MSIX tiles share the drawing code. Ten marks from Simple Icons 16.41.0 were added. That set has no match for the other 180 entries, so they keep category symbols.
+0.33 is published as v0.33.0-preview. Its guest cycle stopped at a missed sign-in after the restart stage passed, and the owner chose not to rerun it (see QA.md). Publish the release before moving main, because the README links the new files. ActionsPanel.UpdateNotice replaces the wait message when the scan, Tools or Lab becomes ready, and the window smoke test covers it.
+
+Desktop/App.ico and docs/icon.png are drawn by Release/New-AppIcon.ps1 from the sidebar logo, and the MSIX tiles share the drawing code. Ten marks from Simple Icons 16.41.0 were added. That set has no match for the other 180 entries, so they keep category symbols.
+
+## 0.32 handoff
 
 v0.32.0-preview is published. The README links both downloads, uses 0.32 screenshots and lists what is untested. Bug and idea forms live in .github/ISSUE_TEMPLATE. Update the README version, file links and screenshots with each release.
 

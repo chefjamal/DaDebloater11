@@ -2,7 +2,7 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-**Status:** releases up to and including 0.32.0 are unsigned. This policy applies from the first signed release.
+**Status:** releases up to and including 0.33.0 are unsigned. This policy applies from the first signed release.
 
 ## What is signed
 

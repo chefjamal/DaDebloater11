@@ -97,6 +97,15 @@ public partial class ActionsPanel : UserControl
         catch (Exception ex) when (ex is not OutOfMemoryException) { return new(option,null); }
     }
 
+    const string ReadyNotice = "Review a choice before confirming. Nothing runs automatically.";
+    const string WaitNotice = "Wait for a supported, unmanaged scan. Use a regular Windows session.";
+
+    // The page can be opened while a scan or another page is still loading. Replace only the wait message.
+    internal void UpdateNotice()
+    {
+        if (!busy && Message.Text == WaitNotice && Allowed) Message.Text = ReadyNotice;
+    }
+
     void Reset(string? status = null)
     {
         batch = null;
@@ -104,8 +113,7 @@ public partial class ActionsPanel : UserControl
         Details.Visibility = Visibility.Collapsed;
         Confirmation.Visibility = Visibility.Collapsed;
         Body.IsEnabled = true;
-        Message.Text = status ?? (Allowed ? "Review a choice before confirming. Nothing runs automatically." :
-            "Wait for a supported, unmanaged scan. Use a regular Windows session.");
+        Message.Text = status ?? (Allowed ? ReadyNotice : WaitNotice);
         if (!installing && !PersonalSettings.IsPortable) Message.Text = "Open the portable ZIP build to change preferences or use Undo.";
         if (installing) FilterApps();
         else ShowSettings();

@@ -1,5 +1,6 @@
-# Unreleased
+# [Release 10 · 0.33.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.33.0-preview)
 
+- Fixed the Settings and Install apps pages keeping a "Wait for a supported, unmanaged scan" message after the scan had finished.
 - The app now has its own icon in Explorer, the taskbar and the window title. The Windows package tiles use the same logo.
 - Install apps shows brand or publisher logos for 320 of its 500 entries, up from 310. The rest keep their category symbol because no openly licensed logo is available.
 

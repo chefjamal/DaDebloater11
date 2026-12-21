@@ -125,6 +125,19 @@ static class Smoke
                 window.UpdateLayout();
                 var actions=(ActionsPanel)window.FindName("Actions");
                 success &= actions.IsVisible && ((ItemsControl)actions.FindName("Options")).Items.Count==30;
+                // Opening Settings during a scan must not leave the wait message behind once the scan ends.
+                var notice=(TextBlock)actions.FindName("Message");
+                nav.SelectedItem=window.FindName("OverviewPage");
+                var rescan=vm.Scan();
+                nav.SelectedItem=window.FindName("OptimizePage");
+                bool waited=notice.Text.StartsWith("Wait for",StringComparison.Ordinal);
+                await rescan;
+                while(vm.Tools.Busy || vm.Lab.Busy) await Task.Delay(50);
+                await Task.Delay(200);
+                bool noticeOk=!PersonalSettings.IsPortable || waited &&
+                    notice.Text.StartsWith(vm.Tools.Personal ? "Review a choice" : "Wait for",StringComparison.Ordinal);
+                if(!noticeOk) Console.WriteLine($"Settings notice stayed: {notice.Text}");
+                success &= noticeOk;
                 var impact = (ComboBox)actions.FindName("Impact");
                 impact.SelectedIndex = 3;
                 success &= ((ItemsControl)actions.FindName("Options")).Items.Count==1;

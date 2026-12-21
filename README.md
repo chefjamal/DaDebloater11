@@ -6,24 +6,24 @@
 
 The first thing to run on a fresh Windows 11 install. Turn off tips and promotions, remove the apps you don't want, keep startup lean and install your favorites. You review every change first, and settings can be undone.
 
-**[Download the single EXE](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Standalone-Unsigned.exe)** (72 MB, nothing else to install)
+**[Download the single EXE](https://github.com/chefjamal/DaDebloater11/releases/download/v0.33.0-preview/DaDebloater11-0.33.0-preview-x64-Standalone-Unsigned.exe)** (72 MB, nothing else to install)
 
-**[Download the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Unsigned.zip)** (7 MB, needs the [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0))
+**[Download the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.33.0-preview/DaDebloater11-0.33.0-preview-x64-Unsigned.zip)** (7 MB, needs the [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0))
 
-**v0.32.0 Preview** &nbsp; · &nbsp; Windows 11 x64 &nbsp; · &nbsp; Portable &nbsp; · &nbsp; Unsigned &nbsp; · &nbsp; No admin rights needed
+**v0.33.0 Preview** &nbsp; · &nbsp; Windows 11 x64 &nbsp; · &nbsp; Portable &nbsp; · &nbsp; Unsigned &nbsp; · &nbsp; No admin rights needed
 
 [What's new](https://github.com/chefjamal/DaDebloater11/releases/latest) &nbsp; · &nbsp; [Verify your download](#verify-the-download) &nbsp; · &nbsp; [Report a problem](https://github.com/chefjamal/DaDebloater11/issues/new/choose)
 
 </div>
 
-![Overview with the Light preset selected and its individual settings listed](docs/overview-032.png)
+![Overview with the Light preset selected and its individual settings listed](docs/overview-033.png)
 
 ## Why DaDebloater11
 
 - **Nothing happens without your review.** The app scans first, shows every change and waits for you to confirm it.
 - **Undo is built in.** Settings, startup entries, power plans and Start switches can be put back. Removed apps can be restored while Windows or the Microsoft Store still offers them, but their data can't.
 - **It respects Windows.** It uses the same switches as Windows Settings, never weakens security and never disables services. If a work or school policy manages something, the app leaves it alone.
-- **Tested against sudden stops.** On a disposable Windows 11 Pro virtual machine, preset changes were killed 20 times at random moments and the power was cut twice. Undo brought back every original setting. See [test coverage](QA.md).
+- **Tested against sudden stops.** With version 0.32 on a disposable Windows 11 Pro virtual machine, preset changes were killed 20 times at random moments and the power was cut twice. Undo brought back every original setting. The code that changes settings and runs Undo is the same in 0.33. See [test coverage](QA.md).
 - **No telemetry.** Nothing is sent anywhere unless you start a network action yourself.
 
 ## First run
@@ -62,11 +62,11 @@ These totals are what each preset can review. The real number depends on your cu
 
 | Settings · every change with its current state | Install apps · choose a batch |
 |:--:|:--:|
-| [![Settings page listing Windows tips, Start suggestions and other settings with their current state](docs/settings-032.png)](docs/settings-032.png) | [![Install apps showing browsers with two selected for install](docs/install-032.png)](docs/install-032.png) |
+| [![Settings page listing Windows tips, Start suggestions and other settings with their current state](docs/settings-033.png)](docs/settings-033.png) | [![Install apps showing browsers with two selected for install](docs/install-033.png)](docs/install-033.png) |
 
 | Tools · find a Windows control | Guided setup · create a restore point first |
 |:--:|:--:|
-| [![Tools showing update check, Windows health, network, repairs and searchable control groups](docs/tools-032.png)](docs/tools-032.png) | [![First guided setup step with an Open System Protection button and instructions for creating a restore point](docs/setup-032.png)](docs/setup-032.png) |
+| [![Tools showing update check, Windows health, network, repairs and searchable control groups](docs/tools-033.png)](docs/tools-033.png) | [![First guided setup step with an Open System Protection button and instructions for creating a restore point](docs/setup-033.png)](docs/setup-033.png) |
 
 ## Undo and recovery
 
@@ -88,11 +88,11 @@ If you try it on one of these, please [tell us how it went](https://github.com/c
 
 ## Verify the download
 
-Run the line for your file in PowerShell from the download folder. Compare the result with the published checksum for the [EXE](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Standalone-Unsigned.exe.sha256) or the [ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Unsigned.zip.sha256). If they differ, delete the file.
+Run the line for your file in PowerShell from the download folder. Compare the result with the published checksum for the [EXE](https://github.com/chefjamal/DaDebloater11/releases/download/v0.33.0-preview/DaDebloater11-0.33.0-preview-x64-Standalone-Unsigned.exe.sha256) or the [ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.33.0-preview/DaDebloater11-0.33.0-preview-x64-Unsigned.zip.sha256). If they differ, delete the file.
 
 ```powershell
-Get-FileHash .\DaDebloater11-0.32.0-preview-x64-Standalone-Unsigned.exe -Algorithm SHA256
-Get-FileHash .\DaDebloater11-0.32.0-preview-x64-Unsigned.zip -Algorithm SHA256
+Get-FileHash .\DaDebloater11-0.33.0-preview-x64-Standalone-Unsigned.exe -Algorithm SHA256
+Get-FileHash .\DaDebloater11-0.33.0-preview-x64-Unsigned.zip -Algorithm SHA256
 ```
 
 A matching checksum shows that you have the file published here. It doesn't replace a trusted publisher signature, which this preview doesn't have yet.
