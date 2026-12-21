@@ -66,21 +66,13 @@ internal static class ShellTests
             PersonalSettings.NextFeature(PersonalFeature.NumLock,2147483651)==2147483649);
         check("Search icon conversions",PersonalSettings.NextFeature(PersonalFeature.SearchIcon,3)==1 &&
             PersonalSettings.NextFeature(PersonalFeature.SearchIcon,1)==0);
-        check("Start policies have unique targets",Enum.GetValues<StartRule>().Select(rule=>StartRules.Describe(rule).Name)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Count()==5);
+        var startSettings=Enum.GetValues<StartRule>().Select(StartRules.Describe).ToArray();
+        check("Start switches have unique per-user targets",startSettings.Select(s=>s.Key+"\\"+s.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count()==3 &&
+            startSettings.All(s=>!s.Key.Contains("Policies",StringComparison.OrdinalIgnoreCase) && s.Key.StartsWith(@"Software\Microsoft\Windows\CurrentVersion\",StringComparison.Ordinal) &&
+                s.Page.StartsWith("ms-settings:",StringComparison.Ordinal) && s.SettingsId.StartsWith("SystemSettings_",StringComparison.Ordinal)));
         check("Startup catalog unique",StartupCatalog.Items.DistinctBy(x=>x.Key,StringComparer.OrdinalIgnoreCase).Count()==StartupCatalog.Items.Length);
         check("Startup approval flags", StartupCatalog.Enabled(null) && StartupCatalog.Enabled([2,0,0,0,0,0,0,0,0,0,0,0]) &&
             !StartupCatalog.Enabled(StartupCatalog.Disable(100)) && !StartupCatalog.Enabled([2]));
-        StartPin[] pins=[new("packagedAppId","MSTeams_8wekyb3d8bbwe!App"),new("desktopAppId","Microsoft.Windows.Explorer"),
-            new("desktopAppLink",@"%APPDATA%\Microsoft\Windows\Start Menu\Programs\Sample.lnk")];
-        var original=StartPins.Encode(pins);
-        var filtered=StartPins.Filter(original,[pins[0]]);
-        check("Selective pin removal preserves other items",StartPins.Parse(filtered).SequenceEqual(pins.Skip(1)) &&
-            StartPins.Parse(original).SequenceEqual(pins) && pins[0].KnownApp=="Microsoft Teams");
-        check("Reject ambiguous or unsupported pins",Invalid(()=>StartPins.Encode([pins[0],pins[0]])) &&
-            Invalid(()=>StartPins.Encode([new("folder","X")])) && Invalid(()=>StartPins.Filter(filtered,[pins[0]])) &&
-            Invalid(()=>StartPins.Encode([new("desktopAppLink",@"\\host\share\x.lnk")])) &&
-            Invalid(()=>StartPins.Encode([new("desktopAppLink",@"%APPDATA%\Microsoft\Windows\Start Menu\Programs\..\bad.lnk")])));
         foreach (var option in MachineTweaks.Options)
         {
             var host=new Host();

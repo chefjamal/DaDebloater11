@@ -20,7 +20,7 @@ public partial class MainWindow
             var stateLine=new DockPanel();
             stateLine.Children.Add(new StateDot { State=on switch { true=>"On",false=>"Off",null=>null } });
             text.Children.Add(stateLine);
-            stateLine.Children.Add(new TextBlock { Text=status,FontSize=12,Opacity=.75,TextWrapping=TextWrapping.Wrap });
+            stateLine.Children.Add(Theme.Muted(new TextBlock { Text=status,FontSize=12, TextWrapping=TextWrapping.Wrap }));
             if (apply!=null)
             {
                 var toggle=new CheckBox { Style=(Style)Resources["Switch"],VerticalAlignment=VerticalAlignment.Center,
@@ -94,10 +94,10 @@ public partial class MainWindow
         try
         {
             bool undo=PersonalSettings.CanReviewRule(StartRule.SearchHistory);
-            Row("Start Bing and Explorer suggestions","This policy disables Explorer search history. Bing results may remain on some Windows builds.",
-                undo ? "Undo · restore default" : "Default → Restrict suggestions",null,()=>PersonalSettings.ToggleStartRule(StartRule.SearchHistory,undo));
+            Row("Search history on this device","Same as Settings › Privacy & security › Search permissions. Past history stays until you clear it there.",
+                undo ? "Undo · restore previous" : "On → Off",null,()=>PersonalSettings.ToggleStartRule(StartRule.SearchHistory,undo));
         }
-        catch(Exception ex) when (ex is not OutOfMemoryException) { Row("Start Bing search suggestions","Check saved policy.","Unavailable"); }
+        catch(Exception ex) when (ex is not OutOfMemoryException) { Row("Search history on this device","Already off or changed in Windows Settings.","Unavailable"); }
         void Restricted(string title,string reason)=>Row(title,reason,reason);
         Restricted("Verbose blue screen details","System diagnostics · unchanged");
         Restricted("Enable long paths","Signed Maintenance required");

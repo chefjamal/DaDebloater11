@@ -1,5 +1,28 @@
 # Public preview handoff
 
+## Signing handoff
+
+The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-PARTY-NOTICES.md, CODE_SIGNING_POLICY.md, .signpath/artifact-configuration.xml and the manual Release workflow are in place. The owner still has to apply at signpath.org, create the SignPath project, policy and artifact configuration and add the SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID variable. The workflow's unsigned packaging passed a local dry run. The signed path is untested until approval. Add the SignPath attribution to the README with the first signed release, not before. Desktop/Marks.txt matches Simple Icons (CC0).
+
+## 0.31 development handoff
+
+Driver updates follows PC Info. It is read-only apart from the consented Windows Update search and fixed maker links. Version files stay at 0.30 until 0.30 is published so the 0.30 lab guard still accepts reruns. Bump Directory.Build.props and the MSIX identity together, then refresh the README feature table and screenshots. Validate the Windows Update search, Optional updates handoff, high DPI and localized device names in a guest. Verified locally: the hardware scan on an AMD Ryzen and Radeon desktop with mixed Samsung, Kingston and WD drives.
+
+Offline guest coverage for app removal and startup approval is in ReleaseProbe Before30 and After30 (receipts 816–829). Power plans use receipts 830–834 and 840–841. The Start and search switches use 835–837 and 842, and Final30 (850–853) runs after a host-driven sign-out. The probe reads each switch from the Settings page by its SystemSettings automation ID, so a wrong registry mapping fails the run. The guest owner signs in three times: before the test, after the restart and after the sign-out. Run it with Full030.ps1 without -Online. The seeded Run entries use catalog keys Everything and ZoomIt and only create marker files under the lab tag folder. Navigation items carry explicit AutomationProperties.AutomationId values. The WPF item peers do not fall back to x:Name.
+
+The OLED redesign keeps every page, control name and navigation target. Only visible labels changed. Color tokens are defined once in MainWindow.xaml and swapped as light/dark pairs in ThemeClick. Code-built secondary text uses Theme.Muted. Navigation section labels are disabled, unfocusable list items. When 0.31 ships, rename the pages in the README feature table to match. The 0.30 public ZIP must still come from fba939c, the commit that passed the guest cycle, not from this work. Unverified: 125–200% DPI, Narrator reading of the section labels and the Look & feel and Privacy pages rendered with real data (the local renderer uses synthetic scans). Verified: Debug 4,817 checks including the WPF smoke, Release 4,816 checks with analyzers, dark and light renders of Overview, Settings, Apps & startup and Tools.
+
+## 0.30 validation handoff
+
+The owner decided on 2026-12-21 not to publish 0.30. Its Start policy buttons and pin editing always fail on real PCs (82c4f84). The next public release is 0.31. Remaining 0.31 steps: bump Directory.Build.props and the MSIX identity together, give the lab a 0.31 guard in place of Verify030 (it requires a 0.30.0.0 package), rerun the offline guest cycle on the bumped build, refresh the README feature table, download link and screenshots, then build the release through the SignPath workflow or as an unsigned draft.
+
+The 0.30 ZIP from 29c9d62 is built but unpublished. The owner holds the release until the full guest cycle passes. The first Claude-run cycle failed at the activity comparison because the guest uses Dynamic Memory. The sampler fix follows 29c9d62. Rebuild the Lab pair from the fixed commit, restore checkpoint DaDebloater11-7004eaea2eca4832b0ade51e257b4611 and rerun with `-Verify030 -Reuse030 -OnlineCatalog -OnlineBatch`. Hyper-V queries need an elevated host window. Rebuild the public ZIP from the passing commit.
+
+## 0.26 local preview
+
+The local 0.26 preview covers the roadmap from live measurements to standalone packaging. GitHub remains on 0.19. No VM was started. Next validate saved comparisons through sign-out and reboot, profile imports, inventory recovery, startup changes, current WinGet IDs, update detection and installation, and runtime extraction on a clean Windows 11 desktop. The signed Maintenance enrollment and protected installation remain outstanding.
+
+
 ## 0.19 preview
 
 The public download is v0.19.0-preview at commit 90f9580. Release titles use publication order, independently of build versions. Keep existing tags and download names stable. README screenshots show Overview, Install apps and Tools from the release binaries. Earlier download instructions below are historical.

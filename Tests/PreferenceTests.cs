@@ -30,6 +30,14 @@ internal static class PreferenceTests
 
     internal static void Run(Action<string,bool> check)
     {
+        var requested = PresetSelection.Defaults(GameProfile.Medium);
+        var available = PresetSelection.Readable(GameProfile.Medium,requested,
+            id => id==Preference.TrackLaunches ? throw new InvalidDataException() : Choice.Default);
+        check("Exclude only unsupported preview values", available==(requested & ~PresetSelection.Bit(Preference.TrackLaunches)));
+        check("Do not skip managed settings", Blocked(()=>PresetSelection.Readable(GameProfile.Medium,requested,
+            _=>throw new InvalidOperationException())));
+        check("Do not skip read failures", Blocked(()=>PresetSelection.Readable(GameProfile.Medium,requested,
+            _=>throw new IOException())));
         BatchChecks(check).GetAwaiter().GetResult();
         check("Exactly one row per preference", Preferences.Options.Select(o=>o.Id).Order().SequenceEqual(Enum.GetValues<Preference>().Where(id => id != Preference.GameMode)));
         check("Unique WinGet identities", SoftwareCatalog.Items.Select(i=>i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count()==SoftwareCatalog.Items.Length);
@@ -79,13 +87,17 @@ internal static class PreferenceTests
             official.Replace("PreIndexed","Rest"), official.Replace("Identifier","missing"), official.Replace("8weky","other"),
             official.Replace("{","{\"Name\":\"winget\",") })
             check("Reject untrusted source",!SoftwareCatalog.OfficialSource(invalid));
+        var open=SoftwareCatalog.Find("",SoftwareCatalog.OpenSourceCategory);
+        check("Open Source filter",open.Length==322 && open.All(a=>a.OpenSource) && open.Any(a=>a.Id=="VideoLAN.VLC") &&
+            open.All(a=>a.Id!="Valve.Steam"));
+        check("Excluded commercial installers",SoftwareCatalog.Items.All(a=>a.Id is not ("Adobe.Acrobat.Pro" or "RARLab.WinRAR" or "NordSecurity.NordVPN")));
         check("All categories represented",SoftwareCatalog.Categories.Length==12 &&
-            SoftwareCatalog.Categories.Sum(c=>SoftwareCatalog.Find("",c).Length)==258);
+            SoftwareCatalog.Categories.Sum(c=>SoftwareCatalog.Find("",c).Length)==500);
         check("Combined category and word search",SoftwareCatalog.Find(" chrome GOOGLE ","Browsers").Single().Id=="Google.Chrome.EXE" &&
             SoftwareCatalog.Find("chrome","Gaming").Length==0 && SoftwareCatalog.Find("","unknown").Length==0);
         check("Steam and portable VLC are easy to find", SoftwareCatalog.Find("",null).Take(2).Select(a=>a.Id)
             .SequenceEqual(["Valve.Steam","VideoLAN.VLC"]) && SoftwareCatalog.Find("Steam",null)[0].Machine);
-        check("Machine setup stays opt-in", SoftwareCatalog.Items.Count(a=>a.Machine)==33);
+        check("Machine setup stays opt-in", SoftwareCatalog.Items.Count(a=>a.Machine)==219);
         foreach (var app in SoftwareCatalog.Items)
         {
             string[] expected = ["install","--id",app.Id,"--exact","--source","winget","--scope",app.Machine ? "machine" : "user","--no-upgrade"];
@@ -121,7 +133,7 @@ internal static class PreferenceTests
             return item == first ? 19 : 0;
         }, (n,item)=>progress.Add(item), CancellationToken.None);
         check("Snapshot preserves reviewed order",progress.SequenceEqual(SoftwareCatalog.Items));
-        check("Ordinary failure is reported and queue continues",results.Length==258 && results[0].ExitCode==19 &&
+        check("Ordinary failure is reported and queue continues",results.Length==500 && results[0].ExitCode==19 &&
             results[0].State==QueueItemState.Failed && results.Skip(1).All(r=>r.State==QueueItemState.Completed));
         check("Cannot replay confirmation",Blocked(()=>batch.RunAsync(_=>Task.FromResult(0),(_,_)=>{},default).GetAwaiter().GetResult()));
         using var stop = new CancellationTokenSource();

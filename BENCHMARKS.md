@@ -1,5 +1,12 @@
 # Gaming and measurement guide
 
+## 0.26 local preview
+
+Enable Live tracking on Overview or Background. Every two seconds the app measures the system, excluding PID 0 from process counts. CPU comes from system time deltas. Unavailable CPU is shown when a valid delta cannot be computed. RAM is physical total minus available. Process groups show working sets, which may share memory. Trends display the last 30 readings. Individual CPU uses PID and start time to avoid comparing reused IDs.
+
+Save Before and After manually or opt into comparison at preset confirmation. Each sample warms up, then averages five CPU and RAM readings two seconds apart. The process list comes from the final reading. Compare similar idle conditions. Launching the app, background updates, drivers and sign-in activity can all influence measurements. After reboot, reopen the app and use Save after to replace the second reading while keeping the baseline. A lower process count alone says nothing about FPS.
+
+
 ## 0.19 development
 
 Gaming profiles and paired samples are no longer in the desktop navigation. Earlier backups can be undone from Overview. The sections below document previous versions and engine behavior.

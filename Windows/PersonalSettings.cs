@@ -42,6 +42,13 @@ public static partial class PersonalSettings
     public static Change Inspect(Preference id) => Single(new LocalStore(), id);
     public static GamePlan InspectGame(GameProfile profile, ulong? mask = null) => IsPortable ? GameProfiles.Preview(new LocalStore(), profile, mask)
         : throw new InvalidOperationException("Use the portable build for settings.");
+    public static GamePlan ReviewPreset(GameProfile profile, ulong mask)
+    {
+        if (!IsPortable) throw new InvalidOperationException("Use the portable build for settings.");
+        var store=new LocalStore();
+        if (store.LoadProfile()==null) mask=PresetSelection.Readable(profile,mask,store.Read);
+        return GameProfiles.Preview(store,profile,mask);
+    }
     public static void Apply(Change plan) => Locked(store =>
     {
         Single(store, plan.Id);
@@ -215,6 +222,12 @@ public static partial class PersonalSettings
             else if (id == Preference.DragContents)
             {
                 if (!WriteFlag(0x25,value == Choice.On ? 1u : 0u,0,3)) throw new Win32Exception();
+            }
+            else if (id==Preference.WindowSnap)
+            {
+                // Some builds consume uiParam for this flag. Keep both inputs consistent and require readback.
+                uint enabled=value==Choice.On ? 1u : 0u;
+                if(!WriteFlag(0x83,enabled,(nint)enabled,3)) throw new Win32Exception();
             }
             else if (!WriteFlag(GetAction(id)+1,0,value == Choice.On ? 1 : 0,3)) throw new Win32Exception();
         }

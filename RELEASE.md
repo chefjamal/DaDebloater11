@@ -1,3 +1,20 @@
+# Signed releases through SignPath
+
+Public signing uses the free [SignPath Foundation](https://signpath.org/) program for open-source projects. The certificate is issued to SignPath Foundation, so Windows shows it as the publisher. See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md). Signing does not remove SmartScreen warnings immediately. Reputation builds as signed downloads accumulate.
+
+**One-time setup by the owner**
+1. Enable two-factor authentication on GitHub. Apply at [signpath.org/apply](https://signpath.org/apply) with this repository, the MIT license and the policy file. Approval is manual.
+2. In SignPath create the project `DaDebloater11` with GitHub as its trusted build system, a signing policy `release-signing` that requires manual approval, and an artifact configuration `release` with the contents of [.signpath/artifact-configuration.xml](.signpath/artifact-configuration.xml).
+3. In GitHub repository settings add the secret `SIGNPATH_API_TOKEN` (a SignPath CI user token that can only submit requests) and the variable `SIGNPATH_ORGANIZATION_ID`. Optional variables `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_POLICY_SLUG` and `SIGNPATH_ARTIFACT_SLUG` override the default slugs.
+
+**Each release**
+1. Pass the non-destructive tests and the authorized guest cycle. Push the tag for the tested commit.
+2. Run **Actions → Release** with that tag. The runner builds from the tag, runs the Release tests, packages the portable ZIP and standalone executable and submits the project's five own binaries to SignPath.
+3. Approve the request in SignPath after checking the tag and workflow run. The workflow verifies each signature, timestamp and signer, keeps Microsoft's own signatures on runtime files, writes SHA-256 files and creates a **draft** release.
+4. Download the draft assets, verify the checksums and signatures locally, add notes and publish. Add the attribution line from the policy to the release notes.
+
+Run with **sign** unchecked to create an unsigned draft with `-Unsigned` file names, for example before SignPath approval. Never upload locally built or lab-signed binaries as signed releases.
+
 # Building and validating 0.11.0
 
 Before distributing a build with Optimize enabled, require the [preference and gaming round trips](Lab/README.md) in addition to the non-destructive tests. Distribute only the verified portable ZIP and matching checksum as public preview assets. Distinguish catalog lookup, installed-file verification and checkpoint recovery.

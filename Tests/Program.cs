@@ -38,6 +38,7 @@ void Reject(string name, string json)
 
 var host = new Snapshot(26300,"26H2","Professional",true,"X64",false,85,91,5,4,[]);
 PreferenceTests.Run(Check);
+DriverTests.Run(Check);
 var date = new DateOnly(2026,12,19);
 var catalog = Planner.Preview(host,true).Select(d => d.Rule).ToArray();
 string Encode(params Rule[] rules) => JsonSerializer.Serialize(rules,
@@ -115,6 +116,12 @@ if (args.Contains("--scan"))
     var sample=await scanner.MeasureAsync(3,null,measurements.Token);
     Console.WriteLine($"Sample · CPU {sample.Mean(x=>x.Cpu):F1} · disk {sample.Mean(x=>x.DiskMiBs):F2} · queue {sample.Mean(x=>x.Queue):F2} · commit {sample.Mean(x=>x.CommitPercent):F1}");
     Check("Live resource sample",sample.Readings.Length==3 && sample.Readings.All(x=>x.AvailableGiB>0 && x.ProcessCount>0));
+    var hardware=await Task.Run(WindowsScanner.DriverDevices).WaitAsync(measurements.Token);
+    var driverRows=DriverReview.Build(hardware.Devices,null,hardware.Board,DateOnly.FromDateTime(DateTime.Today));
+    foreach (var group in driverRows.GroupBy(r=>(r.Part,r.State))) Console.WriteLine($"Drivers · {group.Key} {group.Count()}");
+    if (args.Contains("--drivers"))
+        foreach (var row in driverRows) Console.WriteLine($"  {row.PartLabel} · {row.StateLabel} · {row.Name} · {row.Current} · {row.Source?.Tool}");
+    Check("Local driver inventory",!hardware.Partial && driverRows.Any(r=>r.Part==HardwarePart.Graphics) && driverRows.Any(r=>r.Part==HardwarePart.Processor));
     Check("Live counter validity",sample.Readings.All(x=>x.Cpu is null or >=0 and <=100 && x.CommitPercent is null or >=0 and <=100 && x.DiskMiBs is null or >=0));
 }
 var vm = new Dashboard(new Fake(host));
@@ -133,6 +140,7 @@ Check("Scanner failure",broken.Ready && broken.Plan.Length==0 && broken.Status.C
 AppTests.Run(Check,host);
 await CompatibilityTests.Run(Check,host);
 await BenchmarkTests.Run(Check);
+await WorkloadTests.Run(Check,args.Contains("--scan"));
 if(args.Contains("--presentmon-fixtures"))
 {
     foreach(var (suffix,rows,fps) in new[]{("",197,41.0072214549616),("_v1",199,40.8583614922385),("_v2",197,41.0075005840967)})

@@ -1,7 +1,7 @@
 function Get-ExpectedCatalog {
     $ids = @(Select-String -LiteralPath "$PSScriptRoot/../Core/Software.cs" -Pattern '^\s+new\("[^"]+","([A-Za-z0-9._+-]+)",' |
         ForEach-Object { $_.Matches[0].Groups[1].Value })
-    if ($ids.Count -ne 258 -or @($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw 'Unexpected catalog' }
+    if ($ids.Count -ne 500 -or @($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw 'Unexpected catalog' }
     $ids
 }
 
@@ -22,6 +22,18 @@ function Invoke-LabCycle {
         if ($result -isnot [string] -or $result -cne $expected) { throw 'Guest verification did not complete' }
         if ($interactive) {
             if ($Evidence.Contains('ProbeSHA256')) {
+                if ($Evidence.Contains('Activity30') -and (!$Evidence.Rebooted -or $Evidence.Before30 -ne 8030 -or
+                    $Evidence.After30 -ne 8030 -or $Evidence.Activity30 -notcontains 'Persistence=1' -or
+                    $Evidence.Activity30 -notcontains 'SettingsRestored=1' -or $Evidence.Activity30 -notcontains 'Cleared=1' -or
+                    $Evidence.Activity30 -notcontains 'Drift=0' -or
+                    $Evidence.Activity30 -notcontains 'Applied=1' -or
+                    $Evidence.Activity30 -notcontains 'Removed=1' -or $Evidence.Activity30 -notcontains 'AppRestored=1' -or
+                    $Evidence.Activity30 -notcontains 'StayedRemoved=1' -or
+                    !$Evidence.SignedOut -or $Evidence.Final30 -ne 8030 -or
+                    @('PowerRoundTrip','PowerSwitched','PowerPersisted','PowerRestored','SettingsMatched','RulesPersisted','RulesSignOut','RulesRestored','SignOutClean' | Where-Object { $Evidence.Activity30 -notcontains "$_=1" }).Count -or
+                    @('StartupRoundTrip','StartupDisabled','StartupControlRan','StartupBlocked','StartupRestored' | Where-Object { $Evidence.Activity30 -notcontains "$_=1" }).Count -or
+                    @($Evidence.Activity30 -match '^NoEffect').Count -or
+                    ($Evidence.Contains('Catalog') -and $Evidence.Network30 -ne 8030))) { throw 'Incomplete restart test' }
                 if ($Evidence.Contains('Gaming') -and (!$Evidence.Contains('Preferences') -or
                     $Evidence.Gaming -cne 'ProfilesRestoredAndSamplesVerified')) { throw 'Missing gaming verification' }
                 if ($Evidence.Contains('Preferences') -and $Evidence.Preferences -cne 'TenRestoredAndInstallCanceled') {
@@ -32,7 +44,7 @@ function Invoke-LabCycle {
                 }
                 if ($Evidence.Contains('Batch') -and (!$Evidence.Contains('Catalog') -or
                     $Evidence.Batch -cne 'BothInstalledAndRemoved')) { throw 'Missing batch recovery evidence' }
-                if ($Evidence.Contains('Catalog') -and (!$Evidence.Disconnected -or $Evidence.Catalog.Count -ne 258 -or
+                if ($Evidence.Contains('Catalog') -and (!$Evidence.Disconnected -or $Evidence.Catalog.Count -ne 500 -or
                     (Compare-Object (Get-ExpectedCatalog) $Evidence.Catalog.Id -CaseSensitive) -or
                     @($Evidence.Catalog | Where-Object { $_.ExitCode -isnot [int] -or $_.ExitCode -ne 0 }).Count)) {
                     throw 'Incomplete WinGet catalog verification'

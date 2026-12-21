@@ -120,7 +120,7 @@ $guestCheck = {
 }
 
 $guestExercise = {
-    param($thumb,$tag,$hash,$version,$upgradeHash,$probeHash,$verifyExport,$verifyPreferences,$verifyGaming)
+    param($thumb,$tag,$hash,$version,$upgradeHash,$probeHash,$verifyExport,$verifyPreferences,$verifyGaming,$release30=$false)
     $ErrorActionPreference='Stop'
     $pc = Get-CimInstance Win32_ComputerSystem
     if ($pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
@@ -201,8 +201,16 @@ $guestExercise = {
         $exe = Join-Path $package.InstallLocation 'DaDebloater11.exe'
         if (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue) { throw 'Unexpected running instance' }
         if ($probeHash) {
+            if ($phase -eq 'Initial') {
+                foreach ($dll in 'Core.dll','Windows.dll','WinRT.Runtime.dll','Microsoft.Windows.SDK.NET.dll') {
+                    $source=Join-Path $package.InstallLocation $dll
+                    $target=Join-Path $probeDir $dll
+                    Copy-Item -LiteralPath $source -Destination $target
+                    if ((Get-FileHash $target).Hash -ne (Get-FileHash $source).Hash) { throw 'Probe dependency mismatch' }
+                }
+            }
             Invoke-UiProbe $package $phase
-            if ($verifyPreferences -and $phase -eq 'Initial') {
+            if (($verifyPreferences -or $release30) -and $phase -eq 'Initial') {
                 $portable = (New-Item -ItemType Directory -Path "$probeDir\Portable").FullName
                 foreach ($name in 'DaDebloater11.exe','DaDebloater11.dll','Core.dll','Windows.dll','WinRT.Runtime.dll',
                     'Microsoft.Windows.SDK.NET.dll','DaDebloater11.deps.json','DaDebloater11.runtimeconfig.json') {
@@ -213,7 +221,7 @@ $guestExercise = {
                         throw 'Portable file mismatch'
                     }
                 }
-                Invoke-UiProbe $package 'Portable'
+                if ($verifyPreferences) { Invoke-UiProbe $package 'Portable' }
             }
             return
         }

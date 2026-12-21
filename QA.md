@@ -1,5 +1,26 @@
 # Test matrix
 
+## 0.30 guest cycle · 2026-12-21
+
+Commit 29c9d62 ran in the authorized guest on build 26300 with the reused 0.30 checkpoint. Initial, upgrade and recovery launches passed. Before30 verified 39 individual settings and the Light, Medium and Heavy presets (6, 14 and 31 changes). Diagnostic-based offers (preference 36) was unreadable in the guest and correctly excluded. The run stopped at step 4 with receipt 815 when the second activity sample failed. The guest uses Hyper-V Dynamic Memory, so total physical memory changed between readings and the sampler rejected the set. Rollback was verified. Online checks did not run. Samples now report the largest total and keep per-reading bounds. Rerun the full cycle before publishing 0.30.
+
+The rerun at fba939c (report 5e78fee9) passed every Windows-changing check: three launches, 39 individual settings with readback and Undo, all three presets, Heavy applied and restored after a verified guest restart with zero drift, the saved comparison across the restart and its removal. Ping and the GitHub release check passed and all 500 WinGet lookups returned. The live VS Code and Telegram batch stopped with code 310 (file or result checks). The adapter was removed and rollback verified. Store app removal remains untested because the guest had no eligible News, Weather or Tips package. The owner deprioritized WinGet batch validation. Future cycles run offline and target Windows-changing features.
+
+The next offline cycle adds app removal and startup coverage. The helper now removes up to two reviewed inbox apps and requires them to stay removed across the restart before restoring them. Two seeded startup entries prove that a disabled entry does not run at sign-in while an enabled control does, then Undo clears the flag. The launch probe selects pages by automation ID so renamed pages cannot break it. Lab simulations reject a disabled entry that ran, a missing control run and an app that returned after the restart.
+
+The offline cycle (report ac2de966, lab package ddd5d458 built from the working tree after 4891ee7) passed with DesktopCycleVerified and BaselineVerified. Eleven apps were eligible. One reviewed inbox app was removed, stayed removed across the restart and was restored. The disabled startup entry did not run at sign-in while the enabled control did, and Undo cleared the approval flag. All 39 settings, the three presets, restart persistence with zero drift and the comparison cleanup passed again. Not covered: Start layout and Recommended policies, power plans, the five Look & feel switches, sign-out without restart, other editions, builds and languages.
+
+The follow-up cycle (lab package d52cb870) passed every earlier check plus the power plan round trip, the switch to a built-in plan and creation of an inactive Ultimate Performance copy (the guest qualified). It then failed with receipt 815 and 0x80070005 on the first Start Recommended policy. HKCU\Software\Policies grants standard and filtered administrator tokens read access only, so the non-elevated app can never write the Recommended policies or the ConfigureStartPins layout. The synthetic tests did not model this ACL. Rollback verified. Power plan persistence across the restart, Start pins and the sign-out stage were not reached.
+
+After the switch to per-user Settings values, the cycle (report e413be91, lab package 358223db) passed with DesktopCycleVerified and BaselineVerified. The guest Settings pages read all three switches on before the change, off after it, off after the restart, off after a host-driven sign-out and sign-in, and on again after Undo. This confirms Start\ShowRecentSection, Start\ShowRecentList and SearchSettings\IsDeviceSearchHistoryEnabled as the Settings switches on build 26300. The active power plan persisted across the restart and Undo restored it. An inactive Ultimate Performance copy was created because the guest qualified. All earlier checks passed again. Not covered: the five Look & feel personal switches, other editions, builds and languages, and an interrupted change.
+
+The 0.31.0.0 lab package (77f246a9, report 921e0f3b) repeated the full offline cycle with the same result: DesktopCycleVerified, BaselineVerified, and receipts 8030 before the restart, after it and after the sign-out.
+
+## 0.26 local preview
+
+Use synthetic process groups and an in-memory store for failed saves, stale revisions, replacement, cancellation, corruption, and restart simulations. Use the scan and UI switches for live read-only process readings and WPF navigation. The setup smoke test cancels at final review when eligible. Network response tests use JSON fixtures. No actual installation, removal, registry persistence, reboot or privileged operation is exercised on the development PC.
+
+
 ## 0.19 preview
 
 Release commit 90f9580 passed 3,318 non-destructive Release checks, WPF navigation, simulated rollback and package checks. The public ZIP matched its SHA-256 checksum. Live Windows 11 validation of the new controls is pending.

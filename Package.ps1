@@ -141,7 +141,7 @@ try {
             $probe = (New-Item -ItemType Directory -Path "$root/Probe").FullName
             $files = @('LabProbe.exe','LabProbe.dll','LabProbe.deps.json','LabProbe.runtimeconfig.json')
             foreach ($file in $files) {
-                Copy-Item -LiteralPath "Lab/Probe/bin/Release/net10.0-windows/$file" -Destination $probe
+                Copy-Item -LiteralPath "Lab/Probe/bin/Release/net10.0-windows10.0.19041.0/$file" -Destination $probe
             }
             foreach ($file in 'LabProbe.exe','LabProbe.dll') { Set-PublisherSignature "$probe/$file" }
             $probeZip = Join-Path $root 'LabProbe.zip'

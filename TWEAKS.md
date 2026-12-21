@@ -1,5 +1,19 @@
 # Action and observation catalog
 
+## 0.31 development · driver updates
+
+**Driver updates** lists the GPU, CPU, chipset, storage, network, audio, Bluetooth and BIOS on this PC with the current driver, date and drive firmware. States are driver problem, generic display driver, Windows Update offer, check vendor (maker GPU drivers over a year old, other maker drivers over three years, every BIOS), not checked and up to date. Inbox Microsoft drivers carry a fixed 2006 date and never count as aging. The optional Windows Update search uses the [Windows Update Agent](https://learn.microsoft.com/en-us/windows/win32/wua_sdk/searching--downloading--and-installing-updates) with `Type='Driver'` and installs nothing. Install opens Settings → Optional updates, where Windows downloads, elevates and installs with Device Manager rollback. GPU, SSD firmware, chipset and BIOS links open a fixed official page per maker (NVIDIA, AMD, Intel, Samsung, Western Digital, Crucial, Kingston, Seagate, ASUS, MSI, Gigabyte, ASRock, Dell, HP, Lenovo). Drive links come only from the drive maker. No third-party driver sites, bundled updaters, silent installs or BIOS flashing.
+
+## 0.30 preset review
+
+When Windows stores an unexpected value for a preference, preset review names the excluded setting and removes it from the proposed changes. Managed settings, read errors and damaged recovery records still block the operation. Undo never shrinks the saved selection. Window Snap now passes a consistent flag to Windows and verifies the result before reporting success.
+
+
+## 0.26 local preview
+
+Quick selections group promotions, Explorer history and suggestions, visual effects or background game recording. They replace unsaved settings selections for review. Guided setup also prepares optional app and software queues. Final confirmation remains separate. Only settings can be transferred by JSON. Startup reviews now recognize 51 fixed registration names. Process name matches can filter the inventory and cannot authorize actions.
+
+
 ## 0.19 development
 
 Green denotes on or allowed and red denotes off or denied. Gray includes defaults and unverified readings. The dots describe current preferences, independent of the pending action or whether the preference is recommended.
@@ -8,7 +22,7 @@ Green denotes on or allowed and red denotes off or denied. Gray includes default
 Light adds Start suggestions and Settings offers. Medium also disables advertising ID, diagnostic-based offers and launch tracking. Heavy adds Explorer recent and frequent items, the taskbar End task command and always-visible scrollbars. The resulting 6 / 16 / 33 defaults become 6 / 15 / 17 with UI changes excluded. Customization options included in presets are summarized once and listed again at confirmation. Dismissing a profile cannot restore cleared usage history.
 
 - **Customize Preferences** owns Windows and app colors, file extensions, hidden files, Game Mode, mouse acceleration, scrollbars, recommendations, taskbar alignment, Task View, Snap, search icon, Sticky Keys, Num Lock at sign-in, battery percentage on supported devices, the classic Outlook switch and the Explorer suggestions policy. Some builds still return Bing results. App sign-in, firmware and driver overrides are not implied by switches.
-- **Startup and Start menu** changes only recognized current-user startup approvals. Use Review pins to preserve selected pins and apply a [one-time Windows layout](https://learn.microsoft.com/en-us/windows/configuration/start/layout). Windows can flatten folders and omit items. Verify after sign-in, or undo to reapply the saved export. Hide Recommended, personalized websites, recently added apps and category view are distinct policies with [edition and build limitations](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-start).
+- **Startup and Start menu** changes only recognized current-user startup approvals. Hide the Recent section and Hide recently added apps flip the same per-user switches as Settings › Personalization › Start, with Undo. Pins are changed in Start itself. Open Start settings links to the Windows page. Look & feel can turn off search history on this device, the Search permissions switch.
 - **PC Info** uses Windows [power plan enumeration](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerenumerate), [duplication](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerduplicatescheme) and [activation](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersetactivescheme). Creation leaves a separate plan installed. Undo restores the previous active scheme.
 - **Maintenance only** includes long paths, sign-in blur, verbose logon, activity feed and peer downloads. It remains unsigned and unenrolled.
 - **Tools** provides guided Windows controls for temporary files, System Protection, location, search, widgets, optional software, browsers, notification settings, DNS, power and other system policies. No automatic driver blocking, BitLocker removal, RDP warning suppression, service lists, firmware or sleep-state overrides, third-party block lists, network protocol disabling or bundled optimizers. The [WinUtil reference](https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json) is a comparison source only.

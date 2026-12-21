@@ -1,8 +1,22 @@
 # Security boundaries
+
+## 0.31 driver review
+
+The hardware scan reads fixed local WMI classes. Device names, makers and versions are untrusted display data. They select an entry in the compiled source table only, never a URL, path or command. Each link opens a fixed HTTPS page after a click and the handler rechecks the table. The Windows Update search requires per-run confirmation. It sends hardware IDs to Microsoft or the configured update server and disables service self-upgrade. The desktop never downloads, installs or elevates for drivers. Windows Settings owns installation. A maker page or tool is outside the app's control and can change.
+
+## 0.30 lab boundary
+
+The signed test helper and its private evidence stay outside public packages. The 0.30 probe uses fixed actions in the authorized disposable guest. It never accepts a user-supplied command or arbitrary package. Recovery of a checkpoint is independent of successful in-app Undo. Online probes require separate consent for destinations and a temporary adapter. New catalog filters do not change install scopes or permissions.
+
+
+## 0.26 local preview
+
+Live monitoring is opt-in. The process reader groups executable names in memory and requests timing and working-set statistics. No command lines, usernames or process paths are collected. A separately confirmed comparison stores only the most recent pair of timestamps, aggregate CPU and RAM, and process names with instance counts under HKCU\Software\DaDebloater11\Measurements. Current-user DPAPI protects the data. Use Clear comparison to remove it. Profiles accept only bounded JSON from fixed local drives and allowlisted setting names. Import never applies changes. The optional update check uses a fixed GitHub API endpoint, no redirects, a response limit and a separate fixed browser link. The unsigned standalone application excludes Maintenance.
+
 ## 0.17–0.18 preview
 The machine executor remains unenrolled. See MAINTENANCE.md. Windows startup approval edits are restricted to recognized HKCU Run value names. Do not execute or display command strings. A matching name is not publisher verification. Review the entry in Task Manager before restoring it. Startup entries may change between actions.
 
-Start layout review requires a personal non-elevated session and supports Pro or higher from build 26200. Fixed local Windows PowerShell exports the current user's Start layout on request. Only bounded flat lists with recognized fields are accepted. The one-time policy references a local JSON file under the user profile. Layout files are private user data and can be altered by same-user programs. Verify or undo after sign-in. Existing managed settings block writes. Neither this feature nor Restore apps backs up app data.
+Start and search switches write only the per-user values that Windows Settings itself uses (Start\ShowRecentSection, Start\ShowRecentList and SearchSettings\IsDeviceSearchHistoryEnabled) from build 26200 in a personal non-elevated session. They never write HKCU\Software\Policies, which standard and filtered administrator tokens cannot modify. A matching HKLM or HKCU policy blocks the change. The encrypted receipt keeps the original value and Undo restores it only while the switch is still off. Start pin layout editing was removed in 0.31 because the one-time ConfigureStartPins policy needs elevation. Restore apps does not back up app data.
 
 Power changes use Windows power APIs under the caller’s existing access. Explicit activation affects all users. Undo checks both plan identities and the expected current selection. Creating a plan is separate from activating one and does not delete plans. The creation check requires desktop classification, AC power, no system battery and no detected Modern Standby. Never claim higher FPS. The driver list and Windows hardware data stay local.
 

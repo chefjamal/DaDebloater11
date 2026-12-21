@@ -1,18 +1,24 @@
 using System.Collections.Immutable;
-using System.Text.Json;
 
 namespace DaDebloater11;
 
-public enum StartRule { Recommended, Websites, RecentApps, SearchHistory, Categories }
+// Per-user switches that Windows Settings itself writes. No policies: HKCU\Software\Policies is admin-only.
+public enum StartRule { RecentSection, RecentlyAdded, SearchHistory }
+public sealed record StartSetting(string Key,string Name,string Title,string Effect,string Page,string SettingsId,string? Policy);
 public static class StartRules
 {
-    public static (string Name,string Title,string Effect) Describe(StartRule rule) => rule switch
+    const string Start=@"Software\Microsoft\Windows\CurrentVersion\Start";
+    public static StartSetting Describe(StartRule rule) => rule switch
     {
-        StartRule.Recommended => ("HideRecommendedSection","Hide Recommended","Hide the list of recommended files and apps."),
-        StartRule.Websites => ("HideRecommendedPersonalizedSites","Hide suggested websites","Hide website recommendations based on browsing history."),
-        StartRule.RecentApps => ("HideRecentlyAddedApps","Hide recently added apps","Hide recent installs in Start without uninstalling them."),
-        StartRule.SearchHistory => ("DisableSearchBoxSuggestions","Stop Explorer search history","Stop File Explorer from saving new search box entries or suggesting previous queries."),
-        StartRule.Categories => ("HideCategoryView","Hide Start categories","Remove category view on Windows builds that offer it."),
+        StartRule.RecentSection => new(Start,"ShowRecentSection","Hide the Recent section",
+            "Turn off Recent in Start, the same as Settings › Personalization › Start.","ms-settings:personalization-start",
+            "SystemSettings_Start_LayoutOptions_Recent_ToggleSwitch","HideRecommendedSection"),
+        StartRule.RecentlyAdded => new(Start,"ShowRecentList","Hide recently added apps",
+            "Turn off Show recently added apps in Start settings. Apps stay installed.","ms-settings:personalization-start",
+            "SystemSettings_Start_ShowRecentlyAddedAppsGroup_CheckBox","HideRecentlyAddedApps"),
+        StartRule.SearchHistory => new(@"Software\Microsoft\Windows\CurrentVersion\SearchSettings","IsDeviceSearchHistoryEnabled",
+            "Turn off search history on this device","Turn off Search history in Settings › Privacy & security › Search permissions.",
+            "ms-settings:search-permissions","SystemSettings_Search_MyDeviceHistory_ToggleSwitch",null),
         _ => throw new ArgumentOutOfRangeException(nameof(rule))
     };
 }
@@ -36,7 +42,11 @@ public static class StartupCatalog
         new("DiscordCanary","Discord Canary"), new("DiscordPTB","Discord PTB"), new("Twitch","Twitch"),
         new("LogiOptionsPlus","Logi Options+"), new("Overwolf","Overwolf"), new("BattleNet","Battle.net"),
         new("TIDAL","TIDAL"), new("Amazon Music","Amazon Music"), new("ZoomIt","ZoomIt"),
-        new("PowerToys","PowerToys"), new("Signal","Signal"), new("Opera Browser Assistant","Opera Browser Assistant")
+        new("PowerToys","PowerToys"), new("Signal","Signal"), new("Opera Browser Assistant","Opera Browser Assistant"),
+        new("GoogleDriveFS","Google Drive"), new("Nextcloud","Nextcloud"), new("MEGAsync","MEGA"),
+        new("Plex Media Server","Plex Media Server"), new("Syncthing","Syncthing"), new("qBittorrent","qBittorrent"),
+        new("Rainmeter","Rainmeter"), new("ShareX","ShareX"), new("Everything","Everything"),
+        new("KeePassXC","KeePassXC"), new("Bitwarden","Bitwarden"), new("Viber","Viber")
     ];
 
     public static bool Enabled(byte[]? value) => value == null ||
@@ -45,59 +55,5 @@ public static class StartupCatalog
     {
         if (timestamp <= 0) throw new ArgumentOutOfRangeException(nameof(timestamp));
         return [3,0,0,0,..BitConverter.GetBytes(timestamp)];
-    }
-}
-
-public sealed record StartPin(string Kind,string Value)
-{
-    public string? KnownApp => Kind=="packagedAppId"
-        ? ProfileApps.Catalog.FirstOrDefault(a=>Value.StartsWith(a.Family+"!",StringComparison.OrdinalIgnoreCase))?.Name
-        : null;
-}
-public static class StartPins
-{
-    public static ImmutableArray<StartPin> Parse(string json)
-    {
-        if (json.Length is 0 or >65536) throw new InvalidDataException();
-        using var doc = JsonDocument.Parse(json,new JsonDocumentOptions { MaxDepth=5 });
-        var root = doc.RootElement;
-        if (root.EnumerateObject().Count(p=>p.Name=="pinnedList")!=1 ||
-            root.EnumerateObject().Any(p=>p.Name is not ("pinnedList" or "applyOnce"))) throw new InvalidDataException();
-        var result = ImmutableArray.CreateBuilder<StartPin>();
-        foreach (var item in root.GetProperty("pinnedList").EnumerateArray())
-        {
-            var field = item.EnumerateObject().Single();
-            var value = field.Value.GetString();
-            if (field.Name is not ("packagedAppId" or "desktopAppId" or "desktopAppLink") ||
-                string.IsNullOrWhiteSpace(value) || value.Length>512 || value.Any(char.IsControl) ||
-                result.Count>=128) throw new InvalidDataException();
-            if (field.Name=="desktopAppLink")
-            {
-                if (!(value.StartsWith(@"%APPDATA%\Microsoft\Windows\Start Menu\Programs\",StringComparison.OrdinalIgnoreCase) ||
-                    value.StartsWith(@"%ALLUSERSPROFILE%\Microsoft\Windows\Start Menu\Programs\",StringComparison.OrdinalIgnoreCase)) ||
-                    value.Contains("..") || value.Contains(':') || value.Count(c=>c=='%')!=2 ||
-                    !value.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
-            }
-            else if (value.IndexOfAny(['\\','/',':','%'])>=0) throw new InvalidDataException();
-            result.Add(new(field.Name,value));
-        }
-        if (result.Distinct().Count()!=result.Count) throw new InvalidDataException();
-        return result.ToImmutable();
-    }
-
-    public static string Filter(string original, IReadOnlyCollection<StartPin> remove)
-    {
-        var all = Parse(original);
-        if (remove.Count==0 || remove.Distinct().Count()!=remove.Count || remove.Any(p=>!all.Contains(p)))
-            throw new InvalidDataException();
-        return Encode(all.Where(p=>!remove.Contains(p)));
-    }
-
-    public static string Encode(IEnumerable<StartPin> pins)
-    {
-        var json=JsonSerializer.Serialize(new { applyOnce=true,
-            pinnedList=pins.Select(p=>new Dictionary<string,string>{{p.Kind,p.Value}}) });
-        Parse(json);
-        return json;
     }
 }

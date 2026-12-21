@@ -11,6 +11,16 @@ public static class PresetSelection
         Bit(Preference.SystemSuggestions) | Bit(Preference.MoreOffers) | Bit(Preference.SettingsOffers) |
         Bit(Preference.IntroTips) | Bit(Preference.Tips) | Bit(Preference.Welcome);
 
+    public static ulong QuickSelection(string group) => group switch
+    {
+        "Offers"=>Promotions,
+        "Explorer"=>Bit(Preference.ExplorerPromos)|Bit(Preference.RecentFiles)|Bit(Preference.FrequentFolders),
+        "Effects"=>Bit(Preference.MenuAnimation)|Bit(Preference.ComboAnimation)|Bit(Preference.SmoothLists)|
+            Bit(Preference.ClientAnimations)|Bit(Preference.Transparency)|Bit(Preference.DragContents),
+        "Recording"=>Bit(Preference.ReplayCapture),
+        _=>throw new ArgumentOutOfRangeException(nameof(group))
+    };
+
     public static bool Appearance(Preference id) => id is
         Preference.TaskView or Preference.MenuAnimation or Preference.ComboAnimation or Preference.SmoothLists or
         Preference.TaskbarCenter or Preference.TaskbarFlash or Preference.ShowDesktop or Preference.Tooltips or
@@ -33,6 +43,17 @@ public static class PresetSelection
         if (profile == GameProfile.Heavy)
             mask |= Bit(Preference.RecentFiles) | Bit(Preference.FrequentFolders) | Bit(Preference.HideEndTask) |
                 Bit(Preference.AutoHideScrollbars) | Bit(Preference.Transparency) | Bit(Preference.TaskbarCenter) | Bit(Preference.ReplayCapture);
+        return mask;
+    }
+
+    // Preview only. Never filter saved recovery data or a previously approved transaction.
+    public static ulong Readable(GameProfile profile, ulong mask, Func<Preference,Choice> read)
+    {
+        foreach (var id in Resolve(profile,mask))
+        {
+            try { _ = read(id); }
+            catch (InvalidDataException) { mask &= ~Bit(id); }
+        }
         return mask;
     }
 

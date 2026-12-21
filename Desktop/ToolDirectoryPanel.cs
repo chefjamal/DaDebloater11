@@ -21,9 +21,9 @@ public partial class MainWindow
             };
             var body=new StackPanel();
             body.Children.Add(new TextBlock { Text=target.Content.ToString(), FontWeight=FontWeights.SemiBold });
-            body.Children.Add(new TextBlock { Text=description, FontSize=12, Opacity=.78, TextWrapping=TextWrapping.Wrap });
-            var button = new Button { Content=body, Style=(Style)Resources["TileButton"], Padding=new Thickness(10,5,10,5),
-                HorizontalContentAlignment=HorizontalAlignment.Left, Margin=new Thickness(0,0,5,5) };
+            body.Children.Add(Theme.Muted(new TextBlock { Text=description, FontSize=12.5, Margin=new Thickness(0,2,0,0), TextWrapping=TextWrapping.Wrap }));
+            var button = new Button { Content=body, Style=(Style)Resources["TileButton"], Padding=new Thickness(14,11,14,11),
+                HorizontalContentAlignment=HorizontalAlignment.Left, Margin=new Thickness(0,0,8,8) };
             button.Click += (_,_) => Nav.SelectedItem = target;
             ToolRoutes.Children.Add(button);
         }

@@ -1,0 +1,114 @@
+name: Release
+# Manual only. Builds a tagged commit on a GitHub-hosted runner, optionally signs the project's
+# own binaries through SignPath and creates a DRAFT release. A maintainer publishes it by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag, for example v0.31.0-preview'
+        required: true
+      sign:
+        description: 'Sign with SignPath (requires an approved SignPath project)'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: write   # create the draft release
+      actions: read     # SignPath reads the uploaded artifact and job details
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.405'
+      - name: Check tag matches the build version
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+          if ($env:TAG -cnotmatch '^v\d+\.\d+\.\d+-preview$' -or $env:TAG -cne "v$version") { throw "Tag $env:TAG does not match version $version" }
+          "VERSION=$version" | Add-Content $env:GITHUB_ENV
+      - run: dotnet restore --locked-mode
+      - run: ./Release/Test-Release.ps1
+        shell: pwsh
+      - run: dotnet build -c Release --no-restore -p:AnalysisLevelSecurity=latest-all
+      - run: dotnet run --project Tests -c Release --no-build
+      - name: Build portable ZIP and standalone executable
+        shell: pwsh
+        run: |
+          ./Package.ps1 -Mode Unsigned
+          ./Release/Build-Standalone.ps1
+          $zip = @(Get-ChildItem artifacts -Recurse -Filter "DaDebloater11-$env:VERSION-x64-Unsigned.zip")
+          $exe = @(Get-ChildItem artifacts -Recurse -Filter DaDebloater11.exe | Where-Object { $_.Directory.Name -eq 'win-x64' })
+          if ($zip.Count -ne 1 -or $exe.Count -ne 1) { throw 'Expected one portable ZIP and one standalone executable' }
+          New-Item -ItemType Directory stage/portable, stage/standalone | Out-Null
+          Expand-Archive $zip[0].FullName stage/portable
+          Copy-Item $exe[0].FullName stage/standalone/
+          if (@(Get-ChildItem stage/portable).Count -ne 8) { throw 'Unexpected portable file count' }
+      - name: Upload unsigned build
+        id: unsigned
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unsigned
+          path: stage/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Sign with SignPath
+        if: inputs.sign
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'DaDebloater11' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_SLUG || 'release' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Verify signatures and package release files
+        shell: pwsh
+        env:
+          SIGNED: ${{ inputs.sign }}
+        run: |
+          $signed = $env:SIGNED -eq 'true'
+          $source = if ($signed) { 'signed' } else { 'stage' }
+          $own = 'portable/DaDebloater11.exe','portable/DaDebloater11.dll','portable/Core.dll','portable/Windows.dll','standalone/DaDebloater11.exe'
+          foreach ($file in $own) {
+            $sig = Get-AuthenticodeSignature (Join-Path $source $file)
+            if ($signed -and ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'SignPath Foundation' -or !$sig.TimeStamperCertificate)) {
+              throw "Signature check failed for $file ($($sig.Status))"
+            }
+            "$file · $($sig.Status) · $($sig.SignerCertificate.Subject)"
+          }
+          # Microsoft projection files must keep their own valid signatures.
+          foreach ($file in 'Microsoft.Windows.SDK.NET.dll','WinRT.Runtime.dll') {
+            if ((Get-AuthenticodeSignature (Join-Path $source "portable/$file")).Status -ne 'Valid') { throw "Unexpected signature on $file" }
+          }
+          $suffix = if ($signed) { '' } else { '-Unsigned' }
+          New-Item -ItemType Directory out | Out-Null
+          $zip = "out/DaDebloater11-$env:VERSION-x64$suffix.zip"
+          $exe = "out/DaDebloater11-$env:VERSION-x64-Standalone$suffix.exe"
+          Compress-Archive -Path "$source/portable/*" -DestinationPath $zip
+          Copy-Item "$source/standalone/DaDebloater11.exe" $exe
+          foreach ($file in $zip,$exe) {
+            "$((Get-FileHash $file -Algorithm SHA256).Hash)  $(Split-Path $file -Leaf)" | Set-Content "$file.sha256" -Encoding ascii
+          }
+          Get-Content out/*.sha256
+      - name: Create draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release view $env:TAG 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "Release $env:TAG already exists. Delete the draft or use a new tag." }
+          gh release create $env:TAG (Get-ChildItem out).FullName --draft --verify-tag --title "DaDebloater11 $env:VERSION" --notes "Draft created by the Release workflow. Add release notes before publishing."

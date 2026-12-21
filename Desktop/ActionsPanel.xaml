@@ -8,18 +8,20 @@
   </Style>
   <Style x:Key="Hint" TargetType="TextBlock">
    <Setter Property="TextWrapping" Value="Wrap"/>
-   <Setter Property="Opacity" Value="0.8"/>
+   <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
    <Setter Property="Margin" Value="0,5,0,5"/>
   </Style>
   <Style x:Key="Row" TargetType="Border">
-   <Setter Property="CornerRadius" Value="10"/>
-   <Setter Property="Padding" Value="9,4"/>
-   <Setter Property="Margin" Value="0,0,5,3"/>
-   <Setter Property="Background" Value="#14888888"/>
+   <Setter Property="CornerRadius" Value="12"/>
+   <Setter Property="Padding" Value="14,10"/>
+   <Setter Property="Margin" Value="0,0,8,8"/>
+   <Setter Property="Background" Value="{DynamicResource Panel}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource Edge}"/>
+   <Setter Property="BorderThickness" Value="1"/>
   </Style>
  </UserControl.Resources>
  <DockPanel>
-  <Border DockPanel.Dock="Top" Style="{StaticResource Row}" Background="#2261B6A8">
+  <Border DockPanel.Dock="Top" Style="{StaticResource Row}" Background="{DynamicResource AccentSoft}" BorderBrush="Transparent">
    <StackPanel>
     <TextBlock x:Name="Message" AutomationProperties.LiveSetting="Polite"/>
     <ScrollViewer x:Name="Details" MaxHeight="145" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
@@ -52,11 +54,11 @@
        <Border Style="{StaticResource Row}">
         <DockPanel>
          <Button DockPanel.Dock="Right" Content="{Binding Verb}" IsEnabled="{Binding Enabled}" VerticalAlignment="Center"
-                 AutomationProperties.AutomationId="{Binding AutomationId}" Click="Preview" Padding="6,3" FontSize="12" Margin="4,0,0,0"/>
+                 AutomationProperties.AutomationId="{Binding AutomationId}" Click="Preview" Padding="12,6" Margin="8,0,0,0"/>
          <StackPanel ToolTip="{Binding Detail}" VerticalAlignment="Center">
-          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Text="{Binding Rating}" FontSize="11" Opacity=".78"/>
-          <DockPanel><ui:StateDot State="{Binding Current}"/><TextBlock Text="{Binding State}" FontSize="11"/></DockPanel>
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Rating}" FontSize="12.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,3"/>
+          <DockPanel><ui:StateDot State="{Binding Current}"/><TextBlock Text="{Binding State}" FontSize="12.5"/></DockPanel>
          </StackPanel>
         </DockPanel>
        </Border>
@@ -74,6 +76,7 @@
       </ComboBox>
       <Button x:Name="ReviewBatch" Content="Review selected" Click="Preview" IsEnabled="False"/>
       <Button x:Name="ClearBatch" Content="Clear selection" Click="ClearSelection" Margin="8,0" IsEnabled="False"/>
+      <Button x:Name="QueueUpdates" Content="Queue installed for update" Click="UpdateDetected" Visibility="Collapsed" Margin="0,0,8,0" ToolTip="Queue verified installed IDs from the last check. WinGet determines update availability after confirmation."/>
       <Button x:Name="LastBatch" Content="Last results" Click="ShowResults" Visibility="Collapsed" Margin="0,0,10,0"/>
       <TextBlock x:Name="SelectedCount" Text="Check apps to build a queue" VerticalAlignment="Center"/>
      </WrapPanel>
@@ -101,8 +104,8 @@
          <Button Content="{Binding Verb}" DockPanel.Dock="Right" Padding="9,3" Click="Preview" VerticalAlignment="Center"
                  AutomationProperties.AutomationId="{Binding App.AutomationId}" AutomationProperties.Name="{Binding App.Name}"/>
          <DockPanel VerticalAlignment="Center" ToolTip="{Binding App.Id}">
-          <TextBlock Text="{Binding App.InstallKind}" Width="110" DockPanel.Dock="Right" Margin="8,0,14,0" FontSize="12" Opacity=".8"/>
-          <TextBlock Text="{Binding App.Category}" DockPanel.Dock="Right" Width="122" FontSize="12" Opacity=".75"/>
+          <TextBlock Text="{Binding App.InstallKind}" Width="110" DockPanel.Dock="Right" Margin="8,0,14,0" FontSize="12" Foreground="{DynamicResource Muted}"/>
+          <TextBlock Text="{Binding App.Category}" DockPanel.Dock="Right" Width="122" FontSize="12" Foreground="{DynamicResource Muted}"/>
           <TextBlock Text="{Binding App.Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
          </DockPanel>
         </DockPanel>

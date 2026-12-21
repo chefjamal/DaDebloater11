@@ -1,0 +1,327 @@
+using DaDebloater11;
+using System.Collections.Immutable;
+using System.Diagnostics;
+using System.Windows.Automation;
+using Microsoft.Win32;
+using System.IO;
+using System.Net.Http;
+using System.Text.Json;
+
+namespace LabProbe;
+
+// Fixed, offline exercise except for the separately authorized Network30 task.
+// Called only after guest marker, location, user, session and token checks.
+internal static class ReleaseProbe
+{
+    static ActivitySnapshot Sample()
+    {
+        var meter=new WindowsScanner.LiveMeter();
+        return WorkloadSampler.Run(()=>Task.Run(meter.Read),Task.Delay,_=>{},default).GetAwaiter().GetResult();
+    }
+
+    static GamePlan Plan(GameProfile id)=>PersonalSettings.ReviewPreset(id,PresetSelection.Defaults(id));
+    static int Tip()=>Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager",
+        "SubscribedContent-338389Enabled",null) switch {null=>-1,int n=>n,_=>throw new InvalidDataException()};
+
+    // Fixed, reviewed families only. Low-impact inbox apps first so a clean guest always has a target.
+    static readonly string[] RemovalTargets = [
+        "Microsoft.BingNews_8wekyb3d8bbwe", "Microsoft.BingWeather_8wekyb3d8bbwe", "Microsoft.Getstarted_8wekyb3d8bbwe",
+        "Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe", "Microsoft.WindowsAlarms_8wekyb3d8bbwe",
+        "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe", "Microsoft.ZuneVideo_8wekyb3d8bbwe"];
+    const string RunPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
+    const string ApprovedPath=@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    // Both names are StartupCatalog keys. The seeded commands only create an empty marker file.
+    const string Blocked="Everything", Control="ZoomIt";
+    static string Markers(string tag)=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),tag,"Startup");
+    static string Marker(string tag,string name)=>Path.Combine(Markers(tag),name+".ran");
+    static byte[]? Approval(string name)
+    {
+        using var key=Registry.CurrentUser.OpenSubKey(ApprovedPath);
+        return key?.GetValue(name) switch { null=>null, byte[] b=>b, _=>throw new InvalidDataException() };
+    }
+    // High performance, Balanced, Power saver: built-in schemes, in fixed order.
+    static readonly Guid[] PlanOrder = [new("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"),
+        new("381b4222-f694-41f0-9685-ff5bb260df2e"), new("a1841308-3541-4fab-bc81-f71556f20b4a")];
+    // Reads the switch in the real Windows Settings page, so each value is proven to be that switch.
+    static ToggleState SettingsState(StartRule rule)
+    {
+        var setting=StartRules.Describe(rule);
+        void Close(){ foreach(var p in Process.GetProcessesByName("SystemSettings")) using(p){ try{ p.Kill(); p.WaitForExit(5000); } catch(InvalidOperationException){} } }
+        Close();
+        Thread.Sleep(1500);
+        Process.Start(new ProcessStartInfo(setting.Page){UseShellExecute=true})?.Dispose();
+        try
+        {
+            var id=new PropertyCondition(AutomationElement.AutomationIdProperty,setting.SettingsId);
+            AutomationElement? found=null;
+            if(!SpinWait.SpinUntil(()=>{
+                try
+                {
+                    foreach(AutomationElement window in AutomationElement.RootElement.FindAll(TreeScope.Children,
+                        new PropertyCondition(AutomationElement.ClassNameProperty,"ApplicationFrameWindow")))
+                        if((found=window.FindFirst(TreeScope.Descendants,id))!=null) return true;
+                }
+                catch(ElementNotAvailableException){}
+                return false;
+            },30000)) throw new TimeoutException();
+            return ((TogglePattern)found!.GetCurrentPattern(TogglePattern.Pattern)).Current.ToggleState;
+        }
+        finally { Close(); }
+    }
+    static bool AllSettings(ToggleState state)=>Enum.GetValues<StartRule>().All(r=>SettingsState(r)==state);
+    static StartupReview Startup(string name)=>PersonalSettings.StartupList().Single(r=>r.Item.Key==name);
+    static HashSet<string> Packages()
+    {
+        var pc=new WindowsScanner().ScanAsync(default).GetAwaiter().GetResult();
+        if(pc.Apps==null) throw new InvalidDataException();
+        return pc.Apps.Entries.Where(e=>e.Source==Source.Package).Select(e=>e.Family).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public static int Run(string mode,string tag)
+    {
+        using var key=Registry.CurrentUser.CreateSubKey(@"Software\"+tag+@"\Activity");
+        void Record(string name,int data)=>key.SetValue(name,data,RegistryValueKind.DWord);
+        void Metric(string prefix,ActivitySnapshot sample)
+        {
+            Record(prefix+"Count",sample.Processes);
+            Record(prefix+"CpuTenths",sample.Cpu==null ? -1 : (int)Math.Round(sample.Cpu.Value*10));
+            Record(prefix+"MiB",(int)(sample.Used/1048576));
+        }
+        try
+        {
+            if(!PersonalSettings.IsPortable || !WindowsScanner.PersonalSession()) return 801;
+            if(mode=="Network30")
+            {
+                foreach(var dest in new[]{Destination.Local,Destination.Cloudflare,Destination.Google})
+                {
+                    var test=WindowsScanner.NetworkTest();
+                    var report=test.RunAsync(test.Review(dest),true,null,default).GetAwaiter().GetResult();
+                    Record(dest.ToString(),report.Received);
+                }
+                using var client=new HttpClient(new HttpClientHandler {AllowAutoRedirect=false,UseCookies=false,CheckCertificateRevocationList=true})
+                    {Timeout=TimeSpan.FromSeconds(15),MaxResponseContentBufferSize=ReleaseCheck.Limit};
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("DaDebloater11");
+                var release=ReleaseCheck.Parse(client.GetByteArrayAsync(ReleaseCheck.Endpoint).GetAwaiter().GetResult());
+                Record("LatestMinor",release.Minor);
+                return 8030;
+            }
+            var history=new ActivityHistory(new PersonalSettings.ActivityStore());
+            history.Load();
+            if(mode=="Before30")
+            {
+                if(history.Current!=null || !PersonalSettings.RecoveryList().IsEmpty || Plan(GameProfile.Light).Undo) return 802;
+                Record("TipOriginal",Tip());
+                Record("Step",1);
+                int passed=0,unavailable=0;
+                foreach(var option in Preferences.Options)
+                {
+                    Change plan;
+                    try { plan=PersonalSettings.Inspect(option.Id); }
+                    catch(Exception ex) when(ex is not OutOfMemoryException) { Record("Skipped"+(int)option.Id,ex.HResult); unavailable++; continue; }
+                    if(plan.Undo) return 803;
+                    Record("Checking",(int)option.Id);
+                    Record("Action",1);
+                    try { PersonalSettings.Apply(plan); }
+                    catch(IOException)
+                    {
+                        var pending=PersonalSettings.Inspect(option.Id);
+                        if(!pending.Undo || !pending.AlreadyRestored || pending.From!=plan.From) throw;
+                        PersonalSettings.Apply(pending);
+                        if(PersonalSettings.Inspect(option.Id)!=plan) throw;
+                        Record("NoEffect"+(int)option.Id,1);
+                        continue;
+                    }
+                    Record("Action",2);
+                    var reverse=PersonalSettings.Inspect(option.Id);
+                    if(!reverse.Undo || reverse.From!=plan.To || reverse.To!=plan.From) return 804;
+                    Record("Action",3);
+                    PersonalSettings.Apply(reverse);
+                    if(PersonalSettings.Inspect(option.Id)!=plan) return 805;
+                    Record("SettingsVerified",++passed);
+                }
+                Record("Unavailable",unavailable);
+                Record("Step",2);
+                foreach(var id in new[]{GameProfile.Light,GameProfile.Medium,GameProfile.Heavy})
+                {
+                    Record("Checking",(int)id);
+                    var initial=Plan(id);
+                    Record("Action",4);
+                    if(initial.Undo || !initial.CanCommit) return 806;
+                    PersonalSettings.ApplyGame(initial);
+                    Record("Action",5);
+                    var undo=Plan(id);
+                    if(!undo.Undo || Tip()!=0 || undo.Changes.Any(c=>c.From!=Choice.Off)) return 807;
+                    Record("Action",6);
+                    PersonalSettings.ApplyGame(undo);
+                    if(!initial.Matches(Plan(id)) || Tip()!=(int)key.GetValue("TipOriginal")!) return 808;
+                    Record(id.ToString(),initial.Changes.Count(c=>c.From!=c.To));
+                }
+                Record("Step",3);
+                var pc=new WindowsScanner().ScanAsync(default).GetAwaiter().GetResult();
+                var apps=ProfileApps.Candidates(pc,GameProfile.Heavy,DateOnly.FromDateTime(DateTime.Today));
+                Record("Eligible",apps.Length);
+                // Up to two low-impact apps from a fixed list. Clean installs keep several of these inbox apps.
+                var targets=RemovalTargets.Select(f=>apps.FirstOrDefault(a=>a.Family==f)).OfType<Removal>().Take(2).ToImmutableArray();
+                if(targets.IsEmpty) return 816;
+                Thread.Sleep(15000);
+                var before=Sample();
+                history.Record(before,false);
+                Metric("Before",before);
+                key.SetValue("Baseline",history.Current!.Revision.ToByteArray());
+                Record("Step",4);
+                var heavy=Plan(GameProfile.Heavy);
+                PersonalSettings.ApplyGame(heavy);
+                if(Tip()!=0 || !Plan(GameProfile.Heavy).Undo) return 809;
+                Record("Applied",1);
+                PersonalSettings.ApplyWithApps(GameProfile.Heavy,null,targets,_=>{});
+                var recovery=PersonalSettings.RecoveryList();
+                var left=Packages();
+                if(targets.Any(t=>!recovery.Contains(t) || left.Contains(t.Family))) return 817;
+                Record("RemovedCount",targets.Length);
+                Record("Removed",1);
+                Thread.Sleep(15000);
+                var immediate=Sample();
+                history.Record(immediate,true);
+                Metric("Immediate",immediate);
+                key.SetValue("Pair",history.Current!.Revision.ToByteArray());
+                Record("Step",5);
+                // Startup approval: one seeded entry is disabled, the other stays enabled as a sign-in control.
+                if(Directory.Exists(Markers(tag))) return 818;
+                using(var run=Registry.CurrentUser.CreateSubKey(RunPath))
+                {
+                    if(run.GetValue(Blocked)!=null || run.GetValue(Control)!=null || Approval(Blocked)!=null || Approval(Control)!=null) return 818;
+                    Directory.CreateDirectory(Markers(tag));
+                    foreach(var name in new[]{Control,Blocked})
+                        run.SetValue(name,$"\"{Path.Combine(Environment.SystemDirectory,"cmd.exe")}\" /d /c type nul > \"{Marker(tag,name)}\"",RegistryValueKind.String);
+                }
+                Record("StartupSeeded",1);
+                var first=Startup(Blocked);
+                if(first.Undo || !first.Available || first.State!="Enabled at sign-in") return 819;
+                PersonalSettings.ToggleStartup(first);
+                var off=Startup(Blocked);
+                if(!off.Undo || off.State!="Disabled here" || Approval(Blocked) is not [3,..]) return 820;
+                PersonalSettings.ToggleStartup(off);
+                if(Startup(Blocked)!=first || Approval(Blocked)!=null) return 821;
+                Record("StartupRoundTrip",1);
+                PersonalSettings.ToggleStartup(first);
+                var control=Startup(Control);
+                if(!Startup(Blocked).Undo || control.Undo || !control.Available || Approval(Control)!=null) return 822;
+                Record("StartupDisabled",1);
+                Record("Step",6);
+                // Power plans apply to every user. Round trip once, then leave the target active across the restart.
+                if(PersonalSettings.SavedPower!=null) return 830;
+                var plans=WindowsScanner.Plans();
+                var original=WindowsScanner.CurrentPlan();
+                var planTarget=PlanOrder.FirstOrDefault(id=>id!=original && plans.Any(p=>p.Id==id));
+                if(planTarget==Guid.Empty) return 831;
+                var change=new PlanChange(original,planTarget);
+                PersonalSettings.ChangePlan(change,false);
+                if(WindowsScanner.CurrentPlan()!=planTarget || PersonalSettings.SavedPower!=change) return 832;
+                PersonalSettings.ChangePlan(change,true);
+                if(WindowsScanner.CurrentPlan()!=original || PersonalSettings.SavedPower!=null) return 833;
+                Record("PowerRoundTrip",1);
+                PersonalSettings.ChangePlan(change,false);
+                if(WindowsScanner.CurrentPlan()!=planTarget) return 832;
+                Record("PowerSwitched",1);
+                bool ultimate=WindowsScanner.CanCreateUltimate();
+                Record("UltimateEligible",ultimate ? 1 : 0);
+                if(ultimate)
+                {
+                    PersonalSettings.CreateUltimatePlan();
+                    if(PersonalSettings.UltimateCopy is not Guid copy || !WindowsScanner.Plans().Any(p=>p.Id==copy) ||
+                        WindowsScanner.CurrentPlan()!=planTarget) return 834;
+                    Record("UltimateCreated",1);
+                }
+                // Start and search switches: the per-user values Settings writes, kept off across restart and sign-out.
+                if(!AllSettings(ToggleState.On)) return 835;
+                foreach(var rule in Enum.GetValues<StartRule>())
+                {
+                    if(PersonalSettings.CanReviewRule(rule)) return 835;
+                    PersonalSettings.ToggleStartRule(rule,false);
+                    if(!PersonalSettings.RuleUndo(rule)) return 836;
+                }
+                if(!AllSettings(ToggleState.Off)) return 837;
+                Record("RulesApplied",Enum.GetValues<StartRule>().Length);
+                Record("SettingsMatched",1);
+                Record("Step",7);
+                return 8030;
+            }
+            if(mode=="Final30")
+            {
+                // After a sign-out and sign-in the switches must still be off, then Undo turns them back on.
+                if(Enum.GetValues<StartRule>().Any(r=>!PersonalSettings.RuleUndo(r)) || !AllSettings(ToggleState.Off)) return 850;
+                Record("RulesSignOut",1);
+                foreach(var rule in Enum.GetValues<StartRule>())
+                {
+                    if(!PersonalSettings.CanReviewRule(rule)) return 851;
+                    PersonalSettings.ToggleStartRule(rule,true);
+                    if(PersonalSettings.RuleUndo(rule)) return 852;
+                }
+                if(!AllSettings(ToggleState.On)) return 852;
+                Record("RulesRestored",1);
+                if(Plan(GameProfile.Heavy).Undo || PersonalSettings.SavedPower!=null) return 853;
+                Record("SignOutClean",1);
+                return 8030;
+            }
+            if(mode!="After30") return 810;
+            var pair=history.Current;
+            if(pair?.After==null || !pair.Revision.ToByteArray().SequenceEqual((byte[])key.GetValue("Pair")!) ||
+                pair.Before.Processes!=(int)key.GetValue("BeforeCount")! || pair.After.Processes!=(int)key.GetValue("ImmediateCount")!) return 811;
+            Record("Persistence",1);
+            Thread.Sleep(20000);
+            var rebooted=Sample();
+            history.Record(rebooted,true);
+            Metric("Reboot",rebooted);
+            // The control entry proves Explorer processed Run at this sign-in. The disabled one must not have run.
+            if(!SpinWait.SpinUntil(()=>File.Exists(Marker(tag,Control)),120000)) return 823;
+            Record("StartupControlRan",1);
+            Thread.Sleep(10000);
+            if(File.Exists(Marker(tag,Blocked))) return 824;
+            Record("StartupBlocked",1);
+            var kept=Startup(Blocked);
+            if(!kept.Undo || kept.State!="Disabled here") return 825;
+            PersonalSettings.ToggleStartup(kept);
+            if(Approval(Blocked)!=null || Startup(Blocked).Undo) return 826;
+            using(var run=Registry.CurrentUser.CreateSubKey(RunPath)) { run.DeleteValue(Blocked); run.DeleteValue(Control); }
+            Directory.Delete(Markers(tag),true);
+            Record("StartupRestored",1);
+            var removed=PersonalSettings.RecoveryList();
+            if(removed.Length!=(int)key.GetValue("RemovedCount")! || removed.Length==0) return 827;
+            if(removed.Any(r=>Packages().Contains(r.Family))) return 828;
+            Record("StayedRemoved",1);
+            var undoPlan=Plan(GameProfile.Heavy);
+            if(!undoPlan.Undo || Tip()!=0) return 812;
+            Record("Drift",undoPlan.Changes.Count(c=>c.From!=Choice.Off));
+            PersonalSettings.ApplyGame(undoPlan);
+            var restored=Plan(GameProfile.Heavy);
+            if(restored.Undo || !restored.Backup.Originals.SequenceEqual(undoPlan.Backup.Originals) ||
+                Tip()!=(int)key.GetValue("TipOriginal")!) return 813;
+            Record("SettingsRestored",1);
+            foreach(var item in removed)
+            {
+                try { PersonalSettings.RestoreApp(item); }
+                catch(Exception ex) when(ex is not OutOfMemoryException) { Record("RestoreUnavailable",1); Record("ErrorCode",ex.HResult); return 829; }
+            }
+            var back=Packages();
+            if(!PersonalSettings.RecoveryList().IsEmpty || removed.Any(r=>!back.Contains(r.Family))) return 829;
+            Record("AppRestored",1);
+            // Power plan survives the restart, then Undo restores the original active plan.
+            if(PersonalSettings.SavedPower is not PlanChange saved || WindowsScanner.CurrentPlan()!=saved.Target) return 840;
+            Record("PowerPersisted",1);
+            PersonalSettings.ChangePlan(saved,true);
+            if(WindowsScanner.CurrentPlan()!=saved.Original || PersonalSettings.SavedPower!=null) return 841;
+            Record("PowerRestored",1);
+            if(Enum.GetValues<StartRule>().Any(r=>!PersonalSettings.RuleUndo(r)) || !AllSettings(ToggleState.Off)) return 842;
+            Record("RulesPersisted",1);
+            history.Clear();
+            if(new PersonalSettings.ActivityStore().Read()!=null) return 814;
+            Record("Cleared",1);
+            return 8030;
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException)
+        {
+            Record("ErrorCode",ex.HResult);
+            return 815;
+        }
+    }
+}

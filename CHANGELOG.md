@@ -1,3 +1,25 @@
+# Release 08 · 0.31.0 Preview
+
+This release replaces the unpublished 0.30 preview and includes its changes below. 0.30 was held back because its Start Recommended and pin controls could not work without admin rights.
+
+- Added **Driver updates**. It lists the GPU, CPU, chipset, drives, network, audio and BIOS with current drivers and drive firmware, flags problems, generic display drivers and aging maker drivers, optionally asks Windows Update for driver offers and links each part to its maker's official tool.
+- The offline guest test now removes and restores up to two reviewed inbox apps across a restart and proves that a disabled startup entry stays off at sign-in. Navigation items expose stable automation IDs.
+- Start menu controls now use the per-user switches from Windows Settings: Hide the Recent section, Hide recently added apps and, in Look & feel, search history on this device. The earlier policy-based Recommended rules and Start pin layout could never work, because Windows lets only elevated administrators write HKCU\Software\Policies and the app never elevates. Pin editing was removed. Open Start settings links to the Windows page.
+- The offline guest test now covers power plan switching and Undo across a restart, the three Start and search switches read back from the real Settings page after a restart and after a sign-out, and an inactive Ultimate Performance copy where the guest qualifies.
+- Redesigned the interface for readability on true-black OLED. Navigation is grouped into Clean up, Personalize, System and Extras. Optimize is now **Settings**, App inventory is **Apps & startup**, Background is **Running now** and Customize Preferences is **Look & feel**. Secondary text uses a solid high-contrast color instead of transparency, settings rows and preset checkboxes are larger, Overview lists choices in two columns and Tools search has a hint. Light theme follows the same color tokens.
+
+# 0.30.0 local preview (not published)
+
+This release includes the changes from 0.20 through 0.26 below. Install apps now has a cross-category Open Source filter with 322 entries. The [500-app catalog](docs/catalog-030.md) drops 37 paid, trial or uncertain listings. More rows have brand icons and all others have category symbols. The Windows 11 lab checks individual preferences, preset recovery, restart persistence and before/after system activity. Activity comparisons no longer fail when total memory changes during a sample, such as under VM dynamic memory.
+
+# 0.26.0 local preview
+
+- **0.20–0.21** added opt-in process, CPU and RAM trends and a local comparison that can be reopened after restarting.
+- **0.22–0.23** added a Background page, more startup choices, focused debloat selections, driver issue reporting and an indicator when removed packages appear again.
+- **0.24** added a four-step setup review and portable settings-only profiles.
+- **0.25** expanded the catalog to 537 entries. Check selected apps with WinGet and queue detected packages for a separate update review.
+- **0.26** added a standalone x64 build and an explicit GitHub release check under Tools. Machine-wide Maintenance remains unenrolled.
+
 # [Release 07 · 0.19.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.19.0-preview)
 
 This download includes the development changes since 0.11. The sections below group changes by build version.
