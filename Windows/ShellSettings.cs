@@ -103,47 +103,50 @@ public static partial class PersonalSettings
         using var key=Registry.CurrentUser.OpenSubKey(setting.Key);
         return key?.GetValue(setting.Name) switch { null=>null, int value=>value, _=>throw new InvalidDataException() };
     }
-    // Receipt: [present, original DWORD]. Absent means the Windows default, which is on.
-    static (bool Present,int Value)? StartReceipt(StartRule rule) => ShellReceipt("Start2."+rule) switch
-    {
-        null => null,
-        [var present,..] data when data.Length==5 && present<=1 => (present==1,BitConverter.ToInt32(data,1)),
-        _ => throw new InvalidDataException()
-    };
+    static byte[]? StartReceipt(StartRule rule) => ShellReceipt("Start2."+rule);
 
-    public static bool CanReviewRule(StartRule rule)
+    public static StartAction ReviewStart(StartRule rule)
     {
         var setting=StartRules.Describe(rule);
         CheckStartSetting(setting);
-        bool undo=RuleUndo(rule);
-        var current=StartValue(setting);
-        if (undo ? current!=0 : current==0) throw new InvalidOperationException(undo ?
-            "Changed in Windows Settings after this app. Review it there." : "Already off in Windows Settings.");
-        return undo;
+        return StartRules.Review(StartValue(setting),StartReceipt(rule),out _);
     }
+
+    public static bool CanReviewRule(StartRule rule) => ReviewStart(rule)!=StartAction.Disable;
     public static bool RuleUndo(StartRule rule) => StartReceipt(rule)!=null;
-    public static void ToggleStartRule(StartRule rule,bool undo) => Locked(_ =>
+    public static void ToggleStartRule(StartRule rule,bool undo) =>
+        ToggleStartRule(rule,undo ? StartAction.Restore : StartAction.Disable);
+
+    public static void ToggleStartRule(StartRule rule,StartAction approved) => Locked(_ =>
     {
         var setting=StartRules.Describe(rule);
-        if (CanReviewRule(rule)!=undo) throw new InvalidOperationException();
-        using var key=Registry.CurrentUser.CreateSubKey(setting.Key);
+        CheckStartSetting(setting);
         var before=StartValue(setting);
-        if (!undo)
+        var receipt=StartReceipt(rule);
+        var action=StartRules.Review(before,receipt,out var original);
+        if (action!=approved) throw new InvalidOperationException("Review the current Start setting again.");
+        var id="Start2."+rule;
+        if (action==StartAction.Disable)
         {
-            SaveShell("Start2."+rule,[(byte)(before==null ? 0 : 1),..BitConverter.GetBytes(before ?? 0)]);
-            if (StartValue(setting)!=before) throw new InvalidOperationException();
-            key.SetValue(setting.Name,0,RegistryValueKind.DWord);
+            receipt=[(byte)(before==null ? 0 : 1),..BitConverter.GetBytes(before ?? 0)];
+            SaveShell(id,receipt);
         }
-        else
+        void Verify(int? expected)
         {
-            var saved=StartReceipt(rule) ?? throw new InvalidDataException();
-            if (before!=0) throw new InvalidOperationException();
-            if (saved.Present) key.SetValue(setting.Name,saved.Value,RegistryValueKind.DWord);
+            if (StartValue(setting)!=expected || StartReceipt(rule)?.SequenceEqual(receipt!)!=true)
+                throw new IOException("Start setting or recovery record changed.");
+        }
+        Verify(before);
+        if (action!=StartAction.ClearBackup)
+        {
+            using var key=Registry.CurrentUser.CreateSubKey(setting.Key);
+            Verify(before);
+            if (action==StartAction.Disable) key.SetValue(setting.Name,0,RegistryValueKind.DWord);
+            else if (original.HasValue) key.SetValue(setting.Name,original.Value,RegistryValueKind.DWord);
             else key.DeleteValue(setting.Name);
+            key.Flush();
         }
-        key.Flush();
-        var expected=undo ? (StartReceipt(rule)!.Value.Present ? StartReceipt(rule)!.Value.Value : (int?)null) : 0;
-        if (StartValue(setting)!=expected) throw new IOException();
-        if (undo) SaveShell("Start2."+rule,null);
+        Verify(action==StartAction.Disable ? 0 : original);
+        if (action!=StartAction.Disable) SaveShell(id,null);
     });
 }

@@ -11,7 +11,7 @@ $metrics30 = {
     $key=Get-Item -LiteralPath "HKCU:\Software\DaDebloater11Lab-$tag\Activity" -ErrorAction SilentlyContinue
     if(!$key){return}
     foreach($name in $key.GetValueNames()){
-        if($name -cmatch '^((Before|Immediate|Reboot)(CpuTenths|MiB|Count)|Step|Action|Skipped[0-9]{1,2}|NoEffect[0-9]{1,2}|SettingsVerified|Checking|Unavailable|Light|Medium|Heavy|Eligible|Applied|Removed|RemovedCount|StayedRemoved|Power(RoundTrip|Switched|Persisted|Restored)|Ultimate(Eligible|Created)|Rules(Applied|Persisted|SignOut|Restored)|SettingsMatched|SignOutClean|Kill(Rounds|Pending|Partial|sClean)|Cut(Count|Pending|Partial|sClean)|Startup(Seeded|RoundTrip|Disabled|ControlRan|Blocked|Restored)|RemovalFailed|Persistence|Drift|AppRestored|RestoreUnavailable|SettingsRestored|Cleared|ErrorCode|Cloudflare|Local|Google|LatestMinor)$' -and
+        if($name -cmatch '^((Before|Immediate|Reboot)(CpuTenths|MiB|Count)|Step|Action|Skipped[0-9]{1,2}|NoEffect[0-9]{1,2}|SettingsVerified|Checking|Unavailable|Light|Medium|Heavy|Eligible|Applied|Removed|RemovedCount|StayedRemoved|Power(RoundTrip|Switched|Persisted|Restored)|Ultimate(Eligible|Created)|Rules(Applied|Persisted|SignOut|Restored)|SettingsMatched|SignOutClean|Kill(Rounds|Pending|Partial|sClean)|Cut(Count|Pending|Partial|sClean)|Startup(Seeded|RoundTrip|Disabled|ControlRan|Blocked|Restored)|RemovalFailed|Persistence|Drift|AppRestored|RestoreUnavailable|SettingsRestored|Cleared|StartCleanup|DeviceCount|DriverOffers|DriverRows|SearchComplete|ErrorCode|Cloudflare|Local|Google|LatestMinor)$' -and
             $key.GetValueKind($name) -eq 'DWord'){ "$name=$($key.GetValue($name))" }
     }
 }

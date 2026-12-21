@@ -11,6 +11,24 @@ namespace DaDebloater11;
 public sealed class AppMark : Border
 {
     static readonly Dictionary<string,Geometry> Marks = Load();
+    // Local, original line illustrations for catalog items without a bundled publisher mark.
+    static readonly Dictionary<string,(Brush Color,Geometry Shape)> Illustrations = ReadIllustrations();
+    static Dictionary<string,(Brush,Geometry)> ReadIllustrations()
+    {
+        using var reader=new StreamReader(typeof(AppMark).Assembly.GetManifestResourceStream("AppIllustrations")!);
+        var icons=new Dictionary<string,(Brush,Geometry)>(StringComparer.OrdinalIgnoreCase);
+        while(reader.ReadLine() is { } line)
+        {
+            var fields=line.Split('|');
+            var color=(Brush)new BrushConverter().ConvertFromInvariantString(fields[1])!;
+            var shape=Geometry.Parse(fields[2]);
+            color.Freeze();
+            shape.Freeze();
+            icons.Add(fields[0],(color,shape));
+        }
+        return icons;
+    }
+
     public static readonly DependencyProperty PackageProperty = DependencyProperty.Register(nameof(Package),typeof(Entry),typeof(AppMark),
         new PropertyMetadata(null,Changed));
     public Entry? Package { get => (Entry?)GetValue(PackageProperty); set => SetValue(PackageProperty,value); }
@@ -109,14 +127,16 @@ public sealed class AppMark : Border
         };
         string? symbol = name switch { "To Do" => "\uE73E", "Solitaire" => "♠", "Feedback Hub" => "\uE939",
             "Clipchamp" => "\uE8B2", _ => null };
-        var catalog=SoftwareCatalog.Items.FirstOrDefault(x=>x.Name==name);
-        if(catalog!=null && symbol==null) symbol=catalog.Category switch
+        if (Illustrations.TryGetValue(name,out var icon))
         {
-            "AI tools"=>"\uE945","Browsers"=>"\uE774","Communication"=>"\uE8BD",
-            "Design & photos"=>"\uE91B","Desktop tools"=>"\uE713","Development"=>"\uE943",
-            "Files"=>"\uE8B7","Gaming"=>"\uE7FC","Music & video"=>"\uE768",
-            "Passwords"=>"\uE72E","Productivity"=>"\uE8A5",_=>"\uE756"
-        };
+            mark.Background=icon.Color;
+            mark.Child=new Viewbox { Margin=new(2), Child=new System.Windows.Shapes.Path {
+                Width=24,Height=24,Data=icon.Shape,Stroke=Brushes.White,StrokeThickness=2,
+                StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round
+            }};
+            mark.LoadLogo();
+            return;
+        }
         Brush[] colors = [Brushes.MidnightBlue, Brushes.Teal, Brushes.Indigo, Brushes.DarkSlateBlue,
             Brushes.RoyalBlue, Brushes.DarkSlateGray, Brushes.DarkMagenta];
         mark.Background = name switch { "Steam"=>Brushes.MidnightBlue, "VLC media player"=>Brushes.DarkOrange,

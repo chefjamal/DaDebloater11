@@ -9,4 +9,5 @@
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Windows/Windows.csproj"/></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Marks.txt" LogicalName="BrandMarks"/></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="AppIllustrations.txt" LogicalName="AppIllustrations"/></ItemGroup>
 </Project>

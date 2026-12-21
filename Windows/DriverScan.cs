@@ -89,15 +89,18 @@ public sealed partial class WindowsScanner
         if ((bool)search.CanAutomaticallyUpgradeService) throw new InvalidOperationException();
         dynamic found=search.Search("IsInstalled=0 and IsHidden=0 and Type='Driver'");
         stop.ThrowIfCancellationRequested();
-        if ((int)found.ResultCode is not (2 or 3)) throw new IOException("Windows Update search failed.");
+        int total=(int)found.Updates.Count;
+        DriverReview.ValidateSearch((int)found.ResultCode,total);
         var offers=ImmutableArray.CreateBuilder<OfferedDriver>();
-        int total=Math.Min((int)found.Updates.Count,256);
         for (int i=0;i<total;i++)
         {
+            stop.ThrowIfCancellationRequested();
             dynamic u=found.Updates.Item(i);
             string Text(Func<object?> read)=>AppInventory.Clean(Try(read)?.ToString(),"");
             DateOnly? date=Try<object?>(()=>u.DriverVerDate) is DateTime when ? DateOnly.FromDateTime(when) : null;
-            offers.Add(new(Text(()=>u.Title),Text(()=>u.DriverHardwareID),Text(()=>u.DriverModel),Text(()=>u.DriverManufacturer),date));
+            var offer=new OfferedDriver(Text(()=>u.Title),Text(()=>u.DriverHardwareID),Text(()=>u.DriverModel),Text(()=>u.DriverManufacturer),date);
+            if (offer.HardwareId.Length==0 && offer.Model.Length==0) throw new InvalidDataException("Unidentified driver offer.");
+            offers.Add(offer);
         }
         return offers.ToImmutable();
     }

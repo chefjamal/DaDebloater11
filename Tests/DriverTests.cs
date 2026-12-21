@@ -49,7 +49,16 @@ internal static class DriverTests
         check("Drive without a known maker gets no board link",DriverReview.Build([ssd with { Name="Generic NVMe" }],[],board,today).Single().Source==null);
         HardwareDevice Chip(string name,string id)=>new(HardwarePart.Chipset,name,"Intel Corporation","Intel","10.1.1.44",new(2023,1,1),0,id);
         var chips=DriverReview.Condense([Chip("PCI Express Root Port","1"),Chip("SMBus","2"),Chip("SPI","3")]).ToArray();
-        check("Chipset nodes condense to one row",chips.Length==1 && chips[0].Name.Contains("3 devices"));
+        check("Chipset devices keep their own hardware IDs",chips.Length==3 && DriverReview.Condense([..chips,chips[0]]).Count()==3);
+        check("Distinct chipset versions retained",DriverReview.Condense([chips[0],chips[0] with {Version="11"}]).Count()==2);
+        check("Partial inventory cannot prove current",DriverReview.Build([Gpu()],[],board,today,true).Single().State==DriverState.NotChecked);
+        check("Model cannot override a conflicting ID",!DriverReview.Applies(offer with {HardwareId="OTHER",Model=Gpu().Name},Gpu()));
+        foreach (var (result,count,valid) in new[]{(2,0,true),(2,256,true),(2,257,false),(2,-1,false),(3,2,false),(4,0,false)})
+        {
+            bool accepted=true;
+            try { DriverReview.ValidateSearch(result,count); } catch(System.IO.InvalidDataException) { accepted=false; }
+            check($"Driver search status {result} and count {count}",valid==accepted);
+        }
         check("Virtual adapters are hidden",!DriverReview.Relevant(new(HardwarePart.Network,"WAN Miniport (IP)","Microsoft","Microsoft","",null)) &&
             !DriverReview.Relevant(new(HardwarePart.Audio,"High Definition Audio Device","Microsoft","Microsoft","",null)) &&
             DriverReview.Relevant(new(HardwarePart.Audio,"Realtek USB Audio","Realtek","Realtek","",null)));

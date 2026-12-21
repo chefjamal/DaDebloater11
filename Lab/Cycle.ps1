@@ -36,6 +36,10 @@ function Invoke-LabCycle {
                     @('KillRounds=20','KillsClean=1','CutCount=2','CutsClean=1' | Where-Object { $Evidence.Activity30 -notcontains $_ }).Count -or
                     !@($Evidence.Activity30 -match '^KillPartial=[1-9]').Count -or !@($Evidence.Activity30 -match '^CutPending=[1-9]').Count -or
                     @($Evidence.Activity30 -match '^NoEffect').Count -or
+                    ($Evidence.Contains('Drivers34') -and (!$Evidence.Disconnected -or $Evidence.Drivers34 -ne 8034 -or
+                        $Evidence.Activity30 -notcontains 'SearchComplete=1' -or $Evidence.Activity30 -notcontains 'StartCleanup=1' -or
+                        !@($Evidence.Activity30 -match '^DriverOffers=[0-9]+$').Count -or
+                        !@($Evidence.Activity30 -match '^DeviceCount=[1-9]').Count)) -or
                     ($Evidence.Contains('Catalog') -and $Evidence.Network30 -ne 8030))) { throw 'Incomplete restart test' }
                 if ($Evidence.Contains('Gaming') -and (!$Evidence.Contains('Preferences') -or
                     $Evidence.Gaming -cne 'ProfilesRestoredAndSamplesVerified')) { throw 'Missing gaming verification' }

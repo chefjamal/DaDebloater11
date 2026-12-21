@@ -1,5 +1,9 @@
 # Install apps
 
+## 0.34 artwork
+
+The 500 install entries use 320 existing brand or publisher marks and 180 original illustrations in `Desktop/AppIllustrations.txt`. The app ships with this artwork and does not request icons over the network. The illustrations are visual identifiers only. Package ID and install scope remain the source of truth.
+
 ## 0.30 Install apps
 
 [Browse all 500 apps](docs/catalog-030.md). The Open Source filter spans 322 entries across the existing categories. There are 219 machine-scope entries. Each installation still requires review. Brand and publisher symbols are bundled locally where available, with a category icon for the remaining rows. 320 of the 500 entries have a brand or publisher symbol.

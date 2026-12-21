@@ -11,6 +11,11 @@
    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
    <Setter Property="Margin" Value="0,5,0,5"/>
   </Style>
+  <Style x:Key="Placeholder" TargetType="TextBlock">
+   <Setter Property="Visibility" Value="Collapsed"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+   <Setter Property="Margin" Value="12,0,0,0"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="IsHitTestVisible" Value="False"/>
+   <Style.Triggers><Trigger Property="Tag" Value=""><Setter Property="Visibility" Value="Visible"/></Trigger></Style.Triggers>
+  </Style>
   <Style x:Key="Row" TargetType="Border">
    <Setter Property="CornerRadius" Value="12"/>
    <Setter Property="Padding" Value="14,10"/>
@@ -57,7 +62,7 @@
                  AutomationProperties.AutomationId="{Binding AutomationId}" Click="Preview" Padding="12,6" Margin="8,0,0,0"/>
          <StackPanel ToolTip="{Binding Detail}" VerticalAlignment="Center">
           <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Text="{Binding Rating}" FontSize="12.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,3"/>
+          <TextBlock Text="{Binding Rating}" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,3"/>
           <DockPanel><ui:StateDot State="{Binding Current}"/><TextBlock Text="{Binding State}" FontSize="12.5"/></DockPanel>
          </StackPanel>
         </DockPanel>
@@ -68,21 +73,22 @@
    </StackPanel>
   </ScrollViewer>
   <DockPanel x:Name="Installers" Visibility="Collapsed" IsEnabled="{Binding IsEnabled, ElementName=Body}">
-     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-      <ComboBox x:Name="Operation" SelectedIndex="0" SelectionChanged="OperationChanged" Width="145" Margin="0,0,8,0" AutomationProperties.Name="App action">
+     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+      <ComboBox x:Name="Operation" SelectedIndex="0" SelectionChanged="OperationChanged" Width="145" Margin="0,0,8,6" AutomationProperties.Name="App action">
        <ComboBoxItem Content="Install"/>
        <ComboBoxItem Content="Check installed"/>
        <ComboBoxItem Content="Update"/>
       </ComboBox>
-      <Button x:Name="ReviewBatch" Content="Review selected" Click="Preview" IsEnabled="False"/>
-      <Button x:Name="ClearBatch" Content="Clear selection" Click="ClearSelection" Margin="8,0" IsEnabled="False"/>
-      <Button x:Name="QueueUpdates" Content="Queue installed for update" Click="UpdateDetected" Visibility="Collapsed" Margin="0,0,8,0" ToolTip="Queue verified installed IDs from the last check. WinGet determines update availability after confirmation."/>
-      <Button x:Name="LastBatch" Content="Last results" Click="ShowResults" Visibility="Collapsed" Margin="0,0,10,0"/>
-      <TextBlock x:Name="SelectedCount" Text="Check apps to build a queue" VerticalAlignment="Center"/>
+      <Button x:Name="ReviewBatch" Content="Review selected" Click="Preview" IsEnabled="False" Margin="0,0,8,6"/>
+      <Button x:Name="ClearBatch" Content="Clear selection" Click="ClearSelection" Margin="0,0,10,6" IsEnabled="False"/>
+      <Button x:Name="QueueUpdates" Content="Queue installed for update" Click="UpdateDetected" Visibility="Collapsed" Margin="0,0,8,6" ToolTip="Queue verified installed IDs from the last check. WinGet determines update availability after confirmation."/>
+      <Button x:Name="LastBatch" Content="Last results" Click="ShowResults" Visibility="Collapsed" Margin="0,0,10,6"/>
+      <TextBlock x:Name="SelectedCount" Text="Check apps to build a queue" VerticalAlignment="Center" Margin="0,0,0,6"/>
      </WrapPanel>
-     <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+     <Grid DockPanel.Dock="Top" Margin="0,0,8,10">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <TextBox x:Name="Search" AutomationProperties.Name="Search the app catalog" TextChanged="Filter" Padding="8,6" MaxLength="120" ToolTip="Search by name, package ID or format"/>
+      <TextBlock Style="{StaticResource Placeholder}" Text="Search by name, category or package ID" Tag="{Binding Text,ElementName=Search}"/>
       <ComboBox Grid.Column="1" x:Name="Category" MinWidth="155" Margin="8,0" SelectionChanged="CategoryChanged" AutomationProperties.Name="Category"/>
       <Button Grid.Column="2" Content="Clear" Click="ClearFilter"/>
      </Grid>
@@ -104,9 +110,9 @@
          <Button Content="{Binding Verb}" DockPanel.Dock="Right" Padding="9,3" Click="Preview" VerticalAlignment="Center"
                  AutomationProperties.AutomationId="{Binding App.AutomationId}" AutomationProperties.Name="{Binding App.Name}"/>
          <DockPanel VerticalAlignment="Center" ToolTip="{Binding App.Id}">
-          <TextBlock Text="{Binding App.InstallKind}" Width="110" DockPanel.Dock="Right" Margin="8,0,14,0" FontSize="12" Foreground="{DynamicResource Muted}"/>
-          <TextBlock Text="{Binding App.Category}" DockPanel.Dock="Right" Width="122" FontSize="12" Foreground="{DynamicResource Muted}"/>
-          <TextBlock Text="{Binding App.Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding App.InstallKind}" TextWrapping="Wrap" Width="100" DockPanel.Dock="Right" Margin="8,0,14,0" FontSize="12" Foreground="{DynamicResource Muted}"/>
+          <TextBlock Text="{Binding App.Category}" TextWrapping="Wrap" DockPanel.Dock="Right" Width="110" FontSize="12" Foreground="{DynamicResource Muted}"/>
+          <TextBlock Text="{Binding App.Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
          </DockPanel>
         </DockPanel>
        </Border>

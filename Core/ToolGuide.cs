@@ -46,7 +46,7 @@ public static class ToolDirectory
         new(Desktop,"Search indexing","Choose which folders to index. Excluded folders may be slower to search.","search"),
         new(Desktop,"Taskbar widgets","Hide Widgets on the taskbar without removing the Windows Web Experience Pack.","taskbar"),
         new(Desktop,"Notifications and calendar","Review banners, notification center, calendar alerts and Windows tips.","notifications"),
-        new(Desktop,"Explorer and context menus","Use Shift+F10 for the classic menu. Choose the default start folder in Explorer options. Use Customize Preferences for file visibility.",Panel:WindowsPanel.Explorer),
+        new(Desktop,"Explorer and context menus","Use Shift+F10 for the classic menu. Choose the default start folder in Explorer options. Use Look & feel for file visibility.",Panel:WindowsPanel.Explorer),
 
         new(Power,"Game DVR and replay clips","Review Record what happened and background recording. Turning it off removes instant replay.","gaming-gamedvr"),
         new(Power,"Fullscreen optimizations","Review windowed game optimizations here. Fullscreen compatibility overrides belong to an individual game's Properties.","display-advancedgraphics"),

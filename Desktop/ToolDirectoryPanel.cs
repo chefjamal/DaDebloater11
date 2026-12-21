@@ -62,15 +62,16 @@ public partial class MainWindow
         foreach (var group in ToolDirectory.Find(query).GroupBy(x => x.Group))
         {
             var list = new StackPanel();
-            var section = new Expander { Header=$"{group.Key}  ·  {group.Count()}", ToolTip=string.Join(", ",group.Select(t=>t.Title)), Content=list, IsExpanded=query.Length>0 };
-            ToolSections.Children.Add(new Border { Style=(Style)Resources["Card"], Padding=new Thickness(6,2,6,2), Margin=new Thickness(0,0,0,3), Child=section });
+            var section = new Expander { Header=$"{group.Key}  ·  {group.Count()}", ToolTip=string.Join(", ",group.Select(t=>t.Title)), Content=list, IsExpanded=query.Length>0,
+                Background=System.Windows.Media.Brushes.Transparent, BorderBrush=System.Windows.Media.Brushes.Transparent };
+            ToolSections.Children.Add(new Border { Style=(Style)Resources["Card"], Padding=new Thickness(6,2,6,2), Margin=new Thickness(0,0,0,6), Child=section });
             foreach (var item in group)
             {
-                var row = new DockPanel { Margin=new Thickness(0,4,0,4) };
+                var row = new DockPanel { Margin=new Thickness(0,6,0,6) };
                 if (item.Settings != null || item.Panel != null)
                 {
                     var open = new Button { Content=item.Panel == null ? "Settings  ↗" : "Open  ↗", Margin=new Thickness(16,0,0,0),
-                        Padding=new Thickness(7,3,7,3), VerticalAlignment=VerticalAlignment.Center, ToolTip=item.Title };
+                        Padding=new Thickness(7,3,7,3), MinWidth=88, VerticalAlignment=VerticalAlignment.Center, ToolTip=item.Title };
                     open.SetBinding(IsEnabledProperty,"Tools.Personal");
                     open.Click += (_,_) => OpenTool(item);
                     DockPanel.SetDock(open,Dock.Right);

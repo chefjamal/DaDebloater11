@@ -1,5 +1,9 @@
 # Delivery gates
 
+## 0.34 preview
+
+Guest recovery and an online driver search with zero offers passed on Windows 11 Pro. Future coverage includes positive driver offers, Windows 11 Home, other languages, native DPI changes and interrupted app removal. Trusted signing is still pending.
+
 ## 0.33 preview
 
 0.33 adds the app icon, ten more catalog marks and a fix for the Settings wait message. Its guest cycle passed through the restart stage and was not rerun, because the code that changes Windows is the same as in 0.32. 0.32 was published unsigned on 2026-12-21. It added the restore point step and passed its guest cycle with killed changes and hard power cuts. 0.31 added Driver updates, the OLED redesign and Start switches that use Windows Settings values. 0.30 was not published. The [test matrix](QA.md) separates guest measurements from synthetic checks.

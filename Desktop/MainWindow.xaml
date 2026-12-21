@@ -4,6 +4,8 @@
  xmlns:ui="clr-namespace:DaDebloater11" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" FontFamily="Segoe UI Variable Text" FontSize="14">
  <Window.Resources>
   <!-- Design tokens. OLED dark is the default; ThemeClick swaps every key for the light theme. -->
+  <SolidColorBrush x:Key="ErrorInk" Color="#FF8589"/>
+  <SolidColorBrush x:Key="WarningInk" Color="#F6C755"/>
   <SolidColorBrush x:Key="Accent" Color="#5CE6C3"/>
   <SolidColorBrush x:Key="AccentInk" Color="#03201A"/>
   <SolidColorBrush x:Key="AccentSoft" Color="#1A5CE6C3"/>
@@ -113,11 +115,11 @@
    <Setter Property="Background" Value="{DynamicResource Panel}"/>
    <Setter Property="BorderBrush" Value="{DynamicResource Edge}"/>
    <Setter Property="Padding" Value="16,14"/>
-   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Top"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="Button">
      <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="12" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
-      <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+      <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
      </Border>
      <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
@@ -132,7 +134,7 @@
    <Setter Property="Background" Value="{DynamicResource Accent}"/>
    <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
    <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
-   <Setter Property="HorizontalContentAlignment" Value="Center"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
    <Setter Property="Padding" Value="20,10"/>
   </Style>
@@ -142,6 +144,16 @@
   </Style>
   <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
    <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/>
+  </Style>
+  <!-- Messages that take no space while they are empty. -->
+  <Style x:Key="Notice" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+  </Style>
+  <!-- Search hint shown until something is typed. Tag is bound to the text box. -->
+  <Style x:Key="Placeholder" TargetType="TextBlock">
+   <Setter Property="Visibility" Value="Collapsed"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+   <Setter Property="Margin" Value="12,0,0,0"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="IsHitTestVisible" Value="False"/>
+   <Style.Triggers><Trigger Property="Tag" Value=""><Setter Property="Visibility" Value="Visible"/></Trigger></Style.Triggers>
   </Style>
   <Style x:Key="Card" TargetType="Border">
    <Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="CornerRadius" Value="12"/>
@@ -159,12 +171,16 @@
    <Setter Property="CaretBrush" Value="{DynamicResource Ink}"/>
    <Setter Property="Padding" Value="10,6"/>
   </Style>
+  <Style x:Key="Cell" TargetType="TextBlock">
+   <Setter Property="TextTrimming" Value="CharacterEllipsis"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="4,0,8,0"/>
+   <Setter Property="ToolTip" Value="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+  </Style>
   <DataTemplate x:Key="Fact">
    <Border Style="{StaticResource Card}">
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition/></Grid.ColumnDefinitions>
      <TextBlock Text="{Binding Label}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
-     <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"/>
+     <TextBlock TextWrapping="Wrap" Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"/>
     </Grid>
    </Border>
   </DataTemplate>
@@ -175,7 +191,7 @@
    <StackPanel DockPanel.Dock="Top" Margin="16,20,8,18">
     <DockPanel>
      <Border Background="{DynamicResource Accent}" Width="32" Height="32" CornerRadius="9" Margin="0,0,10,0">
-      <Path Stroke="#03201A" StrokeThickness="2.5" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" Data="M 1,3 L 9,0 L17,3 L9,7 Z M1,8 L9,12 L17,8 M1,13 L9,17 L17,13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <Path Stroke="{DynamicResource AccentInk}" StrokeThickness="2.5" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" Data="M 1,3 L 9,0 L17,3 L9,7 Z M1,8 L9,12 L17,8 M1,13 L9,17 L17,13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
      <TextBlock Text="DaDebloater11" FontSize="18" FontWeight="SemiBold" FontFamily="{StaticResource Display}" VerticalAlignment="Center"/>
     </DockPanel>
@@ -211,7 +227,7 @@
   <DockPanel Grid.Column="1" Margin="20,16,20,12">
    <StackPanel DockPanel.Dock="Top">
     <DockPanel>
-     <StackPanel x:Name="ScanButtons" Orientation="Horizontal" DockPanel.Dock="Right" IsEnabled="{Binding Lab.Ready}">
+     <StackPanel x:Name="ScanButtons" Orientation="Horizontal" Margin="0,0,8,0" DockPanel.Dock="Right" IsEnabled="{Binding Lab.Ready}">
       <Button Content="Cancel" Click="CancelClick" Margin="0,0,8,0" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
       <Grid IsEnabled="{Binding Tools.Ready}">
        <Button Content="Scan PC" Click="ScanClick" Padding="20,8" IsEnabled="{Binding Ready}" ToolTip="Read local information without changing settings"/>
@@ -233,28 +249,30 @@
      <local:ToolsPanel xmlns:local="clr-namespace:DaDebloater11" x:Name="ToolsPanel" DataContext="{Binding Tools}"/>
     </Grid>
    </Grid>
-   <TabControl x:Name="InventoryPanel" Visibility="Collapsed" DataContext="{Binding Apps}">
+   <TabControl x:Name="InventoryPanel" Visibility="Collapsed" Margin="0,0,8,0" Padding="0" DataContext="{Binding Apps}">
     <TabItem Header="Apps" Padding="14,6">
-    <DockPanel Margin="10">
+    <DockPanel Margin="0,12,0,0">
     <StackPanel DockPanel.Dock="Top">
-     <TextBlock Text="{Binding Summary}" ToolTip="{Binding Coverage}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,0,0,5"/>
+     <TextBlock Text="{Binding Summary}" ToolTip="{Binding Coverage}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
      <WrapPanel>
-      <Button Content="Choose apps to keep" Click="ChooseKeep" Margin="0,0,8,0"/>
-      <Button x:Name="RemoveOptionalApps" Content="Remove optional apps" Style="{StaticResource Primary}" Click="RemoveOptional"/>
-      <Button Content="Restore apps" Click="GoToRecovery" Margin="8,0"/>
-      <Button Content="Reduce promotions" Click="ReviewPromotions"/>
-      <Button Content="Installed apps  ↗" Click="InstalledApps" Margin="8,0,0,0"/>
+      <Button Content="Choose apps to keep" Click="ChooseKeep" Margin="0,0,8,6"/>
+      <Button x:Name="RemoveOptionalApps" Content="Remove optional apps" Style="{StaticResource Primary}" Click="RemoveOptional" Margin="0,0,8,6"/>
+      <Button Content="Restore apps" Click="GoToRecovery" Margin="0,0,8,6"/>
+      <Button Content="Reduce promotions" Click="ReviewPromotions" Margin="0,0,8,6"/>
+      <Button Content="Installed apps ↗" Click="InstalledApps" Margin="0,0,0,6"/>
      </WrapPanel>
 
-     <TextBlock x:Name="InventoryResult" AutomationProperties.LiveSetting="Polite" FontWeight="SemiBold"/>
-     <DockPanel Margin="0,5,0,4">
+     <TextBlock x:Name="InventoryResult" Style="{StaticResource Notice}" AutomationProperties.LiveSetting="Polite" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <DockPanel Margin="0,4,0,8">
       <Button Content="Review plan" Click="ReviewClick" DockPanel.Dock="Right" Margin="6,0,0,0"/>
       <Button Content="Clear selection" DockPanel.Dock="Right" Click="ClearClick" Margin="8,0,0,0"/>
       <ComboBox x:Name="AppGroup" DockPanel.Dock="Right" Width="140" ItemsSource="{Binding Groups}" SelectedItem="{Binding Group}" AutomationProperties.Name="Inventory filter"/>
-      <TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/>
-      <TextBox x:Name="AppQuery" Text="{Binding Query,UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by name, publisher or identity" AutomationProperties.Name="Search apps" Margin="0,0,8,0"/>
+      <Grid Margin="0,0,8,0">
+      <TextBox x:Name="AppQuery" Text="{Binding Query,UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by name, publisher or identity" AutomationProperties.Name="Search apps"/>
+      <TextBlock Style="{StaticResource Placeholder}" Text="Search apps" Tag="{Binding Text,ElementName=AppQuery}"/>
+      </Grid>
      </DockPanel>
-     <TextBlock Text="{Binding ResultCount}" Style="{StaticResource Hint}"/>
+     <TextBlock Text="{Binding ResultCount}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
      <TextBlock Text="{Binding Empty}"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
     </StackPanel>
     <ListBox x:Name="Applications" ItemsSource="{Binding Visible}" Background="Transparent" BorderThickness="0"
@@ -268,23 +286,23 @@
       <DataTemplate>
        <Grid Margin="0,1">
         <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <CheckBox VerticalAlignment="Top" IsChecked="{Binding Selected,Mode=TwoWay}" IsEnabled="{Binding Result.Selectable}"
+        <CheckBox VerticalAlignment="Top" Margin="0,-2,0,0" IsChecked="{Binding Selected,Mode=TwoWay}" IsEnabled="{Binding Result.Selectable}"
                   AutomationProperties.Name="{Binding Result.App.Name}" ToolTip="Include in removal preview"/>
         <StackPanel Grid.Column="1">
          <DockPanel ToolTip="{Binding Result.Reason}">
           <ui:AppMark Label="{Binding Result.App.Name}" Family="{Binding Result.App.Family}" Package="{Binding Result.App}"/>
           <ToggleButton DockPanel.Dock="Right" x:Name="More" Content="Details" IsChecked="{Binding Expanded,Mode=TwoWay}" Padding="7,2" MinHeight="22" FontSize="12" Margin="8,0"/>
-          <TextBlock Text="{Binding Result.Status}" DockPanel.Dock="Right" Width="78" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+          <TextBlock TextWrapping="Wrap" Text="{Binding Result.Status}" DockPanel.Dock="Right" Width="78" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
           <TextBlock Text="{Binding Result.App.Name}" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
          </DockPanel>
           <StackPanel Visibility="{Binding IsChecked,ElementName=More,Converter={StaticResource Show}}" Margin="0,6">
-           <TextBlock Text="{Binding Result.Caption}"/>
-           <TextBlock Text="{Binding Result.Reason}" Margin="0,3"/>
-           <TextBlock Text="{Binding Result.PublisherVersion}"/>
+           <TextBlock TextWrapping="Wrap" Text="{Binding Result.Caption}"/>
+           <TextBlock TextWrapping="Wrap" Text="{Binding Result.Reason}" Margin="0,3"/>
+           <TextBlock TextWrapping="Wrap" Text="{Binding Result.PublisherVersion}"/>
            <TextBlock Text="{Binding Result.App.Identity}" Style="{StaticResource Hint}"/>
-           <TextBlock Text="Uses" FontWeight="SemiBold" Margin="0,6,0,0"/>
+           <TextBlock TextWrapping="Wrap" Text="Uses" FontWeight="SemiBold" Margin="0,6,0,0"/>
            <TextBlock Text="{Binding Result.Requires}" Style="{StaticResource Hint}"/>
-           <TextBlock Text="Referenced by current-user packages" FontWeight="SemiBold" Margin="0,6,0,0"/>
+           <TextBlock TextWrapping="Wrap" Text="Referenced by current-user packages" FontWeight="SemiBold" Margin="0,6,0,0"/>
            <TextBlock Text="{Binding Result.Consumers}" Style="{StaticResource Hint}"/>
           </StackPanel>
         </StackPanel>
@@ -295,7 +313,7 @@
     </DockPanel>
     </TabItem>
     <TabItem Header="Guided cleanup" Padding="14,6" x:Name="GuideTab">
-     <DockPanel Margin="12">
+     <DockPanel Margin="0,12,0,0">
       <StackPanel DockPanel.Dock="Top">
        <DockPanel>
         <TextBlock DockPanel.Dock="Right" Text="{Binding Progress}" VerticalAlignment="Center"/>
@@ -305,7 +323,7 @@
        <TextBlock Margin="0,8,0,8" Text="You make changes in Windows Settings. Note your original choices first. Check off each review for this scan only."/>
        <TextBlock x:Name="GuideNotice" Margin="0,0,0,6" Text="Settings shortcuts require a completed scan on a supported, unmanaged PC."/>
       </StackPanel>
-      <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-8,0">
        <ItemsControl x:Name="GuideSteps" ItemsSource="{Binding Guide}" Margin="0,0,8,0">
         <ItemsControl.ItemTemplate><DataTemplate>
          <Border Style="{StaticResource Card}">
@@ -315,7 +333,7 @@
                    AutomationProperties.Name="{Binding Step.Title}"/>
            <StackPanel>
             <CheckBox Content="{Binding Step.Title}" IsChecked="{Binding Reviewed}" FontWeight="SemiBold"/>
-            <TextBlock Text="{Binding Step.Instructions}" Margin="0,6,0,0"/>
+            <TextBlock TextWrapping="Wrap" Text="{Binding Step.Instructions}" Margin="0,6,0,0"/>
             <TextBlock Text="{Binding Step.Tradeoff}" Style="{StaticResource Hint}" Margin="0,5,0,0"/>
            </StackPanel>
           </DockPanel>
@@ -327,7 +345,7 @@
     </TabItem>
     <TabItem x:Name="ShellTab" Header="Startup and Start menu" Padding="14,6">
      <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="10">
+      <StackPanel Margin="0,12,0,0">
        <TextBlock Text="Start menu" Style="{StaticResource Title}"/>
        <TextBlock Text="These are the same switches as Settings › Personalization › Start, for your account only. Unpin apps by right-clicking them in Start." Style="{StaticResource Hint}" Margin="0,6,0,10"/>
        <WrapPanel>
@@ -336,10 +354,10 @@
        </WrapPanel>
        <TextBlock Text="Start switches" Style="{StaticResource Title}" Margin="0,10,0,6"/>
        <WrapPanel x:Name="RuleButtons"/>
-       <TextBlock x:Name="ShellStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,14"/>
-       <DockPanel>
+       <TextBlock x:Name="ShellStatus" Style="{StaticResource Notice}" AutomationProperties.LiveSetting="Polite" Margin="0,4,0,0"/>
+       <DockPanel Margin="0,16,0,0">
         <Button Content="Refresh startup" Click="RefreshStartup" DockPanel.Dock="Right"/>
-        <TextBlock Text="Launch at sign-in" Style="{StaticResource Title}"/>
+        <TextBlock Text="Launch at sign-in" Style="{StaticResource Title}" VerticalAlignment="Center"/>
        </DockPanel>
        <TextBlock Text="Disable a recognized current-user startup entry or undo your change. Apps stay installed. Other startup entries are listed under Apps → Startup." Style="{StaticResource Hint}" Margin="0,6,0,10"/>
        <StackPanel x:Name="StartupRows"/>
@@ -353,7 +371,7 @@
       <Border x:Name="LiveCard" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,12" Background="{DynamicResource Panel}">
        <StackPanel x:Name="ActivityPanel">
         <DockPanel>
-         <CheckBox x:Name="LiveSwitch" Style="{StaticResource Switch}" DockPanel.Dock="Right" Content="Live tracking" Click="LiveClick" ToolTip="Read process names, CPU and RAM every two seconds on Overview and Background. Live readings stay in memory."/>
+         <CheckBox x:Name="LiveSwitch" Style="{StaticResource Switch}" DockPanel.Dock="Right" Content="Live tracking" Click="LiveClick" ToolTip="Read process names, CPU and RAM every two seconds on Overview and Running now. Live readings stay in memory."/>
          <TextBlock x:Name="LiveStatus" Text="System activity" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </DockPanel>
         <StackPanel x:Name="LiveArea" Visibility="Collapsed">
@@ -404,7 +422,7 @@
           <TextBlock Style="{StaticResource Hint}" Margin="0,5,0,0" Text="After restarting, reopen Overview and save After under similar idle conditions. Other activity affects the results."/>
          </StackPanel>
         </Expander>
-        <TextBlock x:Name="ActivityMessage" TextWrapping="Wrap" FontSize="12"/>
+        <TextBlock x:Name="ActivityMessage" Style="{StaticResource Notice}" FontSize="12" Margin="0,4,0,0"/>
        </StackPanel>
       </Border>
       <StackPanel x:Name="BackgroundTools" Visibility="Collapsed">
@@ -415,7 +433,7 @@
         <Button Content="Find in app inventory" Click="FindRunning" Margin="6,0"/>
         <Button Content="Installed apps ↗" Click="BackgroundInstalled"/>
        </WrapPanel>
-       <TextBlock Text="Enter a process name above to search the inventory. Verify the app and publisher before changing startup or uninstalling." Style="{StaticResource Hint}" Margin="0,6"/>
+       <TextBlock Text="To use Find in app inventory, turn on Live tracking and type a process name first. Verify the app and publisher before changing startup or uninstalling." Style="{StaticResource Hint}" Margin="0,6"/>
       </StackPanel>
       <StackPanel x:Name="PresetBody">
       <DockPanel Margin="0,0,0,10">
@@ -482,11 +500,11 @@
           </WrapPanel>
           <ItemsControl x:Name="PresetChanges" Margin="0,4" ItemTemplate="{StaticResource Fact}"/>
           <TextBlock x:Name="PersonalSummary" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
-          <UniformGrid x:Name="PickRows" Columns="2" Margin="0,6"/>
+          <ui:ColumnStack x:Name="PickRows" Margin="0,6"/>
           <Expander x:Name="ManualTweaks" Header="More tweaks  ·  Windows controls and limits" Margin="0,12,0,0">
            <StackPanel>
             <TextBlock Text="Open each control separately. These changes are outside preset Apply and Undo." Style="{StaticResource Hint}" Margin="0,8"/>
-            <UniformGrid Columns="2" x:Name="ManualRows"/>
+            <ui:ColumnStack x:Name="ManualRows" Margin="0,0,-10,0"/>
            </StackPanel>
           </Expander>
          </StackPanel>
@@ -522,7 +540,7 @@
       </Border>
       <StackPanel x:Name="RecoveryPanel" Margin="0,12,0,0" Visibility="Collapsed">
        <DockPanel><Button DockPanel.Dock="Right" Content="Restore all locally" Click="RestoreAll"/>
-        <TextBlock Text="Restore apps" Style="{StaticResource Title}"/></DockPanel>
+        <TextBlock Text="Restore apps" Style="{StaticResource Title}" VerticalAlignment="Center"/></DockPanel>
        <TextBlock Text="Restore tries the original Windows package. If unavailable, reinstall from Microsoft Store and select Restore again to verify. Local data cannot be recovered here." Style="{StaticResource Hint}" Margin="0,4,0,10"/>
        <StackPanel x:Name="RecoveryRows"/>
       </StackPanel>
@@ -537,10 +555,10 @@
          <Border Style="{StaticResource Card}">
           <StackPanel>
            <TextBlock Text="{Binding Name}" Style="{StaticResource Title}"/>
-           <TextBlock Text="{Binding Scope}"/>
+           <TextBlock TextWrapping="Wrap" Text="{Binding Scope}"/>
            <TextBlock Text="{Binding Identity}" Style="{StaticResource Hint}"/>
-           <TextBlock Text="{Binding Impact}" Margin="0,6"/>
-           <TextBlock Text="{Binding Recovery}" FontWeight="SemiBold"/>
+           <TextBlock TextWrapping="Wrap" Text="{Binding Impact}" Margin="0,6"/>
+           <TextBlock TextWrapping="Wrap" Text="{Binding Recovery}" FontWeight="SemiBold"/>
           </StackPanel>
          </Border>
         </DataTemplate></ItemsControl.ItemTemplate>
@@ -548,7 +566,10 @@
       </StackPanel>
       <Grid Margin="0,0,0,12">
        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="165"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
-       <TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search reviews" AutomationProperties.Name="Search reviews" Margin="0,0,8,0"/>
+       <Grid Margin="0,0,8,0">
+        <TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search reviews" AutomationProperties.Name="Search reviews"/>
+        <TextBlock Style="{StaticResource Placeholder}" Text="Search reviews" Tag="{Binding Filter}"/>
+       </Grid>
        <ComboBox Grid.Column="1" SelectedValuePath="Content" SelectedValue="{Binding Category}" Margin="0,0,8,0">
         <ComboBoxItem>All categories</ComboBoxItem><ComboBoxItem>Startup</ComboBoxItem><ComboBoxItem>Storage</ComboBoxItem>
         <ComboBoxItem>Performance</ComboBoxItem><ComboBoxItem>Gaming</ComboBoxItem>
@@ -568,13 +589,13 @@
           <StackPanel>
            <TextBlock Style="{StaticResource Hint}"><Run Text="{Binding Status,Mode=OneWay}"/>   ·   <Run Text="{Binding Current,Mode=OneWay}"/>   ·   <Run Text="{Binding Rule.Risk,Mode=OneWay}"/></TextBlock>
            <TextBlock Text="{Binding Rule.Name}" Style="{StaticResource Title}" Margin="0,6"/>
-           <TextBlock Text="{Binding Reason}"/>
+           <TextBlock TextWrapping="Wrap" Text="{Binding Reason}"/>
            <Expander Header="Why this matters" Margin="0,10,0,0">
             <StackPanel>
-             <TextBlock Text="{Binding Rule.Description}"/>
-             <TextBlock Text="{Binding Rule.Rationale}" Margin="0,6"/>
-             <TextBlock Text="{Binding Rule.Benefit}"/>
-             <TextBlock Text="{Binding Rule.Compatibility}" Margin="0,6"/>
+             <TextBlock TextWrapping="Wrap" Text="{Binding Rule.Description}"/>
+             <TextBlock TextWrapping="Wrap" Text="{Binding Rule.Rationale}" Margin="0,6"/>
+             <TextBlock TextWrapping="Wrap" Text="{Binding Rule.Benefit}"/>
+             <TextBlock TextWrapping="Wrap" Text="{Binding Rule.Compatibility}" Margin="0,6"/>
              <StackPanel>
               <TextBlock Text="{Binding Rule.Evidence}" Style="{StaticResource Hint}"/>
              </StackPanel>
@@ -588,35 +609,31 @@
      </StackPanel>
      <ItemsControl Visibility="Collapsed" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}"/>
      <ItemsControl Visibility="Collapsed" ItemsSource="{Binding Log}">
-      <ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource Card}"><TextBlock Text="{Binding}"/></Border></DataTemplate></ItemsControl.ItemTemplate>
+      <ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource Card}"><TextBlock TextWrapping="Wrap" Text="{Binding}"/></Border></DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
      <StackPanel x:Name="Toolkit" Visibility="Collapsed">
-      <WrapPanel Margin="0,0,0,8">
-       <Button x:Name="UpdateButton" Content="Check DaDebloater11 updates" Click="CheckRelease"/>
-       <Button Content="GitHub releases ↗" Click="ViewRelease" Margin="6,0"/>
-       <TextBlock x:Name="UpdateStatus" Text="Manual check · no automatic downloads" VerticalAlignment="Center"/>
+      <WrapPanel Margin="0,0,0,4">
+       <Button x:Name="UpdateButton" Content="Check DaDebloater11 updates" Click="CheckRelease" Margin="0,0,6,6"/>
+       <Button Content="GitHub releases ↗" Click="ViewRelease" Margin="0,0,10,6"/>
+       <TextBlock x:Name="UpdateStatus" Text="Manual check · no automatic downloads" VerticalAlignment="Center" Margin="0,0,0,6"/>
       </WrapPanel>
-      <UniformGrid Columns="3" x:Name="ToolRoutes" Margin="0,0,0,10"/>
+      <UniformGrid Columns="3" x:Name="ToolRoutes" Margin="0,0,-8,6"/>
       <Grid Margin="0,0,0,8">
        <TextBox x:Name="ToolQuery" TextChanged="SearchTools" AutomationProperties.Name="Search Windows tools" Padding="36,9,10,9"/>
        <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE721;" Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource Muted}"/>
-       <TextBlock Text="Search tools, for example mouse, DNS or startup" Margin="37,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource Muted}">
-        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
-         <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=ToolQuery}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-        </Style></TextBlock.Style>
-       </TextBlock>
+       <TextBlock Text="Search tools, for example mouse, DNS or startup" Margin="37,0,0,0" Style="{StaticResource Placeholder}" Tag="{Binding Text,ElementName=ToolQuery}"/>
       </Grid>
       <TextBlock Text="Search by task or expand a group. ↗ opens a Windows control. Guides explain manual steps." Style="{StaticResource Hint}"/>
       <StackPanel x:Name="ToolSections" Margin="0,6"/>
      </StackPanel>
      <StackPanel x:Name="CustomBody" Visibility="Collapsed">
       <TextBlock x:Name="CustomNotice" TextWrapping="Wrap" Margin="0,0,0,8"/>
-      <UniformGrid x:Name="CustomRows" Columns="2"/>
+      <UniformGrid x:Name="CustomRows" Columns="2" Margin="0,0,-6,0"/>
      </StackPanel>
      <StackPanel x:Name="PcBody" Visibility="Collapsed">
       <DockPanel>
        <Button Content="Refresh" Click="RefreshPc" DockPanel.Dock="Right"/>
-       <TextBlock Text="Performance plans" Style="{StaticResource Title}"/>
+       <TextBlock Text="Performance plans" Style="{StaticResource Title}" VerticalAlignment="Center"/>
       </DockPanel>
       <WrapPanel Margin="0,8">
        <ComboBox x:Name="Plans" MinWidth="190" MaxWidth="330" DisplayMemberPath="Name" AutomationProperties.Name="Power plan"/>
@@ -630,68 +647,80 @@
         <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
        </Style.Triggers></Style></TextBlock.Style>
       </TextBlock>
-      <TextBlock Text="Specifications" Style="{StaticResource Title}" Margin="0,8,0,4"/>
+      <TextBlock Text="Specifications" Style="{StaticResource Title}" Margin="0,16,0,6"/>
       <ItemsControl x:Name="Specs"><ItemsControl.ItemTemplate><DataTemplate>
-        <Grid Margin="0,1">
+        <Grid Margin="0,2">
          <Grid.ColumnDefinitions><ColumnDefinition Width="166"/><ColumnDefinition/></Grid.ColumnDefinitions>
-         <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Muted}"/>
+         <TextBlock TextWrapping="Wrap" Text="{Binding Label}" Foreground="{DynamicResource Muted}"/>
          <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold" TextWrapping="Wrap"/>
         </Grid>
       </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-      <TextBlock x:Name="DriverIssues" Margin="0,6,0,0" TextWrapping="Wrap"/>
-      <DockPanel Margin="0,12,0,6">
-       <TextBox x:Name="DriverSearch" DockPanel.Dock="Right" Width="200" AutomationProperties.Name="Search drivers" TextChanged="FindDrivers" ToolTip="Filter by device, manufacturer, provider or version"/>
-       <TextBlock x:Name="DriverCount" Text="Drivers" Style="{StaticResource Title}"/>
+      <TextBlock x:Name="DriverIssues" Style="{StaticResource Notice}" Margin="0,6,0,0"/>
+      <DockPanel Margin="0,16,0,8">
+       <Grid DockPanel.Dock="Right" Width="240">
+       <TextBox x:Name="DriverSearch" AutomationProperties.Name="Search drivers" TextChanged="FindDrivers" ToolTip="Filter by device, manufacturer, provider or version"/>
+       <TextBlock Style="{StaticResource Placeholder}" Text="Search drivers" Tag="{Binding Text,ElementName=DriverSearch}"/>
+       </Grid>
+       <TextBlock x:Name="DriverCount" Text="Drivers" Style="{StaticResource Title}" VerticalAlignment="Center"/>
       </DockPanel>
-      <DataGrid x:Name="Drivers" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" MaxHeight="375" HeadersVisibility="Column" RowHeight="23" EnableRowVirtualization="True">
+      <DataGrid x:Name="Drivers" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" MaxHeight="375" HeadersVisibility="Column" RowHeight="28" EnableRowVirtualization="True">
        <DataGrid.Columns>
-        <DataGridTextColumn Header="Device" Binding="{Binding Device}" Width="2*"/>
-        <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="*"/>
-        <DataGridTextColumn Header="Driver provider" Binding="{Binding Provider}" Width="*"/>
-        <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
-        <DataGridTextColumn Header="Class" Binding="{Binding Class}" Width="*"/>
+        <DataGridTextColumn Header="Device" Binding="{Binding Device}" Width="2.2*" ElementStyle="{StaticResource Cell}"/>
+        <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="1.5*" ElementStyle="{StaticResource Cell}"/>
+        <DataGridTextColumn Header="Provider" Binding="{Binding Provider}" Width="1.5*" ElementStyle="{StaticResource Cell}"/>
+        <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*" ElementStyle="{StaticResource Cell}"/>
+        <DataGridTextColumn Header="Class" Binding="{Binding Class}" Width="*" ElementStyle="{StaticResource Cell}"/>
        </DataGrid.Columns>
       </DataGrid>
      </StackPanel>
      <StackPanel x:Name="DriverBody" Visibility="Collapsed">
+      <TextBlock Margin="0,0,0,10" Style="{StaticResource Hint}"
+       Text="Local hardware scan · Check Windows Update for offers or use the manufacturer links below."/>
       <DockPanel>
-       <Button Content="Rescan hardware" Click="RescanDrivers" DockPanel.Dock="Right"/>
-       <TextBlock Text="Driver updates" Style="{StaticResource Title}"/>
+       <Button Content="Rescan hardware" Click="RescanDrivers" DockPanel.Dock="Right" VerticalAlignment="Top"/>
+       <WrapPanel>
+        <Button x:Name="CheckDriverUpdates" Content="Check Windows Update" Click="CheckDriverOffers" Margin="0,0,6,0"/>
+        <Button x:Name="InstallDriverUpdates" Content="Install in Windows Update ↗" Click="OpenOptionalUpdates"/>
+       </WrapPanel>
       </DockPanel>
-      <TextBlock TextWrapping="Wrap" Margin="0,4,0,8" Style="{StaticResource Hint}"
-       Text="Reads your GPU, CPU, chipset, storage, network, audio and BIOS drivers on this PC. Checking Windows Update contacts Microsoft. Installs go through Windows Update or the hardware maker's official app, never a third-party driver site."/>
-      <WrapPanel Margin="0,0,0,8">
-       <Button x:Name="CheckDriverUpdates" Content="Check Windows Update" Click="CheckDriverOffers"/>
-       <Button x:Name="InstallDriverUpdates" Content="Install in Windows Update ↗" Click="OpenOptionalUpdates" Margin="6,0"/>
-       <TextBlock x:Name="DriverStatus" VerticalAlignment="Center" TextWrapping="Wrap"/>
-      </WrapPanel>
+      <DockPanel Margin="0,14,0,0">
+       <CheckBox x:Name="AttentionOnly" DockPanel.Dock="Right" Content="Needs attention" Margin="14,0,0,0"
+                 VerticalAlignment="Center" Click="FilterDriverRows" ToolTip="Show problems, generic drivers and update offers"/>
+       <Grid>
+        <TextBox x:Name="DeviceQuery" TextChanged="FilterDriverRows" AutomationProperties.Name="Filter hardware" MaxLength="120" Padding="8,6"/>
+        <TextBlock Style="{StaticResource Placeholder}" Text="Filter by device, type, version or maker" Tag="{Binding Text,ElementName=DeviceQuery}"/>
+       </Grid>
+      </DockPanel>
+      <TextBlock x:Name="DriverStatus" Style="{StaticResource Hint}" Margin="0,10" AutomationProperties.LiveSetting="Polite"/>
+      <!-- Fixed outer columns keep every row aligned, whatever the button text. -->
       <ItemsControl x:Name="DriverRows">
        <ItemsControl.ItemTemplate><DataTemplate>
         <Border Style="{StaticResource Card}" Margin="0,0,0,6">
          <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <TextBlock Text="{Binding PartLabel}" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
-          <StackPanel Grid.Column="1" Margin="0,0,10,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition Width="5*"/><ColumnDefinition Width="6*"/><ColumnDefinition Width="170"/></Grid.ColumnDefinitions>
+          <TextBlock TextWrapping="Wrap" Text="{Binding PartLabel}" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+          <StackPanel Grid.Column="1" Margin="0,0,16,0">
            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
            <TextBlock Text="{Binding Current}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
           </StackPanel>
-          <StackPanel Grid.Column="2" Margin="0,0,10,0">
-           <TextBlock Text="{Binding StateLabel}" FontWeight="SemiBold">
+          <StackPanel Grid.Column="2" Margin="0,0,16,0">
+           <TextBlock TextWrapping="Wrap" Text="{Binding StateLabel}" FontWeight="SemiBold">
             <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
-             <DataTrigger Binding="{Binding State}" Value="Missing"><Setter Property="Foreground" Value="#E5484D"/></DataTrigger>
-             <DataTrigger Binding="{Binding State}" Value="Generic"><Setter Property="Foreground" Value="#E5484D"/></DataTrigger>
-             <DataTrigger Binding="{Binding State}" Value="UpdateOffered"><Setter Property="Foreground" Value="#D9A400"/></DataTrigger>
-             <DataTrigger Binding="{Binding State}" Value="Aging"><Setter Property="Foreground" Value="#D9A400"/></DataTrigger>
+             <DataTrigger Binding="{Binding State}" Value="Missing"><Setter Property="Foreground" Value="{DynamicResource ErrorInk}"/></DataTrigger>
+             <DataTrigger Binding="{Binding State}" Value="Generic"><Setter Property="Foreground" Value="{DynamicResource ErrorInk}"/></DataTrigger>
+             <DataTrigger Binding="{Binding State}" Value="UpdateOffered"><Setter Property="Foreground" Value="{DynamicResource WarningInk}"/></DataTrigger>
+             <DataTrigger Binding="{Binding State}" Value="Aging"><Setter Property="Foreground" Value="{DynamicResource WarningInk}"/></DataTrigger>
              <DataTrigger Binding="{Binding State}" Value="Current"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></DataTrigger>
             </Style.Triggers></Style></TextBlock.Style>
            </TextBlock>
            <TextBlock Text="{Binding Advice}" TextWrapping="Wrap"/>
           </StackPanel>
-          <Button Grid.Column="3" Content="{Binding Source.Tool}" ContentStringFormat="{}{0} ↗" Click="OpenDriverSource" VerticalAlignment="Center"
-           ToolTip="Opens the maker's official page in your browser">
+          <Button Grid.Column="3" Click="OpenDriverSource" VerticalAlignment="Center"
+           AutomationProperties.Name="{Binding Source.Tool}" ToolTip="Opens the maker's official page in your browser">
            <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers>
             <DataTrigger Binding="{Binding HasSource}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
            </Style.Triggers></Style></Button.Style>
+           <TextBlock Text="{Binding Source.Tool,StringFormat={}{0}&#160;↗}" TextWrapping="Wrap" TextAlignment="Center"/>
           </Button>
          </Grid>
         </Border>

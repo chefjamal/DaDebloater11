@@ -44,8 +44,8 @@ public partial class MainWindow
                 line.Children.Add(toggle);
             }
             line.Children.Add(text);
-            CustomRows.Children.Add(new Border { Style=(Style)Resources["Card"],Padding=new Thickness(10,6,10,6),
-                Margin=new Thickness(0,0,6,5),Child=line });
+            CustomRows.Children.Add(new Border { Style=(Style)Resources["Card"],Padding=new Thickness(14,8,14,8),
+                Margin=new Thickness(0,0,6,6),Child=line });
         }
 
         void Direct(Preference id,string name,bool invert=false)

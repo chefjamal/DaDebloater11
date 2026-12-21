@@ -1,5 +1,13 @@
 # Security boundaries
 
+## 0.34 guest network test
+
+The dedicated driver test checks the named disposable VM, offline baseline and absence of Windows Update policy before attaching the Default Switch. The signed, limited guest probe calls the desktop's search code and reports counts. Never publish raw guest reports. The driver search is independent of the catalog, GitHub and ping checks.
+
+## 0.34 recovery boundaries
+
+Start verifies the saved receipt and exact original, distinguishing an absent value from an explicit DWORD. A confirmed cleanup only clears the matching receipt. Unsupported values and malformed records must never be treated as permission to overwrite a setting. Windows Update results with errors or more than 256 offers are discarded. Catalog artwork uses embedded data only.
+
 ## 0.31 driver review
 
 The hardware scan reads fixed local WMI classes. Device names, makers and versions are untrusted display data. They select an entry in the compiled source table only, never a URL, path or command. Each link opens a fixed HTTPS page after a click and the handler rechecks the table. The Windows Update search requires per-run confirmation. It sends hardware IDs to Microsoft or the configured update server and disables service self-upgrade. The desktop never downloads, installs or elevates for drivers. Windows Settings owns installation. A maker page or tool is outside the app's control and can change.

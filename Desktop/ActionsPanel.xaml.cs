@@ -126,7 +126,7 @@ public partial class ActionsPanel : UserControl
         Catalog.ItemsSource = entries;
         if (entries.Length > 0) Catalog.ScrollIntoView(entries[0]);
         ResultCount.Text = matches.Length == 0 ? "No matches. Clear filters to see all apps." :
-            $"{matches.Length} of {SoftwareCatalog.Items.Length} apps · Search by name, category or package ID";
+            $"{matches.Length} of {SoftwareCatalog.Items.Length} apps";
     }
     void FilterSettings(object sender, SelectionChangedEventArgs e)
     {

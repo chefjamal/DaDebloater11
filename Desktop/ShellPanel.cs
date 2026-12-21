@@ -30,21 +30,25 @@ public partial class MainWindow
             {
                 if (rule==StartRule.SearchHistory) continue;
                 var info=StartRules.Describe(rule);
-                bool undo=PersonalSettings.RuleUndo(rule);
-                var button=new Button { Content=(undo ? "Undo · " : "")+info.Title,ToolTip=info.Effect,IsEnabled=Available(rule),
+                StartAction? action=null;
+                try { action=PersonalSettings.ReviewStart(rule); }
+                catch(Exception ex) when (ex is not OutOfMemoryException) { }
+                bool clear=action==StartAction.ClearBackup;
+                bool undo=action==StartAction.Restore;
+                var button=new Button { Content=(clear ? "Clear backup · " : undo ? "Undo · " : "")+info.Title,ToolTip=info.Effect,IsEnabled=action.HasValue,
                     Margin=new Thickness(0,0,6,6) };
                 button.Click += async (_,_) =>
                 {
-                    if (!ShellReady() || !ReviewChanges(info.Title,"Current account only. This is the same switch as in Windows Settings.",
-                        [undo ? "Restore your previous Windows Settings value." : info.Effect],undo ? "Restore" : "Apply")) return;
-                    await ShellWork(()=> { PersonalSettings.ToggleStartRule(rule,undo); return "Windows Settings value verified. Open Start to see it."; });
+                    if (action==null || !ShellReady() || !ReviewChanges(info.Title,"Current account only. This is the same switch as in Windows Settings.",
+                        [clear ? "The original value is already in place. Only the saved backup will be cleared." : undo ? "Restore your previous Windows Settings value." : info.Effect],clear ? "Clear backup" : undo ? "Restore" : "Apply")) return;
+                    await ShellWork(()=> { PersonalSettings.ToggleStartRule(rule,action.Value); return clear ? "Backup cleared. Start was unchanged." : "Windows Settings value verified. Open Start to see it."; });
                 };
                 RuleButtons.Children.Add(button);
             }
             foreach (var review in PersonalSettings.StartupList())
             {
                 var row=new DockPanel { Margin=new Thickness(0,6,0,6) };
-                var button=new Button { Content=review.Undo ? "Undo" : "Disable",IsEnabled=review.Available };
+                var button=new Button { Content=review.Undo ? "Undo" : "Disable",IsEnabled=review.Available,MinWidth=84 };
                 button.Click += async (_,_) =>
                 {
                     if (!ShellReady() || !ReviewChanges(review.Undo ? "Restore startup" : "Disable startup",
@@ -77,12 +81,6 @@ public partial class MainWindow
                 "Unable to verify this action. Existing settings or a saved recovery entry may need review.";
         }
         finally { SetWorking(false); LoadStartup(); }
-    }
-
-    static bool Available(StartRule rule)
-    {
-        try { PersonalSettings.CanReviewRule(rule); return true; }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return false; }
     }
 
     // Pins can only change through an admin policy. Send people to the Windows page instead.

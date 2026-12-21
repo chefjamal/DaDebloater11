@@ -79,17 +79,13 @@ public static class DriverReview
         _ => null // CPU and BIOS rows come from their own queries.
     };
 
-    // Chipsets expose dozens of bridge and controller nodes. Show one row per maker driver package.
-    public static IEnumerable<HardwareDevice> Condense(IEnumerable<HardwareDevice> devices)
+    // Only collapse exact duplicate inventory records. Similar chipset names can hide distinct hardware IDs.
+    public static IEnumerable<HardwareDevice> Condense(IEnumerable<HardwareDevice> devices) => devices.Distinct();
+
+    public static void ValidateSearch(int result, int count)
     {
-        foreach (var group in devices.GroupBy(d=>d.Part==HardwarePart.Chipset && d.Problem==0
-            ? "\u0001"+(Vendor(d.Manufacturer) ?? d.Manufacturer) : "\0"+d.DeviceId+"\0"+d.Name))
-        {
-            // Report the newest package so the row reflects the most recent chipset install.
-            var newest=group.OrderByDescending(d=>d.Date ?? DateOnly.MinValue).First();
-            int count=group.Count();
-            yield return count==1 ? newest : newest with { Name=$"{Vendor(newest.Manufacturer) ?? newest.Manufacturer} chipset · {count} devices" };
-        }
+        if (result!=2 || count is <0 or >256)
+            throw new InvalidDataException("Windows Update returned an incomplete driver search.");
     }
 
     public static bool Generic(HardwareDevice d) =>
@@ -105,7 +101,7 @@ public static class DriverReview
             char next=device.DeviceId[offer.HardwareId.Length];
             if (next is '\\' or '&') return true;
         }
-        return offer.Model.Length>0 && offer.Model.Equals(device.Name,StringComparison.OrdinalIgnoreCase);
+        return offer.HardwareId.Length==0 && offer.Model.Length>0 && offer.Model.Equals(device.Name,StringComparison.OrdinalIgnoreCase);
     }
 
     public static string Label(HardwarePart part) => part switch
@@ -118,7 +114,7 @@ public static class DriverReview
     public static string Label(DriverState state) => state switch
     {
         DriverState.Missing=>"Driver problem", DriverState.Generic=>"Generic driver", DriverState.UpdateOffered=>"Update available",
-        DriverState.Aging=>"Check vendor", DriverState.NotChecked=>"Not checked", _=>"Up to date"
+        DriverState.Aging=>"Check vendor", DriverState.NotChecked=>"Not checked", _=>"No offer found"
     };
 
     static string Version(HardwareDevice d)
@@ -132,8 +128,9 @@ public static class DriverReview
 
     // offers==null means Windows Update has not been searched this session.
     public static ImmutableArray<DriverRow> Build(IEnumerable<HardwareDevice> devices,IReadOnlyList<OfferedDriver>? offers,
-        string board,DateOnly today)
+        string board,DateOnly today,bool partial=false)
     {
+        bool checkedAll=offers!=null && !partial;
         var boardSource=Source(Vendor(board));
         var rows=ImmutableArray.CreateBuilder<DriverRow>();
         var matched=new HashSet<OfferedDriver>();
@@ -159,13 +156,14 @@ public static class DriverReview
                 _ when offer!=null => (DriverState.UpdateOffered,$"Windows Update offers {offer.Title}."),
                 _ when Generic(d) => (DriverState.Generic,"Using a basic Microsoft display driver. Install the GPU maker's driver."),
                 { Part: HardwarePart.Firmware } => (DriverState.Aging,"BIOS updates come from the board or PC maker. Update only to fix a known issue and never interrupt one."),
-                { Part: HardwarePart.Processor } => (DriverState.Current,"CPUs use the Windows driver. Microcode arrives through Windows Update and BIOS updates."),
+                { Part: HardwarePart.Processor } => (checkedAll ? DriverState.Current : DriverState.NotChecked,"CPUs use the Windows driver. Microcode arrives through Windows Update and BIOS updates."),
                 { Part: HardwarePart.Storage } when d.Firmware.Length>0 && source!=null =>
-                    (offers==null ? DriverState.NotChecked : DriverState.Current,$"SSD firmware updates come from {source.Tool}."),
+                    (checkedAll ? DriverState.Current : DriverState.NotChecked,$"SSD firmware updates come from {source.Tool}."),
                 { Part: HardwarePart.Graphics } when age>365 => (DriverState.Aging,"This GPU driver is over a year old. The maker's app usually has newer drivers."),
                 _ when age>3*365 => (DriverState.Aging,"This driver is over three years old. The maker may have a newer one."),
+                _ when partial => (DriverState.NotChecked,"Hardware scan incomplete. Rescan to verify this device."),
                 _ when offers==null => (DriverState.NotChecked,"Check Windows Update to compare."),
-                _ => (DriverState.Current,"Windows Update offers nothing newer.")
+                _ => (DriverState.Current,"No matching offer in this Windows Update search.")
             };
             rows.Add(new(d.Part,d.Name,Version(d),state,advice,source));
         }

@@ -15,6 +15,7 @@ param(
     [switch]$Reuse030,
     [switch]$HomeGuest,
     [switch]$VerifyInstallers,
+    [switch]$OnlineDrivers,
     [switch]$OnlineCatalog,
     [switch]$OnlineBatch,
     [guid[]]$ParentCheckpoint = @()
@@ -26,6 +27,7 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/Software.ps1"
 . "$PSScriptRoot/Activity.ps1"
 # Windows 11 Home uses its own VM: the first run starts without checkpoints, later runs restore that one checkpoint.
+if ($OnlineDrivers -and (!$Verify030 -or $HomeGuest -or $OnlineCatalog -or $OnlineBatch)) { throw "Expected dedicated driver cycle" }
 if ($HomeGuest -and (!$Verify030 -or $OnlineCatalog -or $OnlineBatch -or (!$Reuse030 -and $ParentCheckpoint.Count))) {
     throw 'Home requires its own offline cycle'
 }
@@ -137,6 +139,7 @@ if ($interactive) {
         $evidence.VerifiedLaunches=@()
         if ($VerifyExport) { $evidence.ReportChecks=@() }
         if ($Verify030) { $evidence.Activity30=@(); $evidence.Rebooted=$false; $evidence.SignedOut=$false; $evidence.PowerCuts=0 }
+        if ($OnlineDrivers) { $evidence.Drivers34=0; $evidence.Disconnected=$false }
         if ($VerifyGaming) { $evidence.Gaming='Pending' }
         if ($VerifyPreferences) { $evidence.Preferences='Pending' }
         if ($VerifyInstallers) { $evidence.Installers=@() }
@@ -165,7 +168,8 @@ function Test-GuestBaseline {
     }
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag,([bool]$VerifyExport)
 }
-if($Verify030 -and $signer.Version -notin '0.31.0.0','0.32.0.0','0.33.0.0'){throw 'Expected 0.31, 0.32 or 0.33 lab package'}
+if($Verify030 -and $signer.Version -notin '0.31.0.0','0.32.0.0','0.33.0.0','0.34.0.0'){throw 'Expected a 0.31 through 0.34 lab package'}
+if ($OnlineDrivers -and $signer.Version -ne '0.34.0.0') {throw 'Expected driver probe for 0.34'}
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
@@ -176,6 +180,7 @@ if ($VerifyGaming) { $steps += ' with two gaming profiles, Undo and two 10-secon
 if ($VerifyPreferences) { $steps += ' with ten taskbar and visual preference toggles and Undo plus canceled WinGet preview' }
 if ($VerifyInstallers) { $steps += ', offline VS Code and Telegram installation and removal' }
 if ($OnlineCatalog) { $steps += ', temporary Default Switch for Microsoft WinGet catalog lookups and Windows background traffic, then disconnect' }
+if ($OnlineDrivers) { $steps += ', temporary Default Switch for Microsoft Windows Update driver search and background traffic, then disconnect' }
 if ($OnlineBatch) { $steps += ' after a live VS Code and Telegram WinGet batch and user-scope removal' }
 if (!$PSCmdlet.ShouldProcess("$vmName ($VMId)",
     "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
@@ -329,6 +334,7 @@ try {
                     Write-Host "Verified $mode installation and removal"
                 }
             }
+            if ($OnlineDrivers) { Invoke-DriverCheck $VMId $session $tag $signer.Thumbprint $evidence }
             if ($OnlineCatalog) {
                 try { Invoke-CatalogCheck $VMId $session $tag $signer.Thumbprint $evidence }
                 finally {

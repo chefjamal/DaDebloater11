@@ -5,8 +5,30 @@ namespace DaDebloater11;
 // Per-user switches that Windows Settings itself writes. No policies: HKCU\Software\Policies is admin-only.
 public enum StartRule { RecentSection, RecentlyAdded, SearchHistory }
 public sealed record StartSetting(string Key,string Name,string Title,string Effect,string Page,string SettingsId,string? Policy);
+public enum StartAction { Disable, Restore, ClearBackup }
+
 public static class StartRules
 {
+    // Absent and explicitly enabled are different originals, even when both look on.
+    public static StartAction Review(int? current, byte[]? receipt, out int? original)
+    {
+        original = current;
+        if (receipt == null)
+        {
+            if (current == 0) throw new InvalidOperationException("Already off in Windows Settings.");
+            return StartAction.Disable;
+        }
+        original = receipt switch
+        {
+            [0,0,0,0,0] => null,
+            [1,_,_,_,_] when BitConverter.ToInt32(receipt,1)!=0 => BitConverter.ToInt32(receipt,1),
+            _ => throw new InvalidDataException("Invalid Start backup.")
+        };
+        if (current == original) return StartAction.ClearBackup;
+        if (current == 0) return StartAction.Restore;
+        throw new InvalidOperationException("Start changed outside the app. Review it in Windows Settings.");
+    }
+
     const string Start=@"Software\Microsoft\Windows\CurrentVersion\Start";
     public static StartSetting Describe(StartRule rule) => rule switch
     {

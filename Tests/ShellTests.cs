@@ -66,6 +66,22 @@ internal static class ShellTests
             PersonalSettings.NextFeature(PersonalFeature.NumLock,2147483651)==2147483649);
         check("Search icon conversions",PersonalSettings.NextFeature(PersonalFeature.SearchIcon,3)==1 &&
             PersonalSettings.NextFeature(PersonalFeature.SearchIcon,1)==0);
+        foreach (int? original in new int?[]{null,1,2})
+        {
+            byte[] receipt=[(byte)(original.HasValue ? 1 : 0),..BitConverter.GetBytes(original ?? 0)];
+            check("Start apply without backup",StartRules.Review(original,null,out _)==StartAction.Disable);
+            check("Interrupted apply or completed Undo clears only receipt",StartRules.Review(original,receipt,out _)==StartAction.ClearBackup);
+            check("Start Undo preserves exact original",StartRules.Review(0,receipt,out var saved)==StartAction.Restore && saved==original);
+            bool drift=false;
+            try { StartRules.Review(3,receipt,out _); } catch(InvalidOperationException) { drift=true; }
+            check("Start drift blocked",drift);
+        }
+        foreach (byte[] invalid in new byte[][]{[],[1],[1,0,0,0,0],[0,1,0,0,0],[2,1,0,0,0]})
+        {
+            bool invalidReceipt=false;
+            try { StartRules.Review(0,invalid,out _); } catch(InvalidDataException) { invalidReceipt=true; }
+            check("Start rejects corrupt backup",invalidReceipt);
+        }
         var startSettings=Enum.GetValues<StartRule>().Select(StartRules.Describe).ToArray();
         check("Start switches have unique per-user targets",startSettings.Select(s=>s.Key+"\\"+s.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count()==3 &&
             startSettings.All(s=>!s.Key.Contains("Policies",StringComparison.OrdinalIgnoreCase) && s.Key.StartsWith(@"Software\Microsoft\Windows\CurrentVersion\",StringComparison.Ordinal) &&

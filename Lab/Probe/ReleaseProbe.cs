@@ -9,7 +9,7 @@ using System.Text.Json;
 
 namespace LabProbe;
 
-// Fixed, offline exercise except for the separately authorized Network30 task.
+// Fixed, offline exercise except for the separately authorized Network30 and Drivers34 tasks.
 // Called only after guest marker, location, user, session and token checks.
 internal static class ReleaseProbe
 {
@@ -107,6 +107,22 @@ internal static class ReleaseProbe
         try
         {
             if(!PersonalSettings.IsPortable || !WindowsScanner.PersonalSession()) return 801;
+            if(mode=="Drivers34")
+            {
+                using var policy=Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate");
+                if(policy!=null && (policy.ValueCount!=0 || policy.SubKeyCount!=0)) return 871;
+                var hardware=WindowsScanner.DriverDevices();
+                if(hardware.Devices.IsEmpty || hardware.Partial) return 872;
+                Record("DeviceCount",hardware.Devices.Length);
+                using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(4));
+                var offers=WindowsScanner.DriverOffers(timeout.Token);
+                var rows=DriverReview.Build(hardware.Devices,offers,hardware.Board,DateOnly.FromDateTime(DateTime.Today));
+                if(rows.Length<hardware.Devices.Length) return 873;
+                Record("DriverOffers",offers.Length);
+                Record("DriverRows",rows.Length);
+                Record("SearchComplete",1);
+                return 8034;
+            }
             if(mode=="Network30")
             {
                 foreach(var dest in new[]{Destination.Local,Destination.Cloudflare,Destination.Google})
@@ -330,10 +346,24 @@ internal static class ReleaseProbe
                 foreach(var rule in Enum.GetValues<StartRule>())
                 {
                     if(!PersonalSettings.CanReviewRule(rule)) return 851;
+                    using var journal=Registry.CurrentUser.OpenSubKey(@"Software\DaDebloater11\ShellUndo",true)!;
+                    var name="Start2."+rule;
+                    if(journal.GetValue(name) is not byte[] protectedReceipt) return 854;
                     PersonalSettings.ToggleStartRule(rule,true);
                     if(PersonalSettings.RuleUndo(rule)) return 852;
+                    // Recreate the interrupted state using only this guest's genuine protected receipt.
+                    var setting=StartRules.Describe(rule);
+                    object? ReadOriginal()=>Registry.GetValue(@"HKEY_CURRENT_USER\"+setting.Key,setting.Name,null);
+                    var original=ReadOriginal();
+                    if(journal.GetValue(name)!=null) return 855;
+                    journal.SetValue(name,protectedReceipt,RegistryValueKind.Binary);
+                    journal.Flush();
+                    if(PersonalSettings.ReviewStart(rule)!=StartAction.ClearBackup) return 856;
+                    PersonalSettings.ToggleStartRule(rule,StartAction.ClearBackup);
+                    if(PersonalSettings.RuleUndo(rule) || !Equals(original,ReadOriginal())) return 857;
                 }
                 if(!AllSettings(ToggleState.On)) return 852;
+                Record("StartCleanup",1);
                 Record("RulesRestored",1);
                 if(Plan(GameProfile.Heavy).Undo || PersonalSettings.SavedPower!=null) return 853;
                 Record("SignOutClean",1);

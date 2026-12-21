@@ -1,3 +1,12 @@
+# [Release 11 · 0.34.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.34.0-preview)
+
+- Start now offers **Clear backup** if Windows already has the saved original. Unexpected state still blocks Undo.
+- Driver updates keeps separate chipset identities and clears previous offers before rescans. An incomplete update search cannot report a clean result. Filter by device or show only items needing attention.
+- All 500 install entries have artwork. The 180 new icons are original illustrations. Narrow preset lists switch to a single column.
+- Verified the guest's Start backup cleanup, reboot and sign-out persistence, optional app recovery and Undo after 20 forced process stops and two power cuts. Windows Update completed a search and returned zero driver offers on the virtual hardware.
+- Tidied the layout of every page. Driver updates rows now share the same columns, right edges line up, long instructions wrap instead of being cut off, and empty gaps are gone.
+- Search boxes now show a hint, and the Overview setting groups no longer leave a large blank area.
+
 # [Release 10 · 0.33.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.33.0-preview)
 
 - Fixed the Settings and Install apps pages keeping a "Wait for a supported, unmanaged scan" message after the scan had finished.

@@ -156,7 +156,7 @@ foreach ($receipt in 'Pending','ProfilesRestoredAndSamplesVerified') {
     else { & $cycle }
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after gaming test' }
 }
-foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog','Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash') {
+foreach ($fault in 'None','DriverOk','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog','Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash','DriverError','DriverConnected','DriverPartial','NoStartCleanup') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
         Preferences='TenRestoredAndInstallCanceled'; Outcome='Incomplete'; Broker='NotRun'
@@ -169,6 +169,17 @@ foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','
             'PowerRoundTrip=1','PowerSwitched=1','PowerPersisted=1','PowerRestored=1','SettingsMatched=1','RulesPersisted=1',
             'RulesSignOut=1','RulesRestored=1','SignOutClean=1',
             'KillRounds=20','KillPending=19','KillPartial=9','KillsClean=1','CutCount=2','CutPending=2','CutPartial=1','CutsClean=1')
+    }
+    if($fault -in 'DriverOk','DriverError','DriverConnected','DriverPartial','NoStartCleanup'){
+        $record.Remove('Catalog')
+        $record.Remove('Batch')
+        $record.Drivers34=8034
+        $record.Activity30+=@('DriverOffers=0','DeviceCount=3')
+        if ($fault -ne 'NoStartCleanup') { $record.Activity30+='StartCleanup=1' }
+        if ($fault -ne 'DriverPartial') { $record.Activity30+='SearchComplete=1' }
+        if ($fault -eq 'DriverError') { $record.Drivers34=815 }
+        if ($fault -eq 'DriverConnected') { $record.Disconnected=$false }
+        if ($fault -eq 'DriverOk') { $fault='None' }
     }
     switch ($fault) {
         'Restart' { $record.Rebooted=$false }
@@ -200,7 +211,7 @@ foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','
     }
     if ($fault -eq 'None') { & $cycle }
     elseif ($fault -eq 'Partial') { Assert-ProvisioningBlock $cycle 'Missing software recovery evidence' }
-    elseif ($fault -in 'Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash') { Assert-ProvisioningBlock $cycle 'Incomplete restart test' }
+    elseif ($fault -in 'Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash','DriverError','DriverConnected','DriverPartial','NoStartCleanup') { Assert-ProvisioningBlock $cycle 'Incomplete restart test' }
     elseif ($fault -in 'Batch','MissingCatalog') { Assert-ProvisioningBlock $cycle 'Missing batch recovery evidence' }
     else { Assert-ProvisioningBlock $cycle 'Incomplete WinGet catalog verification' }
     if ($record.Rollback -ne 'BaselineVerified' -or ($record.Outcome -eq 'DesktopCycleVerified') -ne ($fault -eq 'None')) {

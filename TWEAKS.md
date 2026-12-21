@@ -1,5 +1,11 @@
 # Action and observation catalog
 
+## 0.34 recovery and drivers
+
+**Clear backup** removes only the matching Start receipt when Windows already has the exact original value. **Undo** restores the original value or removes the newly created value if it was absent. Refresh if the state changes during review.
+
+Driver updates shows one row per distinct hardware record. **No offer found** means no matching offer in a completed Windows Update search. The manufacturer may still have updates. A hardware rescan clears previous offers. The attention filter includes reported problems, generic graphics drivers and offers.
+
 ## 0.31 development · driver updates
 
 **Driver updates** lists the GPU, CPU, chipset, storage, network, audio, Bluetooth and BIOS on this PC with the current driver, date and drive firmware. States are driver problem, generic display driver, Windows Update offer, check vendor (maker GPU drivers over a year old, other maker drivers over three years, every BIOS), not checked and up to date. Inbox Microsoft drivers carry a fixed 2006 date and never count as aging. The optional Windows Update search uses the [Windows Update Agent](https://learn.microsoft.com/en-us/windows/win32/wua_sdk/searching--downloading--and-installing-updates) with `Type='Driver'` and installs nothing. Install opens Settings → Optional updates, where Windows downloads, elevates and installs with Device Manager rollback. GPU, SSD firmware, chipset and BIOS links open a fixed official page per maker (NVIDIA, AMD, Intel, Samsung, Western Digital, Crucial, Kingston, Seagate, ASUS, MSI, Gigabyte, ASRock, Dell, HP, Lenovo). Drive links come only from the drive maker. No third-party driver sites, bundled updaters, silent installs or BIOS flashing.

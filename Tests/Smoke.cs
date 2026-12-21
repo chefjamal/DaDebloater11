@@ -61,8 +61,54 @@ static class Smoke
                     finally { timer.Stop(); }
                     liveOk &= seen==5 && window.SelectedSettingCount==priorCount;
                 }
-                var presetRows = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("PickRows");
-                bool presetOk = liveOk && SoftwareCatalog.Items.All(a => new AppMark { Label=a.Name }.Child != null);
+                var presetRows = (Panel)window.FindName("PickRows");
+                var icons=SoftwareCatalog.Items.Select(a=>new AppMark { Label=a.Name }).ToArray();
+                var drawn=icons.Select(i=>i.Child).OfType<Viewbox>().Select(v=>v.Child).OfType<System.Windows.Shapes.Path>()
+                    .Where(p=>p.Stroke!=null).ToArray();
+                foreach(double zoom in new[]{1.0,1.25,1.5,2.0})
+                {
+                    var columns=new ColumnStack();
+                    foreach(int length in new[]{16,4,8,7})
+                        columns.Children.Add(new TextBlock { Text=string.Concat(Enumerable.Repeat("Long setting name ",length)),
+                            TextWrapping=TextWrapping.Wrap,FontSize=14*zoom });
+                    foreach(double width in new[]{540,610,920})
+                    {
+                        columns.Measure(new Size(width,double.PositiveInfinity));
+                        columns.Arrange(new Rect(columns.DesiredSize));
+                        var slots=columns.Children.Cast<FrameworkElement>()
+                            .Select(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutSlot).ToArray();
+                        liveOk &= slots.All(a=>a.Right<=width && a.Bottom<=columns.ActualHeight+.01 && a.Height>0)
+                            && slots.Select(a=>a.Left).Distinct().Count()==(width<610 ? 1 : 2)
+                            && !slots.Where((a,i)=>slots.Take(i).Any(b=>Rect.Intersect(a,b) is { Width:>0.01, Height:>0.01 })).Any();
+                    }
+                }
+                bool presetOk = liveOk && icons.All(i=>i.Child is Viewbox {Child:System.Windows.Shapes.Path p} &&
+                    p.Data.Bounds.Width>0 && p.Data.Bounds.Height>0) && drawn.Length==180 &&
+                    drawn.Select(p=>p.Data.ToString()).Distinct().Count()==180;
+                var sheet=new System.Windows.Controls.Primitives.UniformGrid { Columns=15,Rows=12 };
+                foreach(var icon in icons.Where(i=>i.Child is Viewbox {Child:System.Windows.Shapes.Path { Stroke:not null }}))
+                {
+                    icon.Margin=new Thickness(0);
+                    sheet.Children.Add(icon);
+                }
+                var sheetSize=new Size(450,360);
+                sheet.Measure(sheetSize);
+                sheet.Arrange(new Rect(sheetSize));
+                sheet.UpdateLayout();
+                var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(450,360,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+                bitmap.Render(sheet);
+                var pixels=new byte[450*360*4];
+                bitmap.CopyPixels(pixels,450*4,0);
+                for (int i=0;i<180;i++)
+                {
+                    int ink=0;
+                    for(int y=0;y<30;y++) for(int x=0;x<30;x++)
+                    {
+                        int offset=4*((i/15*30+y)*450+i%15*30+x);
+                        if(pixels[offset]>210 && pixels[offset+1]>210 && pixels[offset+2]>210) ink++;
+                    }
+                    if(ink<8) { Console.WriteLine($"Missing artwork in icon {i}"); presetOk=false; }
+                }
                 presetOk &= new AppMark { Label="Steam" }.Child is Viewbox &&
                     new AppMark { Label="VLC media player" }.Child is Viewbox &&
                     new AppMark { Label="Dolphin Emulator" }.Child is Viewbox && new AppMark { Label="digiKam" }.Child is Viewbox;
@@ -245,6 +291,11 @@ static class Smoke
                 var driverRows=(ItemsControl)window.FindName("DriverRows");
                 success &= driverRows.IsVisible && driverRows.Items.Count>0 && driverStatus.Text.Contains("not checked yet") &&
                     driverRows.Items.Cast<DriverRow>().Any(r=>r.Part==HardwarePart.Processor);
+                var queryDevices=(TextBox)window.FindName("DeviceQuery");
+                queryDevices.Text="no-match-synthetic-034";
+                success &= driverRows.Items.Count==0;
+                queryDevices.Clear();
+                success &= driverRows.Items.Count>0;
                 var panel=(ToolsPanel)window.FindName("ToolsPanel");
                 foreach(var (page,rows,count) in new[]{("Privacy","Preferences",11),("Network","Interfaces",-1),("Health","Findings",10),("Repairs","Plans",4)})
                 {

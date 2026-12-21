@@ -1,5 +1,19 @@
 # Test matrix
 
+## 0.34 Windows 11 guest testing
+
+The signed lab pair ran on Windows 11 Pro build 26300. Initial launch, upgrade and recovery passed. The limited helper verified 39 individual preference round trips. Diagnostic-based offers had an unsupported value and was excluded. Light, Medium and Heavy changed 6, 14 and 31 settings respectively. One eligible inbox app was removed, remained absent after restart and was restored. The saved activity comparison survived restart. The disabled startup marker stayed blocked while its control ran. The active power plan persisted and was restored. The guest qualified for an inactive Ultimate Performance copy.
+
+All three Start and search switches matched Windows Settings across reboot and sign-out. After Undo, a staged interrupted state using each original encrypted receipt verified that clearing a stale backup preserved the exact restored setting. Separately, 19 of 20 process interruptions and both hard guest power cuts caught partial presets. All original values were recovered and the Undo record cleared.
+
+The final checkpoint restore passed the offline baseline verification after adapter removal. All 12 earlier checkpoints and the reused 0.30 checkpoint were retained.
+
+The guest completed the Microsoft Windows Update driver search on three hardware rows with zero offers. No driver installation was requested. Positive matching, stale results and partial-search handling have local or synthetic coverage. This run does not establish driver availability on physical hardware, support for other Windows editions or performance improvements.
+
+## 0.34 local build
+
+Locked Debug passed 4,913 checks and extended Release passed 4,936, including the read-only scan, WPF navigation, driver filtering and PresentMon fixtures. Synthetic cases cover interrupted Start writes, backup corruption, conflicting updates, driver search errors, truncation and distinct chipset identities. The WPF test checks all 500 icon geometries and rasterizes 180 illustrations to verify visible strokes. Layout slots are checked at widths of 540, 610 and 920 device-independent units and four text sizes. Simulated lab and release checks passed. This local suite used no real registry writes or external driver lookups. Native monitor DPI transitions remain untested. See the separate guest results above.
+
 ## 0.33 partial guest cycle · 2026-12-21
 
 The 0.33.0.0 lab package (d0f1dd4f, report dfc20844) ran on Windows 11 Pro build 26300 and ended Incomplete. The guest was not signed in again within twelve minutes after the sign-out stage. Rollback was verified (BaselineVerified). Before the stop, the three launches, 39 individual settings, the three presets, restart persistence with zero drift, app removal and restore, startup approval, power plans and the Start switches after the restart passed (Before30 and After30 8030). Not run on 0.33: the check after sign-out, the twenty killed changes and the two power cuts. The owner chose to publish without a rerun. Core and Windows, which hold the settings, removal and Undo code, are unchanged since v0.32.0-preview, where the full cycle passed.

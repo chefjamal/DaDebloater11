@@ -16,7 +16,7 @@ $guestSoftware = {
     $base = "DaDebloater11Lab-$tag"
     $dir = "$env:ProgramFiles\$base"
     $pc = Get-CimInstance Win32_ComputerSystem
-    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Final30','Crash30','Loop30','Recover30','Network30' -or
+    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Final30','Crash30','Loop30','Recover30','Network30','Drivers34' -or
         $pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
         !(Test-Path "HKLM:\SOFTWARE\$base")) { throw 'Unexpected guest' }
     $probe = "$dir\LabProbe.exe"
@@ -79,12 +79,36 @@ $guestSoftware = {
                     }
                     return
                 }
-                if ($mode -in 'Before30','After30','Final30','Crash30','Recover30','Network30') { return [int]$info.LastTaskResult }
+                if ($mode -in 'Before30','After30','Final30','Crash30','Recover30','Network30','Drivers34') { return [int]$info.LastTaskResult }
                 throw "$mode result $($info.LastTaskResult)"
             }
         } until ([datetime]::UtcNow -gt $deadline)
         throw "$mode timeout"
     } finally { Unregister-ScheduledTask -TaskName $task -Confirm:$false }
+}
+
+function Invoke-DriverCheck($VMId,$Session,$Tag,$Thumb,$Evidence) {
+    $machine=Get-VM -Id $VMId
+    if ($machine.Name -cne 'DaDebloater11-Disposable' -or (Get-VMNetworkAdapter -VM $machine) -or
+        (Get-VMSwitch -Name 'Default Switch').Id -ne [guid]'c08cb7b8-9b3c-408e-8e30-5e16a3aeb444') {throw 'Unexpected networking baseline'}
+    Invoke-Command -Session $Session -ScriptBlock {
+        $policy=[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate')
+        if ($policy -and ($policy.ValueCount -or $policy.SubKeyCount)) {throw 'Windows Update policy present'}
+    }
+    $name="Driver-$Tag"
+    try {
+        Add-VMNetworkAdapter -VM $machine -Name $name -SwitchName 'Default Switch'
+        Write-LabStage 'Checking driver offers through Windows Update'
+        Start-Sleep -Seconds 20
+        $Evidence.Drivers34=[int](Invoke-Command -Session $Session -ScriptBlock $guestSoftware -ArgumentList $Tag,'Drivers34','',$Thumb)
+    } finally {
+        Get-VMNetworkAdapter -VM $machine | Where-Object Name -ceq $name | Remove-VMNetworkAdapter -Confirm:$false
+        if(Get-VMNetworkAdapter -VM $machine){ throw 'Driver adapter removal unverified' }
+        $Evidence.Disconnected=$true
+        Write-LabStage 'Driver adapter removed'
+    }
+    $Evidence.Activity30=@(Invoke-Command -Session $Session -ScriptBlock $metrics30 -ArgumentList $Tag | ForEach-Object { [string]$_ })
+    Write-LabStage "Driver receipt $($Evidence.Drivers34) · $($Evidence.Activity30 -match '^(DeviceCount|Driver|SearchComplete|ErrorCode)' -join ', ')"
 }
 
 function Invoke-CatalogCheck($VMId,$Session,$Tag,$Thumb,$Evidence) {

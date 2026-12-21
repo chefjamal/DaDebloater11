@@ -87,6 +87,8 @@ public partial class MainWindow : Window
         void Set(string key, string day, string night) => Resources[key] =
             new System.Windows.Media.BrushConverter().ConvertFromString(light ? day : night)!;
         // Keep these pairs in step with the tokens in MainWindow.xaml (light, dark).
+        Set("ErrorInk","#AA2026","#FF8589");
+        Set("WarningInk","#815000","#F6C755");
         Set("Canvas","#F3F6F9","#000000");
         Set("Rail","#E9EFF4","#000000");
         Set("Panel","#FFFFFF","#0A0A0B");

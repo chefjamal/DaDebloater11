@@ -11,11 +11,14 @@ public partial class MainWindow
     DriverInventory? driverInventory;
     ImmutableArray<OfferedDriver>? driverOffers;
     bool readingDrivers;
+    bool searchFailed;
 
     async void RescanDrivers(object sender,RoutedEventArgs e)
     {
         if (readingDrivers) return;
         driverInventory=null;
+        searchFailed=false;
+        driverOffers=null;
         await LoadDrivers();
     }
 
@@ -38,15 +41,24 @@ public partial class MainWindow
         finally { readingDrivers=false; CheckDriverUpdates.IsEnabled=true; }
     }
 
+    void FilterDriverRows(object sender,RoutedEventArgs e)
+    {
+        if (DriverRows!=null && !readingDrivers) ShowDriverRows();
+    }
+
     void ShowDriverRows()
     {
         if (driverInventory==null) return;
-        var rows=DriverReview.Build(driverInventory.Devices,driverOffers,driverInventory.Board,DateOnly.FromDateTime(DateTime.Today));
-        DriverRows.ItemsSource=rows;
-        int attention=rows.Count(r=>r.State is DriverState.Missing or DriverState.Generic or DriverState.UpdateOffered);
-        string check=driverOffers==null ? "Windows Update not checked yet" :
+        var rows=DriverReview.Build(driverInventory.Devices,driverOffers,driverInventory.Board,DateOnly.FromDateTime(DateTime.Today),driverInventory.Partial);
+        static bool NeedsAttention(DriverRow row)=>row.State is DriverState.Missing or DriverState.Generic or DriverState.UpdateOffered;
+        var query=DeviceQuery.Text.Trim();
+        var visible=rows.Where(r=>(AttentionOnly.IsChecked!=true || NeedsAttention(r)) &&
+            (query.Length==0 || $"{r.PartLabel} {r.Name} {r.Current} {r.Source?.Vendor} {r.StateLabel}".Contains(query,StringComparison.OrdinalIgnoreCase))).ToArray();
+        DriverRows.ItemsSource=visible;
+        int attention=rows.Count(NeedsAttention);
+        string check=searchFailed ? "Driver search incomplete. Retry Windows Update." : driverOffers==null ? "Windows Update not checked yet" :
             $"Windows Update offers {driverOffers.Value.Length} driver update{(driverOffers.Value.Length==1 ? "" : "s")}";
-        DriverStatus.Text=$"{rows.Length} components · {attention} need attention · {check}"+(driverInventory.Partial ? " · partial scan" : "");
+        DriverStatus.Text=$"{visible.Length} of {rows.Length} rows · {attention} need attention · {check}"+(driverInventory.Partial ? " · partial scan" : "");
     }
 
     async void CheckDriverOffers(object sender,RoutedEventArgs e)
@@ -56,15 +68,19 @@ public partial class MainWindow
             ["Nothing is downloaded or installed. Review installs in Windows Update afterwards."],"Check now")) return;
         readingDrivers=true;
         CheckDriverUpdates.IsEnabled=false;
+        searchFailed=false;
+        driverOffers=null;
+        ShowDriverRows();
         DriverStatus.Text="Checking Windows Update… this can take a minute.";
         try
         {
             using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(4));
-            driverOffers=await Task.Run(()=>WindowsScanner.DriverOffers(timeout.Token),timeout.Token).WaitAsync(timeout.Token);
-            driverInventory??=await Task.Run(WindowsScanner.DriverDevices);
+            var offers=await Task.Run(()=>WindowsScanner.DriverOffers(timeout.Token),timeout.Token).WaitAsync(timeout.Token);
+            driverInventory??=await Task.Run(WindowsScanner.DriverDevices).WaitAsync(timeout.Token);
+            driverOffers=offers;
             ShowDriverRows();
         }
-        catch(Exception ex) when (ex is not OutOfMemoryException) { DriverStatus.Text="Windows Update could not be checked. Try again later or open Windows Update."; }
+        catch(Exception ex) when (ex is not OutOfMemoryException) { searchFailed=true; driverOffers=null; DriverStatus.Text="Driver search incomplete. Try again or open Windows Update."; }
         finally { readingDrivers=false; CheckDriverUpdates.IsEnabled=true; }
     }
 

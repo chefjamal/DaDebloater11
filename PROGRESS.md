@@ -1,5 +1,13 @@
 # Public preview handoff
 
+## 0.34 release handoff
+
+The full 0.34 cycle passed on the disposable Windows 11 Pro guest including recovery after two power cuts, Start receipt cleanup and a complete Microsoft driver search with zero offers. The temporary adapter was removed and the original guest baseline verified. The public EXE and ZIP remain unsigned. Keep future driver checks opt-in. The next live test should exercise a positive update offer on authorized hardware. See [QA](QA.md) for exclusions.
+
+## Layout handoff (included in 0.34)
+
+Layout only, on branch tidy-layout. Desktop/ColumnStack.cs replaces UniformGrid for PickRows and ManualRows so each column keeps its own height. Text in list templates needs its own TextWrapping because it does not inherit the window style. Driver rows use a fixed button column. No setting, removal or Undo code changed, so no guest run is needed.
+
 ## Signing handoff
 
 The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-PARTY-NOTICES.md, CODE_SIGNING_POLICY.md, .signpath/artifact-configuration.xml and the manual Release workflow are in place. The owner still has to apply at signpath.org, create the SignPath project, policy and artifact configuration and add the SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID variable. The workflow's unsigned packaging passed a local dry run. The signed path is untested until approval. The README states that signing is planned. Change it to the full SignPath attribution with the first signed release. Desktop/Marks.txt matches Simple Icons (CC0).

@@ -24,15 +24,15 @@
    <Border Style="{StaticResource Row}">
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <TextBlock Text="{Binding Label}" Margin="0,0,8,0" FontWeight="SemiBold"/>
-     <TextBlock Grid.Column="1" Text="{Binding Value}"/>
+     <TextBlock TextWrapping="Wrap" Text="{Binding Label}" Margin="0,0,8,0" FontWeight="SemiBold"/>
+     <TextBlock TextWrapping="Wrap" Grid.Column="1" Text="{Binding Value}"/>
     </Grid>
    </Border>
   </DataTemplate>
  </UserControl.Resources>
  <DockPanel>
   <StackPanel DockPanel.Dock="Top">
-   <Border Background="{DynamicResource AccentSoft}" Margin="0,0,0,10" Padding="14,10" CornerRadius="12">
+   <Border Background="{DynamicResource AccentSoft}" Margin="0,0,8,10" Padding="14,10" CornerRadius="12">
     <DockPanel>
      <Button Content="Stop" Click="Stop" DockPanel.Dock="Right" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
      <Button x:Name="RefreshButton" Content="Refresh" Click="Refresh" DockPanel.Dock="Right" Margin="8,0,0,0" Visibility="{Binding Ready,Converter={StaticResource Show}}"/>
@@ -42,24 +42,26 @@
    <ProgressBar Height="3" IsIndeterminate="{Binding Busy}" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
   </StackPanel>
   <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
-   <StackPanel Margin="0,0,10,15" IsEnabled="{Binding Ready}">
+   <StackPanel Margin="0,0,8,15" IsEnabled="{Binding Ready}">
     <StackPanel x:Name="Privacy" Visibility="Collapsed">
      <DockPanel>
-      <Button DockPanel.Dock="Right" Content="Review 4 changes…" Click="QuickPrivacy" IsEnabled="{Binding Personal}" Margin="8,0,0,0"/>
-      <TextBlock Text="{Binding PrivacyNotice}" Style="{StaticResource Hint}"/>
+      <Button DockPanel.Dock="Right" Content="Review 4 changes…" Click="QuickPrivacy" IsEnabled="{Binding Personal}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+      <StackPanel>
+       <TextBlock Text="{Binding PrivacyNotice}" Style="{StaticResource Hint}" Margin="0"/>
+       <TextBlock Text="Review replaces unsaved preset choices. After editing in Windows Settings, refresh here." Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+      </StackPanel>
      </DockPanel>
-     <TextBlock Text="Review replaces unsaved preset choices. After editing in Windows Settings, refresh here." FontSize="12" Foreground="{DynamicResource Muted}"/>
-     <ItemsControl x:Name="Preferences" ItemsSource="{Binding Controls}" Margin="0,6,0,0">
+     <ItemsControl x:Name="Preferences" ItemsSource="{Binding Controls}" Margin="0,10,-6,0">
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate><DataTemplate>
-       <Border Style="{StaticResource Row}" Padding="10,6" Margin="0,0,5,5" ToolTip="{Binding Advice}">
+       <Border Style="{StaticResource Row}" Padding="14,8" Margin="0,0,6,6" ToolTip="{Binding Advice}">
         <DockPanel>
          <Grid DockPanel.Dock="Right" IsEnabled="{Binding DataContext.Personal,RelativeSource={RelativeSource AncestorType=UserControl}}">
           <Button Content="Open ↗" AutomationProperties.Name="{Binding Name}" IsEnabled="{Binding CanReview}" Margin="6,0,0,0" Padding="6,3" Click="OpenPreference" VerticalAlignment="Center"/>
          </Grid>
          <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"/>
-          <DockPanel><ui:StateDot State="{Binding State}"/><TextBlock Text="{Binding State}" FontSize="12" Foreground="{DynamicResource Muted}"/></DockPanel>
+          <TextBlock TextWrapping="Wrap" Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"/>
+          <DockPanel><ui:StateDot State="{Binding State}"/><TextBlock TextWrapping="Wrap" Text="{Binding State}" FontSize="12" Foreground="{DynamicResource Muted}"/></DockPanel>
          </StackPanel>
         </DockPanel>
        </Border>
@@ -74,7 +76,7 @@
       <ComboBox x:Name="Targets" ItemsSource="{Binding Targets}" DisplayMemberPath="Label" SelectedItem="{Binding Target}" AutomationProperties.Name="Test destination"/>
      </DockPanel>
      <TextBlock Text="{Binding Target.Disclosure}" Style="{StaticResource Hint}"/>
-     <ProgressBar Value="{Binding Completed,Mode=OneWay}" Maximum="10" Height="5"/>
+     <ProgressBar Value="{Binding Completed,Mode=OneWay}" Maximum="10" Height="5" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
      <StackPanel Visibility="{Binding HasReport,Converter={StaticResource Show}}">
       <TextBlock Text="{Binding ResultTitle}" Style="{StaticResource Title}"/>
       <TextBlock Text="{Binding EchoSeries}"/>
@@ -87,10 +89,10 @@
      <ItemsControl x:Name="Interfaces" ItemsSource="{Binding Adapters}">
       <ItemsControl.ItemTemplate><DataTemplate>
        <Border Style="{StaticResource Row}"><StackPanel>
-        <TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+        <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding Name}"/>
         <TextBlock Text="{Binding Link}" Style="{StaticResource Hint}"/>
-        <TextBlock Text="{Binding GatewayText,StringFormat='Gateway  ·  {0}'}"/>
-        <TextBlock Text="{Binding DnsText,StringFormat='DNS  ·  {0}'}"/>
+        <TextBlock TextWrapping="Wrap" Text="{Binding GatewayText,StringFormat='Gateway  ·  {0}'}"/>
+        <TextBlock TextWrapping="Wrap" Text="{Binding DnsText,StringFormat='DNS  ·  {0}'}"/>
         <TextBlock Text="{Binding Hint}" Style="{StaticResource Hint}"/>
        </StackPanel></Border>
       </DataTemplate></ItemsControl.ItemTemplate>
@@ -113,8 +115,8 @@
       <ItemsControl.ItemTemplate><DataTemplate>
        <Border Style="{StaticResource Row}">
         <StackPanel>
-         <TextBlock FontWeight="SemiBold" Text="{Binding Title}"/>
-         <TextBlock Text="{Binding Purpose}" Margin="0,5"/>
+         <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding Title}"/>
+         <TextBlock TextWrapping="Wrap" Text="{Binding Purpose}" Margin="0,5"/>
          <TextBlock Text="{Binding Limits}" Style="{StaticResource Hint}"/>
         </StackPanel>
        </Border>

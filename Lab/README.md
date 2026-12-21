@@ -1,5 +1,11 @@
 # Windows 11 isolated validation
 
+## 0.34 driver detection and Start recovery
+
+Use `-OnlineDrivers` only with fresh permission for the Microsoft Windows Update search, the Default Switch and possible background traffic. This requires the 0.34 signed pair, the limited probe and `-Verify030` on DaDebloater11-Disposable. It excludes Home, installer and catalog runs. The guest must be offline before the search. An update policy blocks the test. The switch is attached only after offline recovery checks and removed before rollback. No driver installation is requested. A complete search may offer zero drivers. Partial searches, missing receipts or a remaining adapter fail verification.
+
+The limited probe also exercises interruption recovery by putting the guest's own protected Start receipt back after successful Undo. It requires Clear backup to leave the exact original untouched. This staged case is distinct from the actual preset process kills and guest power interruptions below.
+
 ## 0.32 interrupted changes and Windows 11 Home
 
 After the sign-out stage, Crash30 starts a second limited probe process that applies and undoes Heavy in a loop. It kills that process twenty times at random moments and recovers each time only through the app's Undo. The host then starts the loop again and turns the verified guest off without a shutdown, twice. Sign in after each power cut. Recover30 must find the exact original settings after Undo. At least one kill must land with settings partly applied and at least one power cut must leave a pending Undo, or the run fails as inconclusive. Receipts 860–866 cover these stages. Package removal is not interrupted by this test.
