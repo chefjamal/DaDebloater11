@@ -4,9 +4,9 @@
 
 The first thing to run on a fresh Windows 11 install. Turn off tips and promotions, remove the apps you don't want, keep startup lean and install your favorites. Every change can be undone.
 
-**[Download for Windows 11 x64](https://github.com/chefjamal/DaDebloater11/releases/download/v0.31.0-preview/DaDebloater11-0.31.0-preview-x64-Unsigned.zip)** &nbsp; · &nbsp; [Release notes](https://github.com/chefjamal/DaDebloater11/releases/latest) &nbsp; · &nbsp; [Verify the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.31.0-preview/DaDebloater11-0.31.0-preview-x64-Unsigned.zip.sha256)
+**[Download for Windows 11 x64](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Unsigned.zip)** &nbsp; · &nbsp; [Release notes](https://github.com/chefjamal/DaDebloater11/releases/latest) &nbsp; · &nbsp; [Verify the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Unsigned.zip.sha256)
 
-**v0.31.0 Preview** &nbsp; · &nbsp; Portable &nbsp; · &nbsp; Unsigned &nbsp; · &nbsp; No admin rights needed &nbsp; · &nbsp; [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+**v0.32.0 Preview** &nbsp; · &nbsp; Portable &nbsp; · &nbsp; Unsigned &nbsp; · &nbsp; No admin rights needed &nbsp; · &nbsp; [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
 </div>
 
@@ -23,7 +23,7 @@ The first thing to run on a fresh Windows 11 install. Turn off tips and promotio
 ## First run
 
 1. **Extract the ZIP** and open `DaDebloater11.exe` as a regular user. Keep the files together. If Windows asks for .NET, install the **Desktop Runtime** linked above.
-2. **Wait for the read-only scan.** Pick **Light** on **Overview** for a first pass, or open **Guided setup** for four short steps.
+2. **Wait for the read-only scan.** Pick **Light** on **Overview** for a first pass, or open **Guided setup** for five short steps, starting with a Windows restore point.
 3. **Choose what changes.** Expand **Customize settings** to review each choice. Turn off **Include UI changes** to keep your current look, or choose **Apply settings only** to keep every app installed.
 
 ## Which preset should I use?
@@ -81,10 +81,10 @@ A lower process count alone doesn't prove a performance improvement. Compare sim
 <details>
 <summary><strong>Verify the download</strong></summary>
 
-Run this in PowerShell from the download folder and compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.31.0-preview/DaDebloater11-0.31.0-preview-x64-Unsigned.zip.sha256). Stop if they differ.
+Run this in PowerShell from the download folder and compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Unsigned.zip.sha256). Stop if they differ.
 
 ```powershell
-Get-FileHash .\DaDebloater11-0.31.0-preview-x64-Unsigned.zip -Algorithm SHA256
+Get-FileHash .\DaDebloater11-0.32.0-preview-x64-Unsigned.zip -Algorithm SHA256
 ```
 
 The checksum confirms the file contents. This preview has no trusted publisher signature yet. Free code signing is being set up through the SignPath Foundation, as described in the [code signing policy](CODE_SIGNING_POLICY.md).

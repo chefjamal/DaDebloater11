@@ -11,7 +11,7 @@ When Windows stores an unexpected value for a preference, preset review names th
 
 ## 0.26 local preview
 
-Quick selections group promotions, Explorer history and suggestions, visual effects or background game recording. They replace unsaved settings selections for review. Guided setup also prepares optional app and software queues. Final confirmation remains separate. Only settings can be transferred by JSON. Startup reviews now recognize 51 fixed registration names. Process name matches can filter the inventory and cannot authorize actions.
+Quick selections group promotions, Explorer history and suggestions, visual effects or background game recording. They replace unsaved settings selections for review. Guided setup first links to System Protection so you can create a Windows restore point. That step is optional and separate from Undo. Setup also prepares optional app and software queues. Final confirmation remains separate. Only settings can be transferred by JSON. Startup reviews now recognize 51 fixed registration names. Process name matches can filter the inventory and cannot authorize actions.
 
 
 ## 0.19 development

@@ -288,7 +288,11 @@ public partial class MainWindow
     {
         var dialog = new Window { Owner=this, Title=title, WindowStartupLocation=WindowStartupLocation.CenterOwner,
             Width=Math.Min(680,ActualWidth), Height=Math.Min(580,ActualHeight), MinWidth=400, MinHeight=320,
-            Background=Background, ShowInTaskbar=false };
+            FontFamily=FontFamily, FontSize=FontSize, ShowInTaskbar=false };
+        // Share the live theme tokens and control styles so pop-ups match the main window.
+        dialog.Resources.MergedDictionaries.Add(Resources);
+        dialog.SetResourceReference(BackgroundProperty,"Canvas");
+        dialog.SetResourceReference(ForegroundProperty,"Ink");
         var body = new DockPanel { Margin=new Thickness(20) };
         dialog.Content=body;
         var intro = new TextBlock { Text=hint, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,0,0,14) };

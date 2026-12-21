@@ -77,6 +77,23 @@ internal static class ReleaseProbe
         return pc.Apps.Entries.Where(e=>e.Source==Source.Package).Select(e=>e.Family).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
+    // Interrupted presets. Loop30 applies and undoes Heavy until it is killed or the VM loses power.
+    static byte[] Originals(GamePlan plan)=>[..plan.Backup.Originals.Select(c=>(byte)c)];
+    static bool Untouched(RegistryKey key)
+    {
+        var plan=Plan(GameProfile.Heavy);
+        return !plan.Undo && Originals(plan).SequenceEqual((byte[])key.GetValue("Originals")!) && Tip()==(int)key.GetValue("TipOriginal")!;
+    }
+    // Reads the state an interruption left behind, then recovers only through the app's own Undo.
+    static (bool Pending,bool Partial) Recover()
+    {
+        var plan=Plan(GameProfile.Heavy);
+        if(!plan.Undo) return (false,false);
+        bool partial=plan.Changes.Any(c=>c.From==Choice.Off) && plan.Changes.Any(c=>c.From!=Choice.Off);
+        PersonalSettings.ApplyGame(plan);
+        return (true,partial);
+    }
+
     public static int Run(string mode,string tag)
     {
         using var key=Registry.CurrentUser.CreateSubKey(@"Software\"+tag+@"\Activity");
@@ -103,6 +120,65 @@ internal static class ReleaseProbe
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("DaDebloater11");
                 var release=ReleaseCheck.Parse(client.GetByteArrayAsync(ReleaseCheck.Endpoint).GetAwaiter().GetResult());
                 Record("LatestMinor",release.Minor);
+                return 8030;
+            }
+            if(mode=="Loop30")
+            {
+                var limit=DateTime.UtcNow.AddMinutes(4);
+                for(int round=1;DateTime.UtcNow<limit;round++)
+                {
+                    Record("LoopRounds",round);
+                    PersonalSettings.ApplyGame(Plan(GameProfile.Heavy));
+                    PersonalSettings.ApplyGame(Plan(GameProfile.Heavy));
+                }
+                return 864;
+            }
+            if(mode=="Crash30")
+            {
+                var start=Plan(GameProfile.Heavy);
+                if(start.Undo || !start.CanCommit || PersonalSettings.SavedPower!=null) return 860;
+                key.SetValue("Originals",Originals(start));
+                int pending=0,partial=0;
+                for(int kill=1;kill<=20;kill++)
+                {
+                    Record("LoopRounds",0);
+                    using var user=System.Security.Principal.WindowsIdentity.GetCurrent();
+                    using var child=Process.Start(new ProcessStartInfo(Environment.ProcessPath!)
+                        { UseShellExecute=false,WorkingDirectory=AppContext.BaseDirectory,ArgumentList={"Loop30",user.User!.Value,tag} })!;
+                    try
+                    {
+                        if(!SpinWait.SpinUntil(()=>child.HasExited || (int)key.GetValue("LoopRounds")!>0,20000) || child.HasExited) return 861;
+                        Thread.Sleep(System.Security.Cryptography.RandomNumberGenerator.GetInt32(1500));
+                        if(child.HasExited) return 861;
+                    }
+                    finally { if(!child.HasExited) child.Kill(); child.WaitForExit(); }
+                    var state=Recover();
+                    if(state.Pending) pending++;
+                    if(state.Partial) partial++;
+                    if(!Untouched(key)) return 862;
+                    Record("KillRounds",kill);
+                    Record("KillPending",pending);
+                    Record("KillPartial",partial);
+                }
+                Record("KillsClean",1);
+                Record("CutCount",0);
+                Record("CutPending",0);
+                Record("CutPartial",0);
+                key.Flush();
+                return 8030;
+            }
+            if(mode=="Recover30")
+            {
+                int Count(string name)=>(int)key.GetValue(name)!;
+                var state=Recover();
+                if(!Untouched(key)) return 865;
+                Record("CutCount",Count("CutCount")+1);
+                if(state.Pending) Record("CutPending",Count("CutPending")+1);
+                if(state.Partial) Record("CutPartial",Count("CutPartial")+1);
+                if(Enum.GetValues<StartRule>().Any(PersonalSettings.RuleUndo) || PersonalSettings.SavedPower!=null ||
+                    !PersonalSettings.RecoveryList().IsEmpty) return 866;
+                if(Count("CutCount")==2) Record("CutsClean",1);
+                key.Flush();
                 return 8030;
             }
             var history=new ActivityHistory(new PersonalSettings.ActivityStore());

@@ -42,24 +42,24 @@ static class Smoke
                 {
                     var start=(Button)window.FindName("SetupButton");
                     var priorCount=window.SelectedSettingCount;
-                    var steps=new[]{"Choose apps to keep","Choose software","Review setup","Load choices"};
+                    var steps=new[]{"Choose a preset","Choose apps to keep","Choose software","Review setup","Load choices"};
                     int seen=0;
                     var timer=new System.Windows.Threading.DispatcherTimer { Interval=TimeSpan.FromMilliseconds(120) };
                     timer.Tick+=(_,_)=>{
                         var dialog=window.OwnedWindows.Cast<Window>().FirstOrDefault(w=>w.IsVisible);
                         if(dialog==null) return;
-                        var expected=seen<4 && dialog.Title.StartsWith($"{seen+1} / 4",StringComparison.Ordinal);
+                        var expected=seen<5 && dialog.Title.StartsWith($"{seen+1} / 5",StringComparison.Ordinal);
                         var button=(dialog.Content as DockPanel)?.Children.OfType<StackPanel>()
                             .SelectMany(panel=>panel.Children.OfType<Button>()).FirstOrDefault(b=>expected && Equals(b.Content,steps[seen]));
                         if(button==null){ timer.Stop(); dialog.Close(); return; }
                         seen++;
-                        if(seen==4){ timer.Stop(); dialog.Close(); }
+                        if(seen==5){ timer.Stop(); dialog.Close(); }
                         else button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     };
                     timer.Start();
                     try { start.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
                     finally { timer.Stop(); }
-                    liveOk &= seen==4 && window.SelectedSettingCount==priorCount;
+                    liveOk &= seen==5 && window.SelectedSettingCount==priorCount;
                 }
                 var presetRows = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("PickRows");
                 bool presetOk = liveOk && SoftwareCatalog.Items.All(a => new AppMark { Label=a.Name }.Child != null);

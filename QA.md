@@ -1,5 +1,9 @@
 # Test matrix
 
+## 0.32 guest cycle · 2026-12-21
+
+The 0.32.0.0 lab package (65035a24, report 977e646c) passed the full offline cycle on Windows 11 Pro build 26300 with DesktopCycleVerified and BaselineVerified. It repeated every 0.31 check. It then killed a process that was applying and undoing Heavy twenty times at random moments. Sixteen kills left settings partly changed, four found no pending change. Two hard power cuts of the guest both left settings partly changed. After every interruption the original settings and an empty Undo record were verified, with recovery only through Undo. Simulated tests stop each preset before every write in both directions (72 checks). Not covered: Windows 11 Home, build 26100, other languages, interrupted app removal, the five Look & feel switches and opening System Protection from guided setup.
+
 ## 0.30 guest cycle · 2026-12-21
 
 Commit 29c9d62 ran in the authorized guest on build 26300 with the reused 0.30 checkpoint. Initial, upgrade and recovery launches passed. Before30 verified 39 individual settings and the Light, Medium and Heavy presets (6, 14 and 31 changes). Diagnostic-based offers (preference 36) was unreadable in the guest and correctly excluded. The run stopped at step 4 with receipt 815 when the second activity sample failed. The guest uses Hyper-V Dynamic Memory, so total physical memory changed between readings and the sampler rejected the set. Rollback was verified. Online checks did not run. Samples now report the largest total and keep per-reading bounds. Rerun the full cycle before publishing 0.30.

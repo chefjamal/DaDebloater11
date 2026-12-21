@@ -114,6 +114,7 @@ public partial class MainWindow
         };
         if (target == null) return;
         try { Process.Start(target)?.Dispose(); }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode==1223) { } // Admin prompt declined.
         catch (System.ComponentModel.Win32Exception)
         { MessageBox.Show(this,"Windows could not open this page. Search Settings for the topic.",item.Title); }
     }

@@ -11,6 +11,8 @@ public static class ToolDirectory
     const string Privacy = "Privacy & AI", Desktop = "Desktop & input", Power = "Gaming & power",
         Apps = "Apps & browsers", Maintenance = "Maintenance & updates", Network = "Network & DNS";
 
+    public static ToolGuide RestorePoint => Items.Single(x => x.Panel == WindowsPanel.RestorePoints);
+
     public static ImmutableArray<ToolGuide> Items { get; } =
     [
         new(Desktop,"Previous Start layout and folders","Review Start layout options. The previous Start implementation is unavailable on some builds.","personalization-start"),

@@ -13,6 +13,7 @@ param(
     [switch]$VerifyGaming,
     [switch]$Verify030,
     [switch]$Reuse030,
+    [switch]$HomeGuest,
     [switch]$VerifyInstallers,
     [switch]$OnlineCatalog,
     [switch]$OnlineBatch,
@@ -24,9 +25,13 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/Checks.ps1"
 . "$PSScriptRoot/Software.ps1"
 . "$PSScriptRoot/Activity.ps1"
-if ($Reuse030 -and (!$Verify030 -or $ParentCheckpoint.Count -ne 13)) {throw 'Expected verified 0.30 checkpoint for retry'}
+# Windows 11 Home uses its own VM: the first run starts without checkpoints, later runs restore that one checkpoint.
+if ($HomeGuest -and (!$Verify030 -or $OnlineCatalog -or $OnlineBatch -or (!$Reuse030 -and $ParentCheckpoint.Count))) {
+    throw 'Home requires its own offline cycle'
+}
+if ($Reuse030 -and (!$Verify030 -or $ParentCheckpoint.Count -ne $(if ($HomeGuest) {1} else {13}))) {throw 'Expected verified 0.30 checkpoint for retry'}
 if ($Verify030 -and ($VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or $VerifyExport -or
-    !$ProbeSha256 -or (!$Reuse030 -and $ParentCheckpoint.Count -ne 12))) { throw 'Expected the approved twelve-parent 0.30 cycle' }
+    !$ProbeSha256 -or (!$Reuse030 -and !$HomeGuest -and $ParentCheckpoint.Count -ne 12))) { throw 'Expected the approved twelve-parent 0.30 cycle' }
 if ($VerifyGaming -and (!$VerifyPreferences -or $VerifyInstallers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Gaming requires offline preference cycle' }
 if ($OnlineBatch -and (!$OnlineCatalog -or (!$VerifyPreferences -and !$Verify030) -or $VerifyInstallers)) {
     throw 'Online batch requires a separate catalog and preference cycle'
@@ -57,7 +62,8 @@ $vm = Get-VM -Id $VMId
 $disks = @(Get-VMHardDiskDrive -VM $vm)
 $adapters = @(Get-VMNetworkAdapter -VM $vm)
 $child = $ParentCheckpoint.Count -gt 0
-Confirm-LabMachine $vm $VMId $adapters $disks -ChildDisk:$child
+$vmName = if ($HomeGuest) { 'DaDebloater11-Home' } else { 'DaDebloater11-Disposable' }
+Confirm-LabMachine $vm $VMId $adapters $disks -ChildDisk:$child -Name $vmName
 $existing = @(Get-VMSnapshot -VM $vm)
 if ($existing.Count -gt 8 -and (!$child -or $vm.ParentSnapshotId -ne $ParentCheckpoint[0] -or
     !(($existing.Count -eq 9 -and $VerifyInstallers) -or ($existing.Count -eq 10 -and $OnlineBatch) -or
@@ -77,11 +83,14 @@ if ($child) {
             throw 'Unexpected snapshot identity'
         }
         $prior = Get-Content -LiteralPath "$PSScriptRoot/../artifacts/lab/$($Matches[1]).json" -Raw | ConvertFrom-Json
-        if ($Reuse030 -and $approved -eq $ParentCheckpoint[0] -and
+        if ($HomeGuest -and ($prior.Edition -cnotin 'Core','CoreN','CoreSingleLanguage' -or $prior.Rollback -cne 'BaselineVerified')) {
+            throw 'Not a restored Home checkpoint'
+        }
+        if (!$HomeGuest -and $Reuse030 -and $approved -eq $ParentCheckpoint[0] -and
             ($prior.Version -cne '0.30.0.0' -or $prior.Rollback -cne 'BaselineVerified' -or !$prior.Activity30)) {
             throw 'Not the restored 0.30 test checkpoint'
         }
-        if ($Verify030 -and $approved -eq $ParentCheckpoint[[int]$Reuse030.IsPresent] -and
+        if (!$HomeGuest -and $Verify030 -and $approved -eq $ParentCheckpoint[[int]$Reuse030.IsPresent] -and
             ($prior.Version -cne '0.11.0.0' -or $prior.Gaming -cne 'ProfilesRestoredAndSamplesVerified' -or
              $prior.Outcome -cne 'DesktopCycleVerified')) { throw 'Expected verified Phase 11 parent' }
         if ($existing.Count -eq 11 -and $approved -eq $ParentCheckpoint[0] -and
@@ -115,7 +124,7 @@ $tag = [guid]::NewGuid().ToString('N')
 . "$PSScriptRoot/Cycle.ps1"
 $evidence = [ordered]@{
     Run=$tag; Started=[datetime]::UtcNow.ToString('o'); PackageSHA256=$Sha256; Signer=$signer.Thumbprint
-    Version=$signer.Version; GuestBuild=$null; Checkpoint=$null; Lifecycle='Pending'
+    Version=$signer.Version; GuestBuild=$null; Edition=$null; Checkpoint=$null; Lifecycle='Pending'
     PrivilegedMarker='Pending'; Rollback='Pending'; Broker='NotRun'; Outcome='Incomplete'
 }
 if ($interactive) {
@@ -127,7 +136,7 @@ if ($interactive) {
         $evidence.ProbeSHA256=$ProbeSha256
         $evidence.VerifiedLaunches=@()
         if ($VerifyExport) { $evidence.ReportChecks=@() }
-        if ($Verify030) { $evidence.Activity30=@(); $evidence.Rebooted=$false; $evidence.SignedOut=$false }
+        if ($Verify030) { $evidence.Activity30=@(); $evidence.Rebooted=$false; $evidence.SignedOut=$false; $evidence.PowerCuts=0 }
         if ($VerifyGaming) { $evidence.Gaming='Pending' }
         if ($VerifyPreferences) { $evidence.Preferences='Pending' }
         if ($VerifyInstallers) { $evidence.Installers=@() }
@@ -156,11 +165,11 @@ function Test-GuestBaseline {
     }
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag,([bool]$VerifyExport)
 }
-if($Verify030 -and $signer.Version -notin '0.30.0.0','0.31.0.0'){throw 'Expected 0.30 or 0.31 lab package'}
+if($Verify030 -and $signer.Version -notin '0.31.0.0','0.32.0.0'){throw 'Expected 0.31 or 0.32 lab package'}
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
-if ($Verify030) { $steps += ', offline preference tests, removal of up to two reviewed inbox apps, two seeded startup entries with one disabled, a power plan switch, three Start and search switches checked in Windows Settings, samples, guest reboot, persistence checks, app restoration, Undo, a guest sign-out and switch restoration'
+if ($Verify030) { $steps += ', offline preference tests, removal of up to two reviewed inbox apps, two seeded startup entries with one disabled, a power plan switch, three Start and search switches checked in Windows Settings, samples, guest reboot, persistence checks, app restoration, Undo, a guest sign-out, switch restoration, twenty killed preset changes and TWO HARD POWER CUTS of this VM during preset changes, each recovered with Undo'
     if($OnlineCatalog){ $steps += ', GitHub release lookup and Cloudflare and Google ping tests' }
 }
 if ($VerifyGaming) { $steps += ' with two gaming profiles, Undo and two 10-second guest samples' }
@@ -168,7 +177,7 @@ if ($VerifyPreferences) { $steps += ' with ten taskbar and visual preference tog
 if ($VerifyInstallers) { $steps += ', offline VS Code and Telegram installation and removal' }
 if ($OnlineCatalog) { $steps += ', temporary Default Switch for Microsoft WinGet catalog lookups and Windows background traffic, then disconnect' }
 if ($OnlineBatch) { $steps += ' after a live VS Code and Telegram WinGet batch and user-scope removal' }
-if (!$PSCmdlet.ShouldProcess("DaDebloater11-Disposable ($VMId)",
+if (!$PSCmdlet.ShouldProcess("$vmName ($VMId)",
     "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
 $reports = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '../artifacts/lab')).FullName
 $report = Join-Path $reports "$tag.json"
@@ -196,6 +205,10 @@ try {
                     if (!$shell.Count) { throw 'Sign in to the guest desktop with the local lab administrator first' }
                 }
             }
+            $edition = Invoke-Command -Session $session -ScriptBlock {
+                (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID }
+            $evidence.Edition = [string]$edition
+            if ($HomeGuest -ne ($edition -cin 'Core','CoreN','CoreSingleLanguage')) { throw 'Unexpected Windows edition for this run' }
             Test-GuestBaseline
         }
         finally { Remove-PSSession -Session $session }
@@ -283,6 +296,28 @@ try {
                 }
                 Start-Sleep -Seconds 20
                 Invoke-Activity30 $session 'Final30'
+                Invoke-Activity30 $session 'Crash30'
+                foreach ($cut in 1,2) {
+                    $null = Invoke-Command -Session $session -ScriptBlock $guestSoftware -ArgumentList $tag,'Loop30','',$signer.Thumbprint
+                    Start-Sleep -Milliseconds (Get-Random -Minimum 300 -Maximum 4000)
+                    # Hard power loss of the verified lab guest only. No shutdown, no flush.
+                    $target = Get-VM -Id $VMId
+                    if ($target.Name -cne $vmName -or $target.State -ne 'Running') { throw 'Unexpected power target' }
+                    Stop-VM -VM $target -TurnOff -Force -Confirm:$false
+                    if ((Get-VM -Id $VMId).State -ne 'Off') { throw 'Power cut unverified' }
+                    Remove-PSSession -Session $session -ErrorAction SilentlyContinue
+                    Write-LabStage "Power cut $cut of 2 done. Starting the guest. Sign back in to the guest desktop."
+                    Start-VM -VM (Get-VM -Id $VMId) -Confirm:$false
+                    $session = Open-GuestSession -AfterRestore
+                    $limit=[datetime]::UtcNow.AddMinutes(12)
+                    while(!(Invoke-Command -Session $session -ScriptBlock $desktopReady30)){
+                        if([datetime]::UtcNow -gt $limit){throw 'Guest sign-in timeout'}
+                        Start-Sleep -Seconds 4
+                    }
+                    Start-Sleep -Seconds 20
+                    Invoke-Activity30 $session 'Recover30'
+                    $evidence.PowerCuts=$cut
+                }
             }
             if ($VerifyInstallers) {
                 foreach ($mode in $fixtures.Keys) {

@@ -1,5 +1,11 @@
 # Windows 11 isolated validation
 
+## 0.32 interrupted changes and Windows 11 Home
+
+After the sign-out stage, Crash30 starts a second limited probe process that applies and undoes Heavy in a loop. It kills that process twenty times at random moments and recovers each time only through the app's Undo. The host then starts the loop again and turns the verified guest off without a shutdown, twice. Sign in after each power cut. Recover30 must find the exact original settings after Undo. At least one kill must land with settings partly applied and at least one power cut must leave a pending Undo, or the run fails as inconclusive. Receipts 860–866 cover these stages. Package removal is not interrupted by this test.
+
+`-HomeGuest` targets a separate VM named exactly DaDebloater11-Home and requires a Home edition. Create it with `New-DisposableVM.ps1 -HomeGuest`. Its first run needs no parent checkpoint. Later runs use `-Reuse030` with that one checkpoint. Home setup normally requires a network connection and a Microsoft account. The owner decides how to complete it, creates a dedicated local administrator for testing and removes the network adapter before the first run.
+
 ## Windows 11 preview 0.30
 
 Use the approved signed lab pair and digest-pinned limited probe with `-Verify030`. The initial run requires all twelve approved parents. A retry with `-Reuse030` requires separate authorization, all thirteen parents, verified recovery evidence for the 0.30 checkpoint and a clean baseline. The guest must remain dedicated to testing. Sign into the guest before testing and again after its offline restart.

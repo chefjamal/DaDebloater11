@@ -16,7 +16,7 @@ $guestSoftware = {
     $base = "DaDebloater11Lab-$tag"
     $dir = "$env:ProgramFiles\$base"
     $pc = Get-CimInstance Win32_ComputerSystem
-    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Final30','Network30' -or
+    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Final30','Crash30','Loop30','Recover30','Network30' -or
         $pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
         !(Test-Path "HKLM:\SOFTWARE\$base")) { throw 'Unexpected guest' }
     $probe = "$dir\LabProbe.exe"
@@ -42,8 +42,22 @@ $guestSoftware = {
     $task = "$base-$mode"
     $action = New-ScheduledTaskAction -Execute $probe -WorkingDirectory $dir -Argument "$mode $($id.User.Value) $token"
     $principal = New-ScheduledTaskPrincipal -UserId $id.Name -LogonType Interactive -RunLevel Limited
-    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {22} 'Before30' {14} 'After30' {10} default {6} }
+    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {22} 'Before30' {14} 'After30' {10} 'Crash30' {10} default {6} }
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries
+    if ($mode -eq 'Loop30') {
+        # Left running on purpose. The host cuts power next, so a stale task from the previous cut may remain.
+        Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
+        $activity = "HKCU:\Software\$base\Activity"
+        Set-ItemProperty -LiteralPath $activity -Name LoopRounds -Value 0 -Type DWord
+        $null = Register-ScheduledTask -TaskName $task -Principal $principal -Action $action -Settings $settings
+        Start-ScheduledTask -TaskName $task
+        $deadline = [datetime]::UtcNow.AddSeconds(45)
+        while ((Get-ItemPropertyValue -LiteralPath $activity -Name LoopRounds) -lt 1) {
+            if ([datetime]::UtcNow -gt $deadline) { throw 'Loop30 did not start' }
+            Start-Sleep -Milliseconds 200
+        }
+        return 'Looping'
+    }
     $null = Register-ScheduledTask -TaskName $task -Principal $principal -Action $action -Settings $settings
     try {
         Start-ScheduledTask -TaskName $task
@@ -65,7 +79,7 @@ $guestSoftware = {
                     }
                     return
                 }
-                if ($mode -in 'Before30','After30','Final30','Network30') { return [int]$info.LastTaskResult }
+                if ($mode -in 'Before30','After30','Final30','Crash30','Recover30','Network30') { return [int]$info.LastTaskResult }
                 throw "$mode result $($info.LastTaskResult)"
             }
         } until ([datetime]::UtcNow -gt $deadline)

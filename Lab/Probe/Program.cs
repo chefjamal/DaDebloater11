@@ -33,7 +33,7 @@ internal static class Program
             using var self = Process.GetCurrentProcess();
             if (args.Length is not (2 or 3) || user.User?.Value != args[1] || self.SessionId == 0 ||
                 new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)) return step;
-            if (args.Length == 3 && args[0] is "Code" or "Telegram" or "Catalog" or "Batch" or "Before30" or "After30" or "Final30" or "Network30")
+            if (args.Length == 3 && args[0] is "Code" or "Telegram" or "Catalog" or "Batch" or "Before30" or "After30" or "Final30" or "Crash30" or "Loop30" or "Recover30" or "Network30")
                 return SoftwareProbe.Run(args[0],args[2]);
             bool gaming = args.Length == 3 && args[2] == "gaming";
             bool preferences = gaming || args.Length == 3 && args[2] == "preferences";

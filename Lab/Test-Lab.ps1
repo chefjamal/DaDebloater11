@@ -20,6 +20,7 @@ function Assert-ProvisioningBlock([scriptblock]$action,[string]$reason) {
 $storage=@{FullName='C:\Lab';Attributes=0;Parent=$null}
 $drive=@{DriveType='Fixed';DriveFormat='NTFS';AvailableFreeSpace=128GB}
 $labName='DaDebloater11-Disposable'
+Confirm-ProvisioningTarget $storage $drive @() 'DaDebloater11-Home' $false
 Confirm-ProvisioningTarget $storage $drive @() $labName $false
 Assert-ProvisioningBlock { Confirm-ProvisioningTarget $storage $drive @() $labName $true } 'Existing VM'
 Assert-ProvisioningBlock { Confirm-ProvisioningTarget $storage $drive @(@{Name=$labName}) $labName $false } 'Existing VM'
@@ -49,6 +50,10 @@ $id = [guid]::NewGuid()
 $vm = @{Id=$id;Name='DaDebloater11-Disposable';Generation=2;State='Running';CheckpointType='ProductionOnly';AutomaticCheckpointsEnabled=$false}
 $disk = @{Path='D:\Labs\Isolated.vhdx';SupportPersistentReservations=$false}
 Confirm-LabMachine $vm $id @() @($disk)
+$homeVm=$vm.Clone(); $homeVm.Name='DaDebloater11-Home'
+Confirm-LabMachine $homeVm $id @() @($disk) -Name 'DaDebloater11-Home'
+Assert-ProvisioningBlock { Confirm-LabMachine $homeVm $id @() @($disk) } 'Expected a running'
+Assert-ProvisioningBlock { Confirm-LabMachine $vm $id @() @($disk) -Name 'DaDebloater11-Home' } 'Expected a running'
 function Assert-LabBlock($machine,$nics,$drives) {
     try { Confirm-LabMachine $machine $id $nics $drives } catch {
         if ($_.Exception.Message -match '^Expected a running|^Guest must have') { return }
@@ -151,18 +156,19 @@ foreach ($receipt in 'Pending','ProfilesRestoredAndSamplesVerified') {
     else { & $cycle }
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after gaming test' }
 }
-foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog','Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final') {
+foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog','Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
         Preferences='TenRestoredAndInstallCanceled'; Outcome='Incomplete'; Broker='NotRun'
         Installers=@('Code-InstalledRemoved','Telegram-InstalledRemoved')
         Catalog=@(Get-ExpectedCatalog | ForEach-Object { [pscustomobject]@{Id=$_;ExitCode=0} })
         Disconnected=$true; Batch='BothInstalledAndRemoved'
-        Rebooted=$true; SignedOut=$true; Before30=8030; After30=8030; Final30=8030; Network30=8030
+        Rebooted=$true; SignedOut=$true; Before30=8030; After30=8030; Final30=8030; Crash30=8030; Recover30=8030; PowerCuts=2; Network30=8030
         Activity30=@('Applied=1','Removed=1','AppRestored=1','Drift=0','Persistence=1','SettingsRestored=1','Cleared=1',
             'StayedRemoved=1','StartupRoundTrip=1','StartupDisabled=1','StartupControlRan=1','StartupBlocked=1','StartupRestored=1',
             'PowerRoundTrip=1','PowerSwitched=1','PowerPersisted=1','PowerRestored=1','SettingsMatched=1','RulesPersisted=1',
-            'RulesSignOut=1','RulesRestored=1','SignOutClean=1')
+            'RulesSignOut=1','RulesRestored=1','SignOutClean=1',
+            'KillRounds=20','KillPending=19','KillPartial=9','KillsClean=1','CutCount=2','CutPending=2','CutPartial=1','CutsClean=1')
     }
     switch ($fault) {
         'Restart' { $record.Rebooted=$false }
@@ -178,6 +184,11 @@ foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','
         'LayoutLost' { $record.Activity30=@($record.Activity30 | Where-Object { $_ -cne 'RulesSignOut=1' }) }
         'NoSignOut' { $record.SignedOut=$false }
         'Final' { $record.Final30=852 }
+        'Crash' { $record.Crash30=862 }
+        'NoCut' { $record.PowerCuts=1 }
+        'CutDirty' { $record.Activity30=@($record.Activity30 | Where-Object { $_ -cne 'CutsClean=1' }) }
+        'KillMissed' { $record.Activity30=@($record.Activity30 -replace '^KillPartial=9$','KillPartial=0') }
+        'CutMissed' { $record.Activity30=@($record.Activity30 -replace '^CutPending=2$','CutPending=0') }
         'Partial' { $record.Installers=@('Code-InstalledRemoved') }
         'Batch' { $record.Batch='Pending' }
         'MissingCatalog' { $record.Remove('Catalog') }
@@ -189,7 +200,7 @@ foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','
     }
     if ($fault -eq 'None') { & $cycle }
     elseif ($fault -eq 'Partial') { Assert-ProvisioningBlock $cycle 'Missing software recovery evidence' }
-    elseif ($fault -in 'Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final') { Assert-ProvisioningBlock $cycle 'Incomplete restart test' }
+    elseif ($fault -in 'Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash') { Assert-ProvisioningBlock $cycle 'Incomplete restart test' }
     elseif ($fault -in 'Batch','MissingCatalog') { Assert-ProvisioningBlock $cycle 'Missing batch recovery evidence' }
     else { Assert-ProvisioningBlock $cycle 'Incomplete WinGet catalog verification' }
     if ($record.Rollback -ne 'BaselineVerified' -or ($record.Outcome -eq 'DesktopCycleVerified') -ne ($fault -eq 'None')) {

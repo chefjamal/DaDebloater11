@@ -1,9 +1,15 @@
 # Delivery gates
 
-## 0.30 preview
+## 0.32 preview
 
-The public preview combines guided setup, live activity comparisons and the filtered software catalog. The [test matrix](QA.md) separates guest measurements from synthetic checks. Before stable distribution, verify more Windows editions, startup and installer combinations, protected deployment and trusted signing. Recheck licensing and package availability as publishers change their offerings.
+Unsigned. 0.31 added Driver updates, the OLED redesign and Start switches that use Windows Settings values. 0.30 was not published. The [test matrix](QA.md) separates guest measurements from synthetic checks.
 
+Next, in order:
+
+1. Trusted signing. The owner applies to SignPath Foundation and adds the repository secret and variable.
+2. 0.32 adds the restore point step. Its guest cycle passed with killed changes and hard power cuts.
+3. Guest coverage for build 26100, another display language, interrupted app removal and the five Look & feel switches. Windows 11 Home is deferred by the owner. Lab support is ready.
+4. Protected deployment, licensing and package availability reviews before a stable release.
 
 ## 0.26 local preview
 
