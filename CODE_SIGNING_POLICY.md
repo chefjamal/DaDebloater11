@@ -2,6 +2,8 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
+**Status:** releases up to and including 0.32.0 are unsigned. This policy applies from the first signed release.
+
 ## What is signed
 
 Only release binaries built by the [Release workflow](.github/workflows/release.yml) on GitHub-hosted runners from a tagged commit in this public repository are signed. This covers the project's own files:
