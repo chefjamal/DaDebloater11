@@ -4,8 +4,8 @@ function Confirm-LabBootSecurity($firmware,$security) {
     }
 }
 
-function Confirm-LabMachine($machine,[guid]$id,$adapters,$disks,[switch]$ChildDisk) {
-    if ($id -eq [guid]::Empty -or $machine.Id -ne $id -or $machine.Name -cne 'DaDebloater11-Disposable' -or
+function Confirm-LabMachine($machine,[guid]$id,$adapters,$disks,[switch]$ChildDisk,[string]$Name='DaDebloater11-Disposable') {
+    if ($id -eq [guid]::Empty -or $machine.Id -ne $id -or $Name -cnotin 'DaDebloater11-Disposable','DaDebloater11-Home' -or $machine.Name -cne $Name -or
         $machine.Generation -ne 2 -or $machine.State -ne 'Running' -or
         $machine.CheckpointType -ne 'ProductionOnly' -or $machine.AutomaticCheckpointsEnabled) {
         throw 'Expected a running, explicitly named Generation 2 disposable VM with production-only manual checkpoints'

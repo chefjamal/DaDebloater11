@@ -15,7 +15,7 @@ function Get-VerifiedLabMedia([string]$Path,[string]$Expected) {
 }
 
 function Confirm-ProvisioningTarget($Storage,$Drive,$Machines,[string]$Name,[bool]$DiskExists) {
-    if ($Name -cne 'DaDebloater11-Disposable' -or $DiskExists -or ($Machines | Where-Object Name -eq $Name)) {
+    if ($Name -cnotin 'DaDebloater11-Disposable','DaDebloater11-Home' -or $DiskExists -or ($Machines | Where-Object Name -eq $Name)) {
         throw 'Existing VM or disk, or unexpected lab name'
     }
     if ($Storage.FullName -notmatch '^[A-Za-z]:\\' -or $Drive.DriveType -ne 'Fixed' -or

@@ -1,7 +1,10 @@
-# Unreleased
+# Release 09 · 0.32.0 Preview
 
 - Guided setup now starts with an optional step for creating a Windows restore point. It opens System Protection, where Windows asks for admin approval. The app does not create the point or check that one exists.
 - Declining the admin prompt for a Windows page no longer shows an error.
+- Review and setup pop-ups now use the same true-black or light theme as the main window.
+- Simulated tests stop every preset before each write, while applying and while undoing, and require Undo to restore the exact originals. The offline guest test adds twenty killed preset changes and two hard power cuts.
+- The lab helper can run the same offline cycle on a separate Windows 11 Home guest.
 
 # [Release 08 · 0.31.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.31.0-preview)
 

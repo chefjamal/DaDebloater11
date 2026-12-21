@@ -32,6 +32,9 @@ function Invoke-LabCycle {
                     !$Evidence.SignedOut -or $Evidence.Final30 -ne 8030 -or
                     @('PowerRoundTrip','PowerSwitched','PowerPersisted','PowerRestored','SettingsMatched','RulesPersisted','RulesSignOut','RulesRestored','SignOutClean' | Where-Object { $Evidence.Activity30 -notcontains "$_=1" }).Count -or
                     @('StartupRoundTrip','StartupDisabled','StartupControlRan','StartupBlocked','StartupRestored' | Where-Object { $Evidence.Activity30 -notcontains "$_=1" }).Count -or
+                    $Evidence.Crash30 -ne 8030 -or $Evidence.Recover30 -ne 8030 -or $Evidence.PowerCuts -ne 2 -or
+                    @('KillRounds=20','KillsClean=1','CutCount=2','CutsClean=1' | Where-Object { $Evidence.Activity30 -notcontains $_ }).Count -or
+                    !@($Evidence.Activity30 -match '^KillPartial=[1-9]').Count -or !@($Evidence.Activity30 -match '^CutPending=[1-9]').Count -or
                     @($Evidence.Activity30 -match '^NoEffect').Count -or
                     ($Evidence.Contains('Catalog') -and $Evidence.Network30 -ne 8030))) { throw 'Incomplete restart test' }
                 if ($Evidence.Contains('Gaming') -and (!$Evidence.Contains('Preferences') -or

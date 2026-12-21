@@ -4,9 +4,9 @@
 
 The first thing to run on a fresh Windows 11 install. Turn off tips and promotions, remove the apps you don't want, keep startup lean and install your favorites. Every change can be undone.
 
-**[Download for Windows 11 x64](https://github.com/chefjamal/DaDebloater11/releases/download/v0.31.0-preview/DaDebloater11-0.31.0-preview-x64-Unsigned.zip)** &nbsp; · &nbsp; [Release notes](https://github.com/chefjamal/DaDebloater11/releases/latest) &nbsp; · &nbsp; [Verify the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.31.0-preview/DaDebloater11-0.31.0-preview-x64-Unsigned.zip.sha256)
+**[Download for Windows 11 x64](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Unsigned.zip)** &nbsp; · &nbsp; [Release notes](https://github.com/chefjamal/DaDebloater11/releases/latest) &nbsp; · &nbsp; [Verify the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Unsigned.zip.sha256)
 
-**v0.31.0 Preview** &nbsp; · &nbsp; Portable &nbsp; · &nbsp; Unsigned &nbsp; · &nbsp; No admin rights needed &nbsp; · &nbsp; [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+**v0.32.0 Preview** &nbsp; · &nbsp; Portable &nbsp; · &nbsp; Unsigned &nbsp; · &nbsp; No admin rights needed &nbsp; · &nbsp; [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
 </div>
 
@@ -81,10 +81,10 @@ A lower process count alone doesn't prove a performance improvement. Compare sim
 <details>
 <summary><strong>Verify the download</strong></summary>
 
-Run this in PowerShell from the download folder and compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.31.0-preview/DaDebloater11-0.31.0-preview-x64-Unsigned.zip.sha256). Stop if they differ.
+Run this in PowerShell from the download folder and compare the result with the [published SHA-256 checksum](https://github.com/chefjamal/DaDebloater11/releases/download/v0.32.0-preview/DaDebloater11-0.32.0-preview-x64-Unsigned.zip.sha256). Stop if they differ.
 
 ```powershell
-Get-FileHash .\DaDebloater11-0.31.0-preview-x64-Unsigned.zip -Algorithm SHA256
+Get-FileHash .\DaDebloater11-0.32.0-preview-x64-Unsigned.zip -Algorithm SHA256
 ```
 
 The checksum confirms the file contents. This preview has no trusted publisher signature yet. Free code signing is being set up through the SignPath Foundation, as described in the [code signing policy](CODE_SIGNING_POLICY.md).

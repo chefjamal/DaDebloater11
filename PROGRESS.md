@@ -4,6 +4,10 @@
 
 The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-PARTY-NOTICES.md, CODE_SIGNING_POLICY.md, .signpath/artifact-configuration.xml and the manual Release workflow are in place. The owner still has to apply at signpath.org, create the SignPath project, policy and artifact configuration and add the SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID variable. The workflow's unsigned packaging passed a local dry run. The signed path is untested until approval. Add the SignPath attribution to the README with the first signed release, not before. Desktop/Marks.txt matches Simple Icons (CC0).
 
+## 0.32 handoff
+
+0.32 adds the guided setup restore point step, themed pop-ups, interrupted-change coverage and Home support in the lab helper. ReviewChanges merges the MainWindow resources so tokens follow ThemeClick. The guest cycle needs five sign-ins: start, restart, sign-out and two power cuts. Release only after the Pro cycle passes. The Home cycle is separate evidence and stays unverified until its report exists.
+
 ## 0.31 release handoff
 
 PR 1 merged into main and v0.31.0-preview is the latest release, built unsigned by the Release workflow with sign=false. The 0.31.0.0 lab package passed the full offline guest cycle (report 921e0f3b). Guided setup now has five steps. The first opens System Protection through the fixed RestorePoints route. The app stays non-elevated and never reports whether a point exists. Opening that page from setup has not been exercised in a guest.

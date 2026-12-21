@@ -2,7 +2,8 @@
 [CmdletBinding(SupportsShouldProcess,ConfirmImpact='High')]
 param(
     [Parameter(Mandatory)][string]$Iso,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string]$Sha256
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string]$Sha256,
+    [switch]$HomeGuest
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -11,7 +12,7 @@ Set-StrictMode -Version Latest
 $media = Get-VerifiedLabMedia $Iso $Sha256
 Import-Module Hyper-V -ErrorAction Stop
 if ((Get-Service vmms).Status -ne 'Running') { throw 'Hyper-V management service unavailable. Check pending restart.' }
-$name = 'DaDebloater11-Disposable'
+$name = if ($HomeGuest) { 'DaDebloater11-Home' } else { 'DaDebloater11-Disposable' }
 $hostSettings = Get-VMHost
 $directory = Get-Item -LiteralPath $hostSettings.VirtualHardDiskPath
 $diskPath = Join-Path $directory.FullName "$name.vhdx"

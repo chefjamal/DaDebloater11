@@ -7,7 +7,8 @@ internal static class GameTests
     {
         internal readonly Dictionary<Preference, Choice> Values = [];
         internal GameBackup? Journal;
-        internal bool Lose, Conflict, Ignore;
+        internal bool Lose, Conflict, Ignore, PowerLoss;
+        internal sealed class PowerCut : OutOfMemoryException; // Bypasses compensation, like a process that is simply gone.
         internal int Writes, FailAt;
         public Choice Read(Preference id) => Values.GetValueOrDefault(id, Preferences.SupportsDefault(id) ? Choice.Default : Choice.On);
         public SavedChoice? Backup(Preference id) => Conflict ? new(Choice.On, Choice.Off) : null;
@@ -16,6 +17,7 @@ internal static class GameTests
         public void SaveProfile(GameBackup? backup) { if (!Lose) Journal = backup; }
         public void Write(Preference id, Choice value)
         {
+            if (PowerLoss && Writes + 1 == FailAt) throw new PowerCut();
             if (Journal == null) throw new Exception("Missing journal");
             if (!Ignore) Values[id] = value;
             if (++Writes == FailAt) throw new IOException();
@@ -61,6 +63,21 @@ internal static class GameTests
                 check($"Interrupted undo {profile} {i}", Blocked(() => Toggle(store)) && Read(store).Undo);
                 Toggle(store);
                 check($"Retry undo {profile} {i}", start.Matches(Read(store)));
+
+                // Sudden stop before write i, while applying and again while undoing. No cleanup code runs.
+                static bool Cut(Action action) { try { action(); return false; } catch (Fake.PowerCut) { return true; } }
+                store = new Fake { PowerLoss=true, FailAt=i };
+                start = Read(store);
+                bool applying = Cut(() => Toggle(store)) && Read(store).Undo;
+                store.FailAt = 0;
+                Toggle(store);
+                check($"Power loss applying {profile} {i}", applying && start.Matches(Read(store)) && store.Journal == null);
+                Toggle(store);
+                store.FailAt = store.Writes + i;
+                bool undoing = Cut(() => Toggle(store)) && Read(store).Undo;
+                store.FailAt = 0;
+                Toggle(store);
+                check($"Power loss undoing {profile} {i}", undoing && start.Matches(Read(store)) && store.Journal == null);
             }
 
             var f = new Fake { Lose = true };

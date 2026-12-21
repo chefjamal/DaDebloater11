@@ -7,8 +7,8 @@ Published as v0.31.0-preview, unsigned. It adds Driver updates, the OLED redesig
 Next, in order:
 
 1. Trusted signing. The owner applies to SignPath Foundation and adds the repository secret and variable.
-2. A Windows restore point step at the start of guided setup. Implemented after 0.31, not yet released.
-3. Guest coverage for Windows 11 Home, build 26100, another display language, an interrupted change and the five Look & feel switches.
+2. Release 0.32 with the restore point step after the guest cycle passes with killed changes and hard power cuts.
+3. Guest coverage for Windows 11 Home (lab support ready), build 26100, another display language, interrupted app removal and the five Look & feel switches.
 4. Protected deployment, licensing and package availability reviews before a stable release.
 
 ## 0.26 local preview
