@@ -72,13 +72,22 @@ public partial class MainWindow
     {
         if(!CanRun || approvedPreset?.Undo==true || model.CurrentScan is not {} scan)
         { ActivityMessage.Text="Wait for a supported personal scan or undo the active preset first."; return; }
+        // Optional. Windows asks for admin approval itself, so the app cannot tell whether a point was created.
+        var safety=new StackPanel();
+        var restore=new Button { Content="Open System Protection ↗",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,12) };
+        restore.Click+=(_,_)=>OpenTool(ToolDirectory.RestorePoint);
+        safety.Children.Add(restore);
+        if(!ReviewChanges("1 / 5    Create a restore point","Recommended before your first change. Windows opens its own page and may ask for admin approval.",
+            ["1. Select your system drive, usually C:.","2. If Protection is Off, choose Configure and turn it on.","3. Choose Create, enter a name and wait for Windows to confirm.",
+             "A restore point covers system files, drivers and the registry. It does not back up personal files or app data, and it is separate from Undo in this app."],
+            "Choose a preset",safety)) return;
         var first=new StackPanel();
         var level=new ComboBox { ItemsSource=new[]{"Light · tips and prompts","Medium · promotions and privacy",
             "Heavy · Explorer, effects and replay capture"},SelectedIndex=0,Margin=new Thickness(0,8,0,10) };
         first.Children.Add(level);
         var appearance=new CheckBox { Content="Include interface changes",IsChecked=false };
         first.Children.Add(appearance);
-        if(!ReviewChanges("1 / 4    Choose a starting point","Light keeps changes small. Heavy may affect game recording. Nothing runs during setup.",
+        if(!ReviewChanges("2 / 5    Choose a starting point","Light keeps changes small. Heavy may affect game recording. Nothing runs during setup.",
             ["The final step replaces unsaved selections. Undo restores settings separately from apps."],"Choose apps to keep",first)) return;
         var chosen=level.SelectedIndex switch { 2=>GameProfile.Heavy,1=>GameProfile.Medium,_=>GameProfile.Light };
         var keep=new StackPanel();
@@ -89,18 +98,18 @@ public partial class MainWindow
                 var app=ProfileApps.Lookup(item.Family);
                 keep.Children.Add(new CheckBox { IsChecked=true,Tag=item,Content=new TextBlock { Text=app.Name+" · "+app.Impact,MaxWidth=500 } });
             }
-        if(!ReviewChanges("2 / 4    Keep your apps","Checked apps stay installed. Uncheck only to propose removal. Removing an app can erase its data.",
+        if(!ReviewChanges("3 / 5    Keep your apps","Checked apps stay installed. Uncheck only to propose removal. Removing an app can erase its data.",
             keep.Children.Count==0 ? ["No eligible apps available."] : [],"Choose software",keep)) return;
         var remove=keep.Children.OfType<CheckBox>().Where(x=>x.IsChecked==false).Select(x=>(Removal)x.Tag).ToArray();
         var software=new StackPanel();
         foreach(var item in SoftwareCatalog.Find("",null).Take(6))
             software.Children.Add(new CheckBox { Tag=item,Content=item.Name+" · "+item.InstallKind });
-        if(!ReviewChanges("3 / 4    Add essentials","Optional. These replace the install queue for separate review. Machine installs require additional approval.",
+        if(!ReviewChanges("4 / 5    Add essentials","Optional. These replace the install queue for separate review. Machine installs require additional approval.",
             [],"Review setup",software)) return;
         var installs=software.Children.OfType<CheckBox>().Where(x=>x.IsChecked==true).Select(x=>(Software)x.Tag).ToArray();
         var mask=PresetSelection.Defaults(chosen);
         var ids=PresetSelection.Resolve(chosen,appearance.IsChecked==true ? mask : PresetSelection.WithoutAppearance(mask));
-        if(!ReviewChanges("4 / 4    Review setup","Load these choices into Overview. Back up app data first. Use Apply on Overview and review the queue separately under Install apps.",
+        if(!ReviewChanges("5 / 5    Review setup","Load these choices into Overview. Back up app data first. Use Apply on Overview and review the queue separately under Install apps.",
             new[]{ $"{chosen} · {ids.Length} settings · {remove.Length} removals · {installs.Length} installs" }
                 .Concat(remove.Select(r=>"Remove · "+ProfileApps.Lookup(r.Family).Name))
                 .Concat(installs.Select(i=>"Queue · "+i.Name)).Concat(ids.Select(GameProfiles.Label)),"Load choices")) return;

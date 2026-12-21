@@ -1,4 +1,9 @@
-# Release 08 · 0.31.0 Preview
+# Unreleased
+
+- Guided setup now starts with an optional step for creating a Windows restore point. It opens System Protection, where Windows asks for admin approval. The app does not create the point or check that one exists.
+- Declining the admin prompt for a Windows page no longer shows an error.
+
+# [Release 08 · 0.31.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.31.0-preview)
 
 This release replaces the unpublished 0.30 preview and includes its changes below. 0.30 was held back because its Start Recommended and pin controls could not work without admin rights.
 

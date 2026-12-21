@@ -112,6 +112,7 @@ internal static class GameTests
         check("No noncatalog bits",Blocked(()=>PresetSelection.Resolve(GameProfile.Heavy,1UL<<63)));
         check("Gaming masks rejected",Blocked(()=>PresetSelection.Resolve(GameProfile.Focus,1)));
         check("Corrupt mask rejected",Blocked(()=>PresetSelection.Decode([255,2,1])));
+        check("Setup restore point route",ToolDirectory.RestorePoint is { Settings:null,Panel:WindowsPanel.RestorePoints });
         check("All tool routes fixed",ToolDirectory.Items.All(x=>x.Settings==null ||
             x.Settings.All(c=>char.IsAsciiLetterOrDigit(c) || c=='-')));
         check("Direct Game Mode enables absent preference", Preferences.Preview(new Fake(),Preference.GameMode).To==Choice.On);

@@ -23,7 +23,7 @@ The first thing to run on a fresh Windows 11 install. Turn off tips and promotio
 ## First run
 
 1. **Extract the ZIP** and open `DaDebloater11.exe` as a regular user. Keep the files together. If Windows asks for .NET, install the **Desktop Runtime** linked above.
-2. **Wait for the read-only scan.** Pick **Light** on **Overview** for a first pass, or open **Guided setup** for four short steps.
+2. **Wait for the read-only scan.** Pick **Light** on **Overview** for a first pass, or open **Guided setup** for five short steps, starting with a Windows restore point.
 3. **Choose what changes.** Expand **Customize settings** to review each choice. Turn off **Include UI changes** to keep your current look, or choose **Apply settings only** to keep every app installed.
 
 ## Which preset should I use?
