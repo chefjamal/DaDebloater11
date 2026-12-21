@@ -28,6 +28,8 @@ function Invoke-LabCycle {
                     $Evidence.Activity30 -notcontains 'Drift=0' -or
                     $Evidence.Activity30 -notcontains 'Applied=1' -or
                     $Evidence.Activity30 -notcontains 'Removed=1' -or $Evidence.Activity30 -notcontains 'AppRestored=1' -or
+                    $Evidence.Activity30 -notcontains 'StayedRemoved=1' -or
+                    @('StartupRoundTrip','StartupDisabled','StartupControlRan','StartupBlocked','StartupRestored' | Where-Object { $Evidence.Activity30 -notcontains "$_=1" }).Count -or
                     @($Evidence.Activity30 -match '^NoEffect').Count -or
                     ($Evidence.Contains('Catalog') -and $Evidence.Network30 -ne 8030))) { throw 'Incomplete restart test' }
                 if ($Evidence.Contains('Gaming') -and (!$Evidence.Contains('Preferences') -or

@@ -74,34 +74,35 @@ internal static class Program
             if (window.Current.ProcessId != pid) return step;
             step = 5;
             var nav = window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "Nav"));
-            string[] pages = preferences ? ["Optimize","Install apps","Gaming","Overview"] :
-                export ? ["Performance","Gaming","Overview"] : ["Background","Install apps","Overview"];
+            // Control names, not visible labels, so page renames never break navigation.
+            string[] pages = preferences ? ["OptimizePage","InstallPage","GamingPage","OverviewPage"] :
+                export ? ["PerformancePage","GamingPage","OverviewPage"] : ["BackgroundPage","InstallPage","OverviewPage"];
             foreach (var page in pages)
             {
                 var target = nav.FindFirst(TreeScope.Descendants, new AndCondition(
                     new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
-                    new PropertyCondition(AutomationElement.NameProperty, page)));
+                    new PropertyCondition(AutomationElement.AutomationIdProperty, page)));
                 var item = (SelectionItemPattern)target.GetCurrentPattern(SelectionItemPattern.Pattern);
                 if (item.Current.IsSelected) return step;
                 item.Select();
                 if (!SpinWait.SpinUntil(() => item.Current.IsSelected && app.Responding, 5000)) return step;
-                if (page == "Optimize")
+                if (page == "OptimizePage")
                 {
                     if (!PreferenceProbe.RoundTrip(window,ref step)) return step;
                     step = 5;
                 }
-                else if (page == "Install apps" && preferences)
+                else if (page == "InstallPage" && preferences)
                 {
                     step = 120;
                     if (!PreferenceProbe.CancelInstall(window)) return step;
                     step = 5;
                 }
-                else if (page == "Gaming" && gaming)
+                else if (page == "GamingPage" && gaming)
                 {
                     if (!PreferenceProbe.Gaming(window, ref step)) return step;
                     step = 5;
                 }
-                else if (page == "Performance")
+                else if (page == "PerformancePage")
                 {
                     if (!ExportSample(window, ref step)) return step;
                     step = 5;

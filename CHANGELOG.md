@@ -1,6 +1,7 @@
 # 0.31.0 development
 
 - Added **Driver updates**. It lists the GPU, CPU, chipset, drives, network, audio and BIOS with current drivers and drive firmware, flags problems, generic display drivers and aging maker drivers, optionally asks Windows Update for driver offers and links each part to its maker's official tool.
+- The offline guest test now removes and restores up to two reviewed inbox apps across a restart and proves that a disabled startup entry stays off at sign-in. Navigation items expose stable automation IDs.
 - Redesigned the interface for readability on true-black OLED. Navigation is grouped into Clean up, Personalize, System and Extras. Optimize is now **Settings**, App inventory is **Apps & startup**, Background is **Running now** and Customize Preferences is **Look & feel**. Secondary text uses a solid high-contrast color instead of transparency, settings rows and preset checkboxes are larger, Overview lists choices in two columns and Tools search has a hint. Light theme follows the same color tokens.
 
 # [Release 08 · 0.30.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.30.0-preview)

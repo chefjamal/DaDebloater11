@@ -1,4 +1,5 @@
 using DaDebloater11;
+using System.Collections.Immutable;
 using Microsoft.Win32;
 using System.IO;
 using System.Net.Http;
@@ -19,6 +20,30 @@ internal static class ReleaseProbe
     static GamePlan Plan(GameProfile id)=>PersonalSettings.ReviewPreset(id,PresetSelection.Defaults(id));
     static int Tip()=>Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager",
         "SubscribedContent-338389Enabled",null) switch {null=>-1,int n=>n,_=>throw new InvalidDataException()};
+
+    // Fixed, reviewed families only. Low-impact inbox apps first so a clean guest always has a target.
+    static readonly string[] RemovalTargets = [
+        "Microsoft.BingNews_8wekyb3d8bbwe", "Microsoft.BingWeather_8wekyb3d8bbwe", "Microsoft.Getstarted_8wekyb3d8bbwe",
+        "Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe", "Microsoft.WindowsAlarms_8wekyb3d8bbwe",
+        "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe", "Microsoft.ZuneVideo_8wekyb3d8bbwe"];
+    const string RunPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
+    const string ApprovedPath=@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    // Both names are StartupCatalog keys. The seeded commands only create an empty marker file.
+    const string Blocked="Everything", Control="ZoomIt";
+    static string Markers(string tag)=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),tag,"Startup");
+    static string Marker(string tag,string name)=>Path.Combine(Markers(tag),name+".ran");
+    static byte[]? Approval(string name)
+    {
+        using var key=Registry.CurrentUser.OpenSubKey(ApprovedPath);
+        return key?.GetValue(name) switch { null=>null, byte[] b=>b, _=>throw new InvalidDataException() };
+    }
+    static StartupReview Startup(string name)=>PersonalSettings.StartupList().Single(r=>r.Item.Key==name);
+    static HashSet<string> Packages()
+    {
+        var pc=new WindowsScanner().ScanAsync(default).GetAwaiter().GetResult();
+        if(pc.Apps==null) throw new InvalidDataException();
+        return pc.Apps.Entries.Where(e=>e.Source==Source.Package).Select(e=>e.Family).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
 
     public static int Run(string mode,string tag)
     {
@@ -101,9 +126,11 @@ internal static class ReleaseProbe
                 }
                 Record("Step",3);
                 var pc=new WindowsScanner().ScanAsync(default).GetAwaiter().GetResult();
-                var apps=ProfileApps.Candidates(pc,GameProfile.Light,DateOnly.FromDateTime(DateTime.Today));
+                var apps=ProfileApps.Candidates(pc,GameProfile.Heavy,DateOnly.FromDateTime(DateTime.Today));
                 Record("Eligible",apps.Length);
-                var target=apps.FirstOrDefault(x=>x.Family is "Microsoft.BingNews_8wekyb3d8bbwe" or "Microsoft.BingWeather_8wekyb3d8bbwe" or "Microsoft.Getstarted_8wekyb3d8bbwe");
+                // Up to two low-impact apps from a fixed list. Clean installs keep several of these inbox apps.
+                var targets=RemovalTargets.Select(f=>apps.FirstOrDefault(a=>a.Family==f)).OfType<Removal>().Take(2).ToImmutableArray();
+                if(targets.IsEmpty) return 816;
                 Thread.Sleep(15000);
                 var before=Sample();
                 history.Record(before,false);
@@ -114,21 +141,41 @@ internal static class ReleaseProbe
                 PersonalSettings.ApplyGame(heavy);
                 if(Tip()!=0 || !Plan(GameProfile.Heavy).Undo) return 809;
                 Record("Applied",1);
-                if(target!=null)
-                {
-                    try
-                    {
-                        PersonalSettings.ApplyWithApps(GameProfile.Light,null,[target],_=>{});
-                        Record("Removed",PersonalSettings.RecoveryList().Contains(target) ? 1 : 0);
-                    }
-                    catch(Exception ex) when(ex is not OutOfMemoryException) { Record("RemovalFailed",1); }
-                }
+                PersonalSettings.ApplyWithApps(GameProfile.Heavy,null,targets,_=>{});
+                var recovery=PersonalSettings.RecoveryList();
+                var left=Packages();
+                if(targets.Any(t=>!recovery.Contains(t) || left.Contains(t.Family))) return 817;
+                Record("RemovedCount",targets.Length);
+                Record("Removed",1);
                 Thread.Sleep(15000);
                 var immediate=Sample();
                 history.Record(immediate,true);
                 Metric("Immediate",immediate);
                 key.SetValue("Pair",history.Current!.Revision.ToByteArray());
                 Record("Step",5);
+                // Startup approval: one seeded entry is disabled, the other stays enabled as a sign-in control.
+                if(Directory.Exists(Markers(tag))) return 818;
+                using(var run=Registry.CurrentUser.CreateSubKey(RunPath))
+                {
+                    if(run.GetValue(Blocked)!=null || run.GetValue(Control)!=null || Approval(Blocked)!=null || Approval(Control)!=null) return 818;
+                    Directory.CreateDirectory(Markers(tag));
+                    foreach(var name in new[]{Control,Blocked})
+                        run.SetValue(name,$"\"{Path.Combine(Environment.SystemDirectory,"cmd.exe")}\" /d /c type nul > \"{Marker(tag,name)}\"",RegistryValueKind.String);
+                }
+                Record("StartupSeeded",1);
+                var first=Startup(Blocked);
+                if(first.Undo || !first.Available || first.State!="Enabled at sign-in") return 819;
+                PersonalSettings.ToggleStartup(first);
+                var off=Startup(Blocked);
+                if(!off.Undo || off.State!="Disabled here" || Approval(Blocked) is not [3,..]) return 820;
+                PersonalSettings.ToggleStartup(off);
+                if(Startup(Blocked)!=first || Approval(Blocked)!=null) return 821;
+                Record("StartupRoundTrip",1);
+                PersonalSettings.ToggleStartup(first);
+                var control=Startup(Control);
+                if(!Startup(Blocked).Undo || control.Undo || !control.Available || Approval(Control)!=null) return 822;
+                Record("StartupDisabled",1);
+                Record("Step",6);
                 return 8030;
             }
             if(mode!="After30") return 810;
@@ -140,6 +187,23 @@ internal static class ReleaseProbe
             var rebooted=Sample();
             history.Record(rebooted,true);
             Metric("Reboot",rebooted);
+            // The control entry proves Explorer processed Run at this sign-in. The disabled one must not have run.
+            if(!SpinWait.SpinUntil(()=>File.Exists(Marker(tag,Control)),120000)) return 823;
+            Record("StartupControlRan",1);
+            Thread.Sleep(10000);
+            if(File.Exists(Marker(tag,Blocked))) return 824;
+            Record("StartupBlocked",1);
+            var kept=Startup(Blocked);
+            if(!kept.Undo || kept.State!="Disabled here") return 825;
+            PersonalSettings.ToggleStartup(kept);
+            if(Approval(Blocked)!=null || Startup(Blocked).Undo) return 826;
+            using(var run=Registry.CurrentUser.CreateSubKey(RunPath)) { run.DeleteValue(Blocked); run.DeleteValue(Control); }
+            Directory.Delete(Markers(tag),true);
+            Record("StartupRestored",1);
+            var removed=PersonalSettings.RecoveryList();
+            if(removed.Length!=(int)key.GetValue("RemovedCount")! || removed.Length==0) return 827;
+            if(removed.Any(r=>Packages().Contains(r.Family))) return 828;
+            Record("StayedRemoved",1);
             var undoPlan=Plan(GameProfile.Heavy);
             if(!undoPlan.Undo || Tip()!=0) return 812;
             Record("Drift",undoPlan.Changes.Count(c=>c.From!=Choice.Off));
@@ -148,11 +212,14 @@ internal static class ReleaseProbe
             if(restored.Undo || !restored.Backup.Originals.SequenceEqual(undoPlan.Backup.Originals) ||
                 Tip()!=(int)key.GetValue("TipOriginal")!) return 813;
             Record("SettingsRestored",1);
-            foreach(var item in PersonalSettings.RecoveryList())
+            foreach(var item in removed)
             {
-                try { PersonalSettings.RestoreApp(item); Record("AppRestored",1); }
-                catch(Exception ex) when(ex is not OutOfMemoryException) { Record("RestoreUnavailable",1); }
+                try { PersonalSettings.RestoreApp(item); }
+                catch(Exception ex) when(ex is not OutOfMemoryException) { Record("RestoreUnavailable",1); Record("ErrorCode",ex.HResult); return 829; }
             }
+            var back=Packages();
+            if(!PersonalSettings.RecoveryList().IsEmpty || removed.Any(r=>!back.Contains(r.Family))) return 829;
+            Record("AppRestored",1);
             history.Clear();
             if(new PersonalSettings.ActivityStore().Read()!=null) return 814;
             Record("Cleared",1);

@@ -186,26 +186,26 @@
    </StackPanel>
    <ListBox x:Name="Nav" SelectedIndex="0" Background="Transparent" BorderThickness="0" Margin="10,0" SelectionChanged="Navigate"
             ItemContainerStyle="{StaticResource NavStyle}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-    <ListBoxItem x:Name="OverviewPage" Tag="&#xE80F;" Content="Overview"/>
+    <ListBoxItem x:Name="OverviewPage" AutomationProperties.AutomationId="OverviewPage" Tag="&#xE80F;" Content="Overview"/>
     <ListBoxItem Style="{StaticResource NavHeader}" Content="CLEAN UP"/>
-    <ListBoxItem x:Name="OptimizePage" Tag="&#xE9E9;" Content="Settings"/>
-    <ListBoxItem x:Name="DebloatPage" Tag="&#xE71D;" Content="Apps &amp; startup"/>
-    <ListBoxItem x:Name="BackgroundPage" Tag="&#xE9D9;" Content="Running now"/>
+    <ListBoxItem x:Name="OptimizePage" AutomationProperties.AutomationId="OptimizePage" Tag="&#xE9E9;" Content="Settings"/>
+    <ListBoxItem x:Name="DebloatPage" AutomationProperties.AutomationId="DebloatPage" Tag="&#xE71D;" Content="Apps &amp; startup"/>
+    <ListBoxItem x:Name="BackgroundPage" AutomationProperties.AutomationId="BackgroundPage" Tag="&#xE9D9;" Content="Running now"/>
     <ListBoxItem Style="{StaticResource NavHeader}" Content="PERSONALIZE"/>
-    <ListBoxItem x:Name="CustomPage" Tag="&#xE790;" Content="Look &amp; feel"/>
-    <ListBoxItem x:Name="PrivacyPage" Tag="&#xE72E;" Content="Privacy"/>
+    <ListBoxItem x:Name="CustomPage" AutomationProperties.AutomationId="CustomPage" Tag="&#xE790;" Content="Look &amp; feel"/>
+    <ListBoxItem x:Name="PrivacyPage" AutomationProperties.AutomationId="PrivacyPage" Tag="&#xE72E;" Content="Privacy"/>
     <ListBoxItem Style="{StaticResource NavHeader}" Content="SYSTEM"/>
-    <ListBoxItem x:Name="InfoPage" Tag="&#xE950;" Content="PC Info"/>
-    <ListBoxItem x:Name="DriverPage" Tag="&#xE7F8;" Content="Driver updates"/>
-    <ListBoxItem x:Name="ToolkitPage" Tag="&#xE90F;" Content="Tools"/>
+    <ListBoxItem x:Name="InfoPage" AutomationProperties.AutomationId="InfoPage" Tag="&#xE950;" Content="PC Info"/>
+    <ListBoxItem x:Name="DriverPage" AutomationProperties.AutomationId="DriverPage" Tag="&#xE7F8;" Content="Driver updates"/>
+    <ListBoxItem x:Name="ToolkitPage" AutomationProperties.AutomationId="ToolkitPage" Tag="&#xE90F;" Content="Tools"/>
     <ListBoxItem Style="{StaticResource NavHeader}" Content="EXTRAS"/>
-    <ListBoxItem x:Name="InstallPage" Tag="&#xE896;" Content="Install apps"/>
-    <ListBoxItem x:Name="ReviewPage" Style="{StaticResource SubPage}" Tag="&#xE9D5;" Content="Review plan"/>
-    <ListBoxItem x:Name="DiagnosticsPage" Style="{StaticResource SubPage}" Tag="&#xE9D9;" Content="Diagnostics"/>
-    <ListBoxItem x:Name="HistoryPage" Style="{StaticResource SubPage}" Tag="&#xE81C;" Content="Session log"/>
-    <ListBoxItem x:Name="NetworkPage" Style="{StaticResource SubPage}" Tag="&#xE774;" Content="Network"/>
-    <ListBoxItem x:Name="HealthPage" Style="{StaticResource SubPage}" Tag="&#xE95E;" Content="Windows health"/>
-    <ListBoxItem x:Name="RepairsPage" Style="{StaticResource SubPage}" Tag="&#xE90F;" Content="Repairs"/>
+    <ListBoxItem x:Name="InstallPage" AutomationProperties.AutomationId="InstallPage" Tag="&#xE896;" Content="Install apps"/>
+    <ListBoxItem x:Name="ReviewPage" AutomationProperties.AutomationId="ReviewPage" Style="{StaticResource SubPage}" Tag="&#xE9D5;" Content="Review plan"/>
+    <ListBoxItem x:Name="DiagnosticsPage" AutomationProperties.AutomationId="DiagnosticsPage" Style="{StaticResource SubPage}" Tag="&#xE9D9;" Content="Diagnostics"/>
+    <ListBoxItem x:Name="HistoryPage" AutomationProperties.AutomationId="HistoryPage" Style="{StaticResource SubPage}" Tag="&#xE81C;" Content="Session log"/>
+    <ListBoxItem x:Name="NetworkPage" AutomationProperties.AutomationId="NetworkPage" Style="{StaticResource SubPage}" Tag="&#xE774;" Content="Network"/>
+    <ListBoxItem x:Name="HealthPage" AutomationProperties.AutomationId="HealthPage" Style="{StaticResource SubPage}" Tag="&#xE95E;" Content="Windows health"/>
+    <ListBoxItem x:Name="RepairsPage" AutomationProperties.AutomationId="RepairsPage" Style="{StaticResource SubPage}" Tag="&#xE90F;" Content="Repairs"/>
    </ListBox>
   </DockPanel>
   <DockPanel Grid.Column="1" Margin="20,16,20,12">

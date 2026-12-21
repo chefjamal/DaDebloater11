@@ -151,7 +151,7 @@ foreach ($receipt in 'Pending','ProfilesRestoredAndSamplesVerified') {
     else { & $cycle }
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after gaming test' }
 }
-foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog','Restart','Network','NoEffect','AppUndo','Persistence','Drift') {
+foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog','Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
         Preferences='TenRestoredAndInstallCanceled'; Outcome='Incomplete'; Broker='NotRun'
@@ -159,7 +159,8 @@ foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','
         Catalog=@(Get-ExpectedCatalog | ForEach-Object { [pscustomobject]@{Id=$_;ExitCode=0} })
         Disconnected=$true; Batch='BothInstalledAndRemoved'
         Rebooted=$true; Before30=8030; After30=8030; Network30=8030
-        Activity30=@('Applied=1','Removed=1','AppRestored=1','Drift=0','Persistence=1','SettingsRestored=1','Cleared=1')
+        Activity30=@('Applied=1','Removed=1','AppRestored=1','Drift=0','Persistence=1','SettingsRestored=1','Cleared=1',
+            'StayedRemoved=1','StartupRoundTrip=1','StartupDisabled=1','StartupControlRan=1','StartupBlocked=1','StartupRestored=1')
     }
     switch ($fault) {
         'Restart' { $record.Rebooted=$false }
@@ -168,6 +169,9 @@ foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','
         'AppUndo' { $record.Activity30[2]='RestoreUnavailable=1' }
         'Drift' { $record.Activity30[3]='Drift=1' }
         'Persistence' { $record.Activity30[4]='Persistence=0' }
+        'StartupRan' { $record.Activity30[11]='StartupBlocked=0' }
+        'NoControl' { $record.Activity30=@($record.Activity30 | Where-Object { $_ -cne 'StartupControlRan=1' }) }
+        'AppReturned' { $record.Activity30[7]='StayedRemoved=0' }
         'Partial' { $record.Installers=@('Code-InstalledRemoved') }
         'Batch' { $record.Batch='Pending' }
         'MissingCatalog' { $record.Remove('Catalog') }
@@ -179,7 +183,7 @@ foreach ($fault in 'None','Partial','Duplicate','WrongId','Failed','Connected','
     }
     if ($fault -eq 'None') { & $cycle }
     elseif ($fault -eq 'Partial') { Assert-ProvisioningBlock $cycle 'Missing software recovery evidence' }
-    elseif ($fault -in 'Restart','Network','NoEffect','AppUndo','Persistence','Drift') { Assert-ProvisioningBlock $cycle 'Incomplete restart test' }
+    elseif ($fault -in 'Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned') { Assert-ProvisioningBlock $cycle 'Incomplete restart test' }
     elseif ($fault -in 'Batch','MissingCatalog') { Assert-ProvisioningBlock $cycle 'Missing batch recovery evidence' }
     else { Assert-ProvisioningBlock $cycle 'Incomplete WinGet catalog verification' }
     if ($record.Rollback -ne 'BaselineVerified' -or ($record.Outcome -eq 'DesktopCycleVerified') -ne ($fault -eq 'None')) {

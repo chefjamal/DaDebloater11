@@ -160,7 +160,7 @@ if($Verify030 -and $signer.Version -ne '0.30.0.0'){throw 'Expected 0.30 lab pack
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
-if ($Verify030) { $steps += ', offline preference tests, removal of one eligible News, Weather or Tips package, samples, guest reboot and Undo'
+if ($Verify030) { $steps += ', offline preference tests, removal of up to two reviewed inbox apps, two seeded startup entries with one disabled, samples, guest reboot, startup and removal persistence checks, app restoration and Undo'
     if($OnlineCatalog){ $steps += ', GitHub release lookup and Cloudflare and Google ping tests' }
 }
 if ($VerifyGaming) { $steps += ' with two gaming profiles, Undo and two 10-second guest samples' }

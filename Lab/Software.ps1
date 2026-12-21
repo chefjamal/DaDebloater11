@@ -42,7 +42,7 @@ $guestSoftware = {
     $task = "$base-$mode"
     $action = New-ScheduledTaskAction -Execute $probe -WorkingDirectory $dir -Argument "$mode $($id.User.Value) $token"
     $principal = New-ScheduledTaskPrincipal -UserId $id.Name -LogonType Interactive -RunLevel Limited
-    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {22} 'Before30' {12} default {6} }
+    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {22} 'Before30' {14} 'After30' {10} default {6} }
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries
     $null = Register-ScheduledTask -TaskName $task -Principal $principal -Action $action -Settings $settings
     try {
