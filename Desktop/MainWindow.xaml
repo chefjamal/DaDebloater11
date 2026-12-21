@@ -182,7 +182,7 @@
    </StackPanel>
    <StackPanel DockPanel.Dock="Bottom" Margin="22,10,12,22">
     <CheckBox x:Name="ThemeSwitch" Style="{StaticResource Switch}" Content="Light theme" Click="ThemeClick"/>
-    <TextBlock Text="0.30   /   Preview" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+    <TextBlock x:Name="VersionLabel" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
    </StackPanel>
    <ListBox x:Name="Nav" SelectedIndex="0" Background="Transparent" BorderThickness="0" Margin="10,0" SelectionChanged="Navigate"
             ItemContainerStyle="{StaticResource NavStyle}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">

@@ -156,7 +156,7 @@ function Test-GuestBaseline {
     }
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag,([bool]$VerifyExport)
 }
-if($Verify030 -and $signer.Version -ne '0.30.0.0'){throw 'Expected 0.30 lab package'}
+if($Verify030 -and $signer.Version -notin '0.30.0.0','0.31.0.0'){throw 'Expected 0.30 or 0.31 lab package'}
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }

@@ -10,6 +10,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var version=typeof(MainWindow).Assembly.GetName().Version!;
+        VersionLabel.Text=$"{version.Major}.{version.Minor:00}   /   Preview";
         DataContext = model;
         BuildTools();
         LoadHistory();

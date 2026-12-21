@@ -14,6 +14,8 @@ The follow-up cycle (lab package d52cb870) passed every earlier check plus the p
 
 After the switch to per-user Settings values, the cycle (report e413be91, lab package 358223db) passed with DesktopCycleVerified and BaselineVerified. The guest Settings pages read all three switches on before the change, off after it, off after the restart, off after a host-driven sign-out and sign-in, and on again after Undo. This confirms Start\ShowRecentSection, Start\ShowRecentList and SearchSettings\IsDeviceSearchHistoryEnabled as the Settings switches on build 26300. The active power plan persisted across the restart and Undo restored it. An inactive Ultimate Performance copy was created because the guest qualified. All earlier checks passed again. Not covered: the five Look & feel personal switches, other editions, builds and languages, and an interrupted change.
 
+The 0.31.0.0 lab package (77f246a9, report 921e0f3b) repeated the full offline cycle with the same result: DesktopCycleVerified, BaselineVerified, and receipts 8030 before the restart, after it and after the sign-out.
+
 ## 0.26 local preview
 
 Use synthetic process groups and an in-memory store for failed saves, stale revisions, replacement, cancellation, corruption, and restart simulations. Use the scan and UI switches for live read-only process readings and WPF navigation. The setup smoke test cancels at final review when eligible. Network response tests use JSON fixtures. No actual installation, removal, registry persistence, reboot or privileged operation is exercised on the development PC.

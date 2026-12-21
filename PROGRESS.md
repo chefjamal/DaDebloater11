@@ -14,6 +14,8 @@ The OLED redesign keeps every page, control name and navigation target. Only vis
 
 ## 0.30 validation handoff
 
+The owner decided on 2026-12-21 not to publish 0.30. Its Start policy buttons and pin editing always fail on real PCs (82c4f84). The next public release is 0.31. Remaining 0.31 steps: bump Directory.Build.props and the MSIX identity together, give the lab a 0.31 guard in place of Verify030 (it requires a 0.30.0.0 package), rerun the offline guest cycle on the bumped build, refresh the README feature table, download link and screenshots, then build the release through the SignPath workflow or as an unsigned draft.
+
 The 0.30 ZIP from 29c9d62 is built but unpublished. The owner holds the release until the full guest cycle passes. The first Claude-run cycle failed at the activity comparison because the guest uses Dynamic Memory. The sampler fix follows 29c9d62. Rebuild the Lab pair from the fixed commit, restore checkpoint DaDebloater11-7004eaea2eca4832b0ade51e257b4611 and rerun with `-Verify030 -Reuse030 -OnlineCatalog -OnlineBatch`. Hyper-V queries need an elevated host window. Rebuild the public ZIP from the passing commit.
 
 ## 0.26 local preview
