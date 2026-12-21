@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.png" width="96" alt="DaDebloater11 icon">
+
 # DaDebloater11
 
 The first thing to run on a fresh Windows 11 install. Turn off tips and promotions, remove the apps you don't want, keep startup lean and install your favorites. You review every change first, and settings can be undone.

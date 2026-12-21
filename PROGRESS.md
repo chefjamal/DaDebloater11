@@ -6,6 +6,8 @@ The owner chose the MIT license and SignPath Foundation signing. LICENSE, THIRD-
 
 ## 0.32 handoff
 
+Unreleased on main: Desktop/App.ico and docs/icon.png are drawn by Release/New-AppIcon.ps1 from the sidebar logo, and the MSIX tiles share the drawing code. Ten marks from Simple Icons 16.41.0 were added. That set has no match for the other 180 entries, so they keep category symbols.
+
 v0.32.0-preview is published. The README links both downloads, uses 0.32 screenshots and lists what is untested. Bug and idea forms live in .github/ISSUE_TEMPLATE. Update the README version, file links and screenshots with each release.
 
 SignPath readiness: all project binaries share the product name DaDebloater11 and a product version without the commit hash. The artifact configuration enforces both through the version parameter that release.yml passes. The signed path is still untested. The owner has not applied yet, because SignPath requires verifiable reputation.

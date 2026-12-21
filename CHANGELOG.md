@@ -1,3 +1,8 @@
+# Unreleased
+
+- The app now has its own icon in Explorer, the taskbar and the window title. The Windows package tiles use the same logo.
+- Install apps shows brand or publisher logos for 320 of its 500 entries, up from 310. The rest keep their category symbol because no openly licensed logo is available.
+
 # [Release 09 · 0.32.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.32.0-preview)
 
 - Guided setup now starts with an optional step for creating a Windows restore point. It opens System Protection, where Windows asks for admin approval. The app does not create the point or check that one exists.

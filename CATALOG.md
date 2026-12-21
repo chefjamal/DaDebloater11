@@ -2,7 +2,7 @@
 
 ## 0.30 Install apps
 
-[Browse all 500 apps](docs/catalog-030.md). The Open Source filter spans 322 entries across the existing categories. There are 219 machine-scope entries. Each installation still requires review. Brand and publisher symbols are bundled locally where available, with a category icon for the remaining rows.
+[Browse all 500 apps](docs/catalog-030.md). The Open Source filter spans 322 entries across the existing categories. There are 219 machine-scope entries. Each installation still requires review. Brand and publisher symbols are bundled locally where available, with a category icon for the remaining rows. 320 of the 500 entries have a brand or publisher symbol.
 
 
 ## 0.26 local preview

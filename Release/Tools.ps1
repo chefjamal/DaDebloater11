@@ -21,24 +21,40 @@ function Get-PackagingTools {
     return $bin
 }
 
-function New-TileAssets([string]$folder) {
+# The sidebar logo: three stacked layers on the accent color. Small sizes drop a layer so the shape stays readable.
+function New-AppBitmap([int]$size) {
     Add-Type -AssemblyName System.Drawing
+    $bitmap = [Drawing.Bitmap]::new($size,$size)
+    $canvas = [Drawing.Graphics]::FromImage($bitmap)
+    $small = $size -le 24
+    $fill = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(92,230,195))
+    $pen = [Drawing.Pen]::new([Drawing.Color]::FromArgb(3,32,26),[single]($small ? 3.6 : 2.5))
+    $shape = [Drawing.Drawing2D.GraphicsPath]::new()
+    try {
+        $canvas.SmoothingMode = 'AntiAlias'
+        $canvas.PixelOffsetMode = 'HighQuality'
+        $canvas.ScaleTransform($size/32,$size/32)
+        foreach ($corner in @(0,0,180),@(14,0,270),@(14,14,0),@(0,14,90)) { $shape.AddArc($corner[0],$corner[1],18,18,$corner[2],90) }
+        $shape.CloseFigure()
+        $canvas.FillPath($fill,$shape)
+        $pen.LineJoin = $pen.StartCap = $pen.EndCap = 'Round'
+        $layers = $small ? @(@(5,11.5,16,6.5,27,11.5,16,16.5,5,11.5),@(5,19.5,16,24.5,27,19.5)) :
+            @(@(7,10.5,15,7.5,23,10.5,15,14.5,7,10.5),@(7,15.5,15,19.5,23,15.5),@(7,20.5,15,24.5,23,20.5))
+        foreach ($layer in $layers) {
+            $shift = $small ? 0 : 1
+            $points = for ($i = 0; $i -lt $layer.Count; $i += 2) { [Drawing.PointF]::new($layer[$i]+$shift,$layer[$i+1]) }
+            if ($layer.Count -gt 6) { $canvas.DrawPolygon($pen,[Drawing.PointF[]]$points[0..3]) } else { $canvas.DrawLines($pen,[Drawing.PointF[]]$points) }
+        }
+        return $bitmap
+    } finally { $canvas.Dispose(); $pen.Dispose(); $fill.Dispose(); $shape.Dispose() }
+}
+
+function New-TileAssets([string]$folder) {
     $null = New-Item -ItemType Directory -Path $folder
     foreach ($item in @{StoreLogo=50;Tile=150;App=44}.GetEnumerator()) {
-        $size = $item.Value
-        $bitmap = [Drawing.Bitmap]::new($size,$size)
-        $canvas = [Drawing.Graphics]::FromImage($bitmap)
-        $pen = [Drawing.Pen]::new([Drawing.Color]::FromArgb(100,233,206),[single]10)
-        try {
-            $canvas.SmoothingMode = 'AntiAlias'
-            $canvas.ScaleTransform($size/100,$size/100)
-            $canvas.Clear([Drawing.Color]::FromArgb(19,39,55))
-            $canvas.DrawArc($pen,12,22,56,56,-90,180)
-            $canvas.DrawLines($pen,[Drawing.Point[]]@([Drawing.Point]::new(40,22),[Drawing.Point]::new(23,22),[Drawing.Point]::new(23,78),[Drawing.Point]::new(40,78)))
-            $pen.Color = [Drawing.Color]::White
-            $canvas.DrawLine($pen,84,22,84,78)
-            $bitmap.Save((Join-Path $folder ($item.Key+'.png')),[Drawing.Imaging.ImageFormat]::Png)
-        } finally { $canvas.Dispose(); $bitmap.Dispose(); $pen.Dispose() }
+        $bitmap = New-AppBitmap $item.Value
+        try { $bitmap.Save((Join-Path $folder ($item.Key+'.png')),[Drawing.Imaging.ImageFormat]::Png) }
+        finally { $bitmap.Dispose() }
     }
 }
 

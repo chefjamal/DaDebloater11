@@ -64,7 +64,8 @@ static class Smoke
                 var presetRows = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("PickRows");
                 bool presetOk = liveOk && SoftwareCatalog.Items.All(a => new AppMark { Label=a.Name }.Child != null);
                 presetOk &= new AppMark { Label="Steam" }.Child is Viewbox &&
-                    new AppMark { Label="VLC media player" }.Child is Viewbox;
+                    new AppMark { Label="VLC media player" }.Child is Viewbox &&
+                    new AppMark { Label="Dolphin Emulator" }.Child is Viewbox && new AppMark { Label="digiKam" }.Child is Viewbox;
                 foreach (var (name,size) in new[] { ("LightPreset",6),("MediumPreset",16),("HeavyPreset",33) })
                 {
                     var button = (Button)window.FindName(name);
