@@ -1,5 +1,9 @@
 # Test matrix
 
+## 0.30 guest cycle · 2026-12-21
+
+Commit 29c9d62 ran in the authorized guest on build 26300 with the reused 0.30 checkpoint. Initial, upgrade and recovery launches passed. Before30 verified 39 individual settings and the Light, Medium and Heavy presets (6, 14 and 31 changes). Diagnostic-based offers (preference 36) was unreadable in the guest and correctly excluded. The run stopped at step 4 with receipt 815 when the second activity sample failed. The guest uses Hyper-V Dynamic Memory, so total physical memory changed between readings and the sampler rejected the set. Rollback was verified. Online checks did not run. Samples now report the largest total and keep per-reading bounds. Rerun the full cycle before publishing 0.30.
+
 ## 0.26 local preview
 
 Use synthetic process groups and an in-memory store for failed saves, stale revisions, replacement, cancellation, corruption, and restart simulations. Use the scan and UI switches for live read-only process readings and WPF navigation. The setup smoke test cancels at final review when eligible. Network response tests use JSON fixtures. No actual installation, removal, registry persistence, reboot or privileged operation is exercised on the development PC.

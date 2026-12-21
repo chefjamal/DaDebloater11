@@ -50,6 +50,12 @@ internal static class WorkloadTests
             (ms,_)=>{check("Two-second sampling interval",ms==2000);return Task.CompletedTask;},times.Add,default);
         check("Discard warmup and average five samples",first.Cpu==30 && first.Used==300 && first.Processes==3 &&
             times.SequenceEqual([0,2,4,6,8,10]));
+        int step=0;
+        var dynamic=await WorkloadSampler.Run(()=>{ int i=step++; return Task.FromResult(new LiveReading(5,400+i*100,i<3 ? 4096 : 8192,[new("Shell",1,1)])); },
+            (_,_)=>Task.CompletedTask,_=>{},default);
+        check("Dynamic memory total changes between readings",dynamic.Total==8192 && dynamic.Used==700 && dynamic.Used<=dynamic.Total);
+        Reject("Reading above its own total",()=>ActivitySnapshot.Measure(
+            [..Enumerable.Repeat(new LiveReading(1,100,1000,[new("A",1,0)]),4),new LiveReading(1,2000,1000,[new("A",1,0)])],DateTimeOffset.UtcNow));
         var after=first with { Names=new() { ["Shell"]=1,["Chat"]=2 },At=first.At.AddHours(1),Cpu=null };
         var store=new FakeStore();
         var session=new ActivityHistory(store);

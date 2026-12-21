@@ -1,5 +1,9 @@
 # Public preview handoff
 
+## 0.30 validation handoff
+
+The 0.30 ZIP from 29c9d62 is built but unpublished. The owner holds the release until the full guest cycle passes. The first Claude-run cycle failed at the activity comparison because the guest uses Dynamic Memory. The sampler fix follows 29c9d62. Rebuild the Lab pair from the fixed commit, restore checkpoint DaDebloater11-7004eaea2eca4832b0ade51e257b4611 and rerun with `-Verify030 -Reuse030 -OnlineCatalog -OnlineBatch`. Hyper-V queries need an elevated host window. Rebuild the public ZIP from the passing commit.
+
 ## 0.26 local preview
 
 The local 0.26 preview covers the roadmap from live measurements to standalone packaging. GitHub remains on 0.19. No VM was started. Next validate saved comparisons through sign-out and reboot, profile imports, inventory recovery, startup changes, current WinGet IDs, update detection and installation, and runtime extraction on a clean Windows 11 desktop. The signed Maintenance enrollment and protected installation remain outstanding.

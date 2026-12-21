@@ -1,6 +1,6 @@
 # [Release 08 · 0.30.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.30.0-preview)
 
-This release includes the changes from 0.20 through 0.26 below. Install apps now has a cross-category Open Source filter with 322 entries. The [500-app catalog](docs/catalog-030.md) drops 37 paid, trial or uncertain listings. More rows have brand icons and all others have category symbols. The Windows 11 lab checks individual preferences, preset recovery, restart persistence and before/after system activity.
+This release includes the changes from 0.20 through 0.26 below. Install apps now has a cross-category Open Source filter with 322 entries. The [500-app catalog](docs/catalog-030.md) drops 37 paid, trial or uncertain listings. More rows have brand icons and all others have category symbols. The Windows 11 lab checks individual preferences, preset recovery, restart persistence and before/after system activity. Activity comparisons no longer fail when total memory changes during a sample, such as under VM dynamic memory.
 
 # 0.26.0 local preview
 

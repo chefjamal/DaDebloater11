@@ -22,10 +22,12 @@ public sealed record ActivitySnapshot(DateTimeOffset At,double? Cpu,long Used,lo
 
     public static ActivitySnapshot Measure(IReadOnlyList<LiveReading> readings,DateTimeOffset at)
     {
-        if (readings.Count!=5 || readings.Any(r=>r.Total!=readings[0].Total || r.Used<0 || r.Used>r.Total
+        // Total RAM can change between readings under VM dynamic memory or memory hot-add.
+        // Report the largest total seen; the averaged use never exceeds it.
+        if (readings.Count!=5 || readings.Any(r=>r.Total<=0 || r.Used<0 || r.Used>r.Total
             || r.Cpu is <0 or >100 || r.Groups.Length==0)) throw new InvalidDataException();
         var result=new ActivitySnapshot(at,readings.All(r=>r.Cpu.HasValue) ? readings.Average(r=>r.Cpu) : null,
-            (long)readings.Average(r=>(double)r.Used),readings[0].Total,
+            (long)readings.Average(r=>(double)r.Used),readings.Max(r=>r.Total),
             readings[^1].Groups.ToDictionary(g=>g.Name,g=>g.Count));
         result.Validate();
         return result;
