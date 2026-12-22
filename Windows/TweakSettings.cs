@@ -268,9 +268,12 @@ public sealed record TweakResult(string Key,bool Done,int Left,string? Problem);
 
 public static class AdminTweaks
 {
-    // Public builds never change machine settings. Only a build made with -p:LabAdmin=true for the test VM can.
+    // Public builds never change machine settings. LabAdmin=true is for the test VM package and the owner's own local build.
+    // InstalledAdmin=true is for the installer, and works only from its protected folder.
 #if LAB_ADMIN
     public static bool Enabled=>true;
+#elif INSTALLED_ADMIN
+    public static bool Enabled=>ProtectedInstall.Ready;
 #else
     public static bool Enabled=>false;
 #endif

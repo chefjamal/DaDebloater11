@@ -104,7 +104,7 @@ public static partial class TweakCatalog
         yield return T("ClipboardPolicy","Turn off clipboard history for everyone","Win+V stops for all accounts.",Mid,0,M(Pol+@"\System","AllowClipboardHistory",0));
         yield return T("OldWebSearch","No web search in older search","For older Windows versions.",Low,1,M(Pol+@"\Windows Search","DisableWebSearch",1),M(Pol+@"\Windows Search","ConnectedSearchUseWeb",0));
         yield return T("SettingsTips","No online tips in Settings","Settings no longer loads help from the web.",Low,1,M(policies,"AllowOnlineTips",0));
-        yield return T("MediaDrm","No internet access for old media rights","Old protected music and video files stop playing.",Low,0,M(@"SOFTWARE\Policies\Microsoft\WMDRM","DisableOnline",1));
+        yield return T("MediaDrm","No internet access for old media rights","Old protected music and video files stop playing.",Low,2,M(@"SOFTWARE\Policies\Microsoft\WMDRM","DisableOnline",1));
 
         group="Ads, Edge and other browsers";
         yield return T("TaskbarLock","Lock the taskbar position and size","Stops changes in Settings. Newest Windows versions only.",Low,0,M(Pol+@"\Explorer","DisableTaskbarPosition",1),M(Pol+@"\Explorer","DisableTaskbarSize",1));
@@ -120,7 +120,7 @@ public static partial class TweakCatalog
         group="Windows services";
         yield return T("BusinessServices","Turn off services for business and developers","App-V, UE-V, kiosk mode, keyboard filter, routing, SSH keys and shared PC mode.",Mid,3,Off("AppVClient","UevAgentService","AssignedAccessManagerSvc","MsKeyboardFilter","DialogBlockingService","RemoteAccess","NetTcpPortSharing","ssh-agent","shpamsvc","AJRouter"));
         yield return T("ManualServices","Start more services only when needed","Inventory, notifications, app setup, app permissions and Edge updates. Notifications can arrive late. Little speed gain.",Mid,0,Manual("InventorySvc","WpnService","camsvc","edgeupdate","AppXSvc","StateRepository"));
-        yield return T("UpdateHealth","Turn off the update health service","Microsoft can no longer repair Windows Update by itself.",Mid,0,Off("uhssvc"));
+        yield return T("UpdateHealth","Turn off the update health service","Microsoft can no longer repair Windows Update by itself.",Mid,3,Off("uhssvc"));
         yield return T("SystemGuard","Turn off the System Guard monitor","A security check. Windows can refuse the change.",High,0,Off("SgrmBroker"));
 
         group="Optional Windows features";

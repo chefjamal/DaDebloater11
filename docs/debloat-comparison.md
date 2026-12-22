@@ -101,21 +101,21 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | Block apps from camera | Moderate |  | Video calls in Store apps stop. Desktop programs are not affected. |
 | Block apps from microphone | Moderate |  | Voice calls and dictation in Store apps stop. Desktop programs are not affected. |
 | Block apps from location | Moderate |  | Maps and weather in Store apps lose your position. Desktop programs are not affected. |
-| Block apps from contacts | Moderate |  | Mail and People can lose names. Desktop programs are not affected. |
+| Block apps from contacts | Moderate | Heavy | Mail and People can lose names. Desktop programs are not affected. |
 | Block apps from calendar | Moderate |  | Calendar apps and reminders can stop. Desktop programs are not affected. |
 | Block apps from email | Moderate |  | Store mail apps stop. Desktop programs are not affected. |
 | Block apps from messages | Moderate |  | Phone Link and SMS apps stop. Desktop programs are not affected. |
-| Block apps from call history | Moderate |  | Phone apps lose the list. Desktop programs are not affected. |
+| Block apps from call history | Moderate | Heavy | Phone apps lose the list. Desktop programs are not affected. |
 | Block apps from phone calls | Moderate |  | Phone Link calls stop. Desktop programs are not affected. |
-| Block apps from your name and picture | Moderate |  | Apps may ask you to sign in. Desktop programs are not affected. |
+| Block apps from your name and picture | Moderate | Heavy | Apps may ask you to sign in. Desktop programs are not affected. |
 | Block apps from motion data | Moderate | Heavy | Fitness and rotation features stop. Desktop programs are not affected. |
 | Block apps from Bluetooth and Wi-Fi switches | Moderate |  | Apps cannot turn radios on or off. Desktop programs are not affected. |
-| Block apps from nearby devices | Moderate |  | Apps cannot use beacons and similar devices. Desktop programs are not affected. |
+| Block apps from nearby devices | Moderate | Heavy | Apps cannot use beacons and similar devices. Desktop programs are not affected. |
 | Block apps from connected devices | Moderate |  | Apps cannot use printers, cameras and similar on their own. Desktop programs are not affected. |
-| Block apps from tasks | Moderate |  | To-do apps lose access. Desktop programs are not affected. |
+| Block apps from tasks | Moderate | Heavy | To-do apps lose access. Desktop programs are not affected. |
 | Block apps from notifications of other apps | Moderate |  | Phone Link and watch apps stop mirroring. Desktop programs are not affected. |
 | Block apps from information about other apps | Moderate | Heavy | Task tools from the Store show less. Desktop programs are not affected. |
-| Block apps from eye tracking | Moderate |  | Eye control stops. Desktop programs are not affected. |
+| Block apps from eye tracking | Moderate | Heavy | Eye control stops. Desktop programs are not affected. |
 | Block apps from mobile data | Moderate |  | Apps need Wi-Fi. Desktop programs are not affected. |
 | Block apps from voice start | Moderate | Heavy | Apps no longer listen for a wake word. Desktop programs are not affected. |
 | Turn off the camera for this PC | Moderate |  | All apps that respect Windows settings lose the camera, desktop ones too. |
@@ -246,15 +246,15 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 |---|---|---|---|
 | NVIDIA: prefer maximum performance | Moderate |  | More heat and power, also on the desktop. |
 | NVIDIA: low latency mode | Low |  | One frame prepared ahead, also in VR. Some games lose frame rate. |
-| NVIDIA: fastest texture filtering | Low |  | Slightly blurrier textures. |
-| NVIDIA: no forced smoothing | Low |  | Turns off FXAA, MFAA, ambient occlusion and scaling in the driver. Games can still use their own. |
+| NVIDIA: fastest texture filtering | Low | Heavy | Slightly blurrier textures. |
+| NVIDIA: no forced smoothing | Low | Heavy | Turns off FXAA, MFAA, ambient occlusion and scaling in the driver. Games can still use their own. |
 | NVIDIA: vertical sync off | Low |  | Lower delay, with possible tearing. Removes the driver frame limit too. |
 | NVIDIA: unlimited shader cache | Low | Heavy | Less stutter, more disk space. |
 | NVIDIA: old sharpening slider | Low |  | Only for older drivers. |
 | AMD: keep the card fully awake | Moderate |  | Turns off the ultra low power state. More idle power. Mostly helps PCs with two cards. |
 | AMD: Anti-Lag | Low | Heavy | Lower delay in games. Turns off Radeon Chill, which cannot run with it. |
-| AMD: less surface detail | Low |  | Limits tessellation to 8x. Faster in some older games. |
-| AMD: no forced smoothing or scaling | Low |  | Turns off morphological smoothing, forced texture filtering, Radeon Boost and Super Resolution. Games can still use their own. |
+| AMD: less surface detail | Low | Heavy | Limits tessellation to 8x. Faster in some older games. |
+| AMD: no forced smoothing or scaling | Low | Heavy | Turns off morphological smoothing, forced texture filtering, Radeon Boost and Super Resolution. Games can still use their own. |
 | AMD: vertical sync off | Low |  | Lower delay, with possible tearing. Turns off Enhanced Sync and the driver frame limit too. |
 | AMD: sharper image | Low |  | Turns on Radeon Image Sharpening at its current strength. |
 | Keep display overlays at low frame rates | Low |  | Can fix flicker in video players and games. |
@@ -342,7 +342,7 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | Turn on Windows Subsystem for Linux | Low |  | Install a Linux version afterward. |
 | Turn on Hyper-V | Moderate |  | Virtual machines. Some games and other VM programs dislike it. Only offered when virtualization is on in the BIOS. |
 | Turn on .NET Framework 3.5 | Low |  | For old programs. Downloads files from Windows Update. |
-| Turn off the old Windows Media Player | Low |  | The newer Media Player app stays. |
+| Turn off the old Windows Media Player | Low | Heavy | The newer Media Player app stays. |
 | Turn on NFS network drives | Low |  | For Linux and NAS shares. |
 | Turn on DirectPlay and old components | Low |  | For games from before 2005. |
 
@@ -443,7 +443,7 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | No drivers from Windows Update | Moderate |  | You must install and update drivers yourself. |
 | Turn off automatic updates | High |  | This PC stops getting security fixes until you check for them yourself. |
 | Turn off the Windows Update service | High |  | No security fixes at all. The Store and driver search stop too. Windows may turn it back on. |
-| Do not send file samples to Microsoft Defender | Moderate |  | New threats can be recognized later. |
+| Do not send file samples to Microsoft Defender | Moderate | Heavy | New threats can be recognized later. |
 | Turn off Microsoft Defender real-time protection | High |  | Malware is no longer stopped as it runs. Turn off Tamper Protection yourself first, or Windows ignores this. |
 | Turn off SmartScreen | High |  | Windows no longer warns about unknown or harmful downloads. |
 | Turn off Smart App Control | High |  | Unknown apps can run. Windows can switch it off again after an Undo, and then only a reset brings it back. |
@@ -581,7 +581,7 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | Give games and media more processor time | Low | Medium | Reserves 10 percent for background work in place of 20. Gains are usually small. |
 | Raise priority for games | Moderate | Heavy | Changes scheduling for games that register with Windows. Background work can slow down. |
 | Favor the window you are using | Moderate | Heavy | Short, variable time slices with a strong foreground boost. |
-| Hardware-accelerated GPU scheduling | Moderate |  | Needs a supported graphics card and driver. Helps some games and hurts others. |
+| Hardware-accelerated GPU scheduling | Moderate | Heavy | Needs a supported graphics card and driver. Helps some games and hurts others. |
 | Turn off multiplane overlays | Moderate |  | Can fix flicker or black screens. Can raise video power use. |
 | Turn off power throttling | Moderate | Heavy | Background apps run at full speed. Laptops lose battery life. |
 | Turn off Fast Startup | Low | Heavy | Every shutdown is complete, which avoids driver problems. Starting takes longer. |
@@ -687,7 +687,7 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | Turn off clipboard history for everyone | Moderate |  | Win+V stops for all accounts. |
 | No web search in older search | Low | Light | For older Windows versions. |
 | No online tips in Settings | Low | Light | Settings no longer loads help from the web. |
-| No internet access for old media rights | Low |  | Old protected music and video files stop playing. |
+| No internet access for old media rights | Low | Medium | Old protected music and video files stop playing. |
 
 ### Visual effects
 
@@ -733,7 +733,7 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | Turn off Offline Files | Moderate | Heavy | For company network shares. |
 | Start the storage service on demand | Low | Heavy | It still starts when needed. |
 | Turn off the compatibility assistant | Moderate | Heavy | Windows no longer offers fixes for old programs. |
-| Turn off phone services | Moderate |  | Phone Link calls and dial-up modems stop working. |
+| Turn off phone services | Moderate | Heavy | Phone Link calls and dial-up modems stop working. |
 | Turn off sensors | Moderate |  | Automatic brightness and screen rotation stop. |
 | Turn off tap to pay | Low | Heavy | For NFC payments. |
 | Turn off parental controls | High |  | Family Safety limits stop working on this PC. |
@@ -749,7 +749,7 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | Turn off mail and contacts sync | High |  | Mail, Calendar and People stop updating. |
 | Turn off services for business and developers | Moderate | Heavy | App-V, UE-V, kiosk mode, keyboard filter, routing, SSH keys and shared PC mode. |
 | Start more services only when needed | Moderate |  | Inventory, notifications, app setup, app permissions and Edge updates. Notifications can arrive late. Little speed gain. |
-| Turn off the update health service | Moderate |  | Microsoft can no longer repair Windows Update by itself. |
+| Turn off the update health service | Moderate | Heavy | Microsoft can no longer repair Windows Update by itself. |
 | Turn off the System Guard monitor | High |  | A security check. Windows can refuse the change. |
 
 ## Removal and cleanup

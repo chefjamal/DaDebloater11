@@ -165,8 +165,8 @@ public static partial class TweakCatalog
         TweakEdit Nv(uint id,long value)=>new(EditKind.Nvidia,"",id.ToString(System.Globalization.CultureInfo.InvariantCulture),"d:"+unchecked((int)value));
         yield return T("NvidiaPower","NVIDIA: prefer maximum performance","More heat and power, also on the desktop.",Mid,0,Nv(274197361,1));
         yield return T("NvidiaLatency","NVIDIA: low latency mode","One frame prepared ahead, also in VR. Some games lose frame rate.",Low,0,Nv(8102046,1),Nv(277041152,1),Nv(269553971,1));
-        yield return T("NvidiaTextures","NVIDIA: fastest texture filtering","Slightly blurrier textures.",Low,0,Nv(13510289,20),Nv(15151633,1),Nv(8703344,1),Nv(3066610,0),Nv(1686376,0));
-        yield return T("NvidiaSmoothing","NVIDIA: no forced smoothing","Turns off FXAA, MFAA, ambient occlusion and scaling in the driver. Games can still use their own.",Low,0,Nv(276089202,0),Nv(10011052,0),Nv(6714153,0),Nv(276652957,0),Nv(11250721,0));
+        yield return T("NvidiaTextures","NVIDIA: fastest texture filtering","Slightly blurrier textures.",Low,3,Nv(13510289,20),Nv(15151633,1),Nv(8703344,1),Nv(3066610,0),Nv(1686376,0));
+        yield return T("NvidiaSmoothing","NVIDIA: no forced smoothing","Turns off FXAA, MFAA, ambient occlusion and scaling in the driver. Games can still use their own.",Low,3,Nv(276089202,0),Nv(10011052,0),Nv(6714153,0),Nv(276652957,0),Nv(11250721,0));
         yield return T("NvidiaSync","NVIDIA: vertical sync off","Lower delay, with possible tearing. Removes the driver frame limit too.",Low,0,Nv(11041231,138504007),Nv(277041154,0));
         yield return T("NvidiaCache","NVIDIA: unlimited shader cache","Less stutter, more disk space.",Low,3,Nv(11306135,4294967295));
         yield return T("NvidiaSharpening","NVIDIA: old sharpening slider","Only for older drivers.",Low,0,M(@"SOFTWARE\NVIDIA Corporation\Global\FTS","EnableGR535",0));
@@ -174,8 +174,8 @@ public static partial class TweakCatalog
         TweakEdit Amd(string name,string value)=>new(EditKind.Amd,"",name,value);
         yield return T("AmdPower","AMD: keep the card fully awake","Turns off the ultra low power state. More idle power. Mostly helps PCs with two cards.",Mid,0,Amd("Ulps","d:0"));
         yield return T("AmdLatency","AMD: Anti-Lag","Lower delay in games. Turns off Radeon Chill, which cannot run with it.",Low,3,Amd("Chill","d:0"),Amd("AntiLag","d:1"));
-        yield return T("AmdTessellation","AMD: less surface detail","Limits tessellation to 8x. Faster in some older games.",Low,0,Amd("Tessellation","s:2/8"));
-        yield return T("AmdSmoothing","AMD: no forced smoothing or scaling","Turns off morphological smoothing, forced texture filtering, Radeon Boost and Super Resolution. Games can still use their own.",Low,0,
+        yield return T("AmdTessellation","AMD: less surface detail","Limits tessellation to 8x. Faster in some older games.",Low,3,Amd("Tessellation","s:2/8"));
+        yield return T("AmdSmoothing","AMD: no forced smoothing or scaling","Turns off morphological smoothing, forced texture filtering, Radeon Boost and Super Resolution. Games can still use their own.",Low,3,
             Amd("Smoothing","d:0"),Amd("Anisotropic","d:0"),Amd("Boost","d:0"),Amd("SuperResolution","d:0"));
         yield return T("AmdSync","AMD: vertical sync off","Lower delay, with possible tearing. Turns off Enhanced Sync and the driver frame limit too.",Low,0,
             Amd("EnhancedSync","d:0"),Amd("FrameLimit","d:0"),Amd("VSync","d:0"));
@@ -221,7 +221,7 @@ public static partial class TweakCatalog
             ("NoticeAccess","Notifications","notifications of other apps","Phone Link and watch apps stop mirroring."),("Diagnostics","GetDiagnosticInfo","information about other apps","Task tools from the Store show less."),
             ("Eyes","GazeInput","eye tracking","Eye control stops."),("Cellular","CellularData","mobile data","Apps need Wi-Fi."),("VoiceStart","ActivateWithVoice","voice start","Apps no longer listen for a wake word.")];
         foreach(var (key,name,title,detail) in access)
-            yield return T("Access"+key,$"Block apps from {title}",detail+" Desktop programs are not affected.",Mid,name is "Motion" or "GetDiagnosticInfo" or "ActivateWithVoice" ? 3 : 0,M(Pol+@"\AppPrivacy",name=="ActivateWithVoice" ? "LetAppsActivateWithVoice" : "LetAppsAccess"+name,2));
+            yield return T("Access"+key,$"Block apps from {title}",detail+" Desktop programs are not affected.",Mid,name is "Motion" or "GetDiagnosticInfo" or "ActivateWithVoice" or "AccountInfo" or "CallHistory" or "Contacts" or "Tasks" or "GazeInput" or "SyncWithDevices" ? 3 : 0,M(Pol+@"\AppPrivacy",name=="ActivateWithVoice" ? "LetAppsActivateWithVoice" : "LetAppsAccess"+name,2));
         foreach(var (key,name,title,detail) in new[]{("Webcam","webcam","Turn off the camera for this PC","All apps that respect Windows settings lose the camera, desktop ones too."),("Mic","microphone","Turn off the microphone for this PC","All apps that respect Windows settings lose the microphone, desktop ones too."),
             ("Files","broadFileSystemAccess","Block apps from the whole drive","Store file managers stop working."),("Documents","documentsLibrary","Block apps from Documents","For Store apps."),("Pictures","picturesLibrary","Block apps from Pictures","The Photos app stops working."),
             ("Videos","videosLibrary","Block apps from Videos","Store video players find nothing."),("Music","musicLibrary","Block apps from Music","Media Player finds nothing."),("Downloads","downloadsFolder","Block apps from Downloads","For Store apps."),
@@ -280,7 +280,7 @@ public static partial class TweakCatalog
         yield return T("Wsl","Turn on Windows Subsystem for Linux","Install a Linux version afterward.",Low,0,Feature("Microsoft-Windows-Subsystem-Linux",true),Feature("VirtualMachinePlatform",true));
         yield return T("HyperV","Turn on Hyper-V","Virtual machines. Some games and other VM programs dislike it. Only offered when virtualization is on in the BIOS.",Mid,0,Feature("Microsoft-Hyper-V-All",true));
         yield return T("NetFx3","Turn on .NET Framework 3.5","For old programs. Downloads files from Windows Update.",Low,0,Feature("NetFx3",true));
-        yield return T("OldMedia","Turn off the old Windows Media Player","The newer Media Player app stays.",Low,0,Feature("WindowsMediaPlayer",false));
+        yield return T("OldMedia","Turn off the old Windows Media Player","The newer Media Player app stays.",Low,3,Feature("WindowsMediaPlayer",false));
 
         group="Right-click menu";
         yield return T("ManyFiles","Full right-click menu for up to 100 files","Windows hides Open and Print when more than 15 files are selected.",Low,3,U(CV+@"\Explorer","MultipleInvokePromptMinimum",100));

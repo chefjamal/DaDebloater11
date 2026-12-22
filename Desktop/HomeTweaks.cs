@@ -12,15 +12,15 @@ public partial class MainWindow
     bool homeRead;
     GameProfile? pickNext;
     readonly HashSet<string> skippedTweaks=[]; // Unticked on Home. They stay out of this run only.
-    readonly HashSet<string> addedExtras=[]; // High-risk speed options. Never ticked by the app itself.
+    readonly HashSet<string> addedExtras=[]; // Options that cost something. Never ticked by the app itself.
     string tweakPicksFor="";
 
     TweakRowView[] LevelTweaks()
     {
         if(!homeRead || IncludeTweaks.IsChecked!=true || approvedPreset is not { Undo:false }) return [];
         var keys=TweakCatalog.Preset(preset);
-        var extras=TweakCatalog.SpeedExtras(preset);
-        return [..tweakRows.Where(r=>r.Usable && !r.On && (extras.Contains(r.Tweak.Key) ? addedExtras.Contains(r.Tweak.Key) : keys.Contains(r.Tweak.Key) && !skippedTweaks.Contains(r.Tweak.Key)))];
+        var extras=TweakCatalog.Optional(preset);
+        return [..tweakRows.Where(r=>r.Usable && !r.On && (extras.ContainsKey(r.Tweak.Key) ? addedExtras.Contains(r.Tweak.Key) : keys.Contains(r.Tweak.Key) && !skippedTweaks.Contains(r.Tweak.Key)))];
     }
     TweakRowView[] HomeTweaks() => [..LevelTweaks().Where(r=>Appearance.IsChecked==true || !r.Tweak.Look)];
     TweakRowView[] AppliedTweaks() => [..tweakRows.Where(r=>r.Usable && r.On && homeKeys.Contains(r.Tweak.Key))];
@@ -62,8 +62,8 @@ public partial class MainWindow
     {
         if(!homeRead || approvedPreset==null) { TweakPicks.Children.Clear(); tweakPicksFor=""; return; }
         var level=TweakCatalog.Preset(preset);
-        var extras=TweakCatalog.SpeedExtras(preset);
-        TweakRowView[] rows=undo ? AppliedTweaks() : [..tweakRows.Where(r=>r.Usable && !r.On && (level.Contains(r.Tweak.Key) || extras.Contains(r.Tweak.Key)))];
+        var extras=TweakCatalog.Optional(preset);
+        TweakRowView[] rows=undo ? AppliedTweaks() : [..tweakRows.Where(r=>r.Usable && !r.On && (level.Contains(r.Tweak.Key) || extras.ContainsKey(r.Tweak.Key)))];
         bool include=IncludeTweaks.IsChecked==true,look=Appearance.IsChecked==true;
         var made=$"{undo}|"+string.Join(',',rows.Select(r=>r.Tweak.Key));
         if(made!=tweakPicksFor)
@@ -71,10 +71,10 @@ public partial class MainWindow
             TweakPicks.Children.Clear();
             tweakPicksFor=made;
             var looks=TweakTopics.SelectMany(t=>t.Groups).ToDictionary(g=>g.Group);
-            foreach(var group in rows.GroupBy(r=>!undo && extras.Contains(r.Tweak.Key) ? RiskyGroup : r.Tweak.Group).OrderByDescending(g=>g.Key==RiskyGroup))
+            foreach(var group in rows.GroupBy(r=>undo || !extras.TryGetValue(r.Tweak.Key,out var topic) ? r.Tweak.Group : OptionalMark+topic).OrderBy(g=>g.Key.StartsWith(OptionalMark,StringComparison.Ordinal)))
             {
                 var column=new StackPanel { Margin=new Thickness(0,0,0,20) };
-                column.Children.Add(group.Key==RiskyGroup ? PickHeading(group.Key,Icons.Warning,"Error") : PickHeading(group.Key,looks[group.Key].Glyph,looks[group.Key].Tone));
+                column.Children.Add(group.Key.StartsWith(OptionalMark,StringComparison.Ordinal) ? PickHeading(group.Key,Icons.Help,"Warning") : PickHeading(group.Key,looks[group.Key].Glyph,looks[group.Key].Tone));
                 foreach(var row in group)
                 {
                     var tweak=row.Tweak;
@@ -84,7 +84,7 @@ public partial class MainWindow
                     box.Tag=tweak;
                     box.Click += (_,_)=>
                     {
-                        if(extras.Contains(tweak.Key)) { if(box.IsChecked==true) addedExtras.Add(tweak.Key); else addedExtras.Remove(tweak.Key); }
+                        if(extras.ContainsKey(tweak.Key)) { if(box.IsChecked==true) addedExtras.Add(tweak.Key); else addedExtras.Remove(tweak.Key); }
                         else if(box.IsChecked==true) skippedTweaks.Remove(tweak.Key); else skippedTweaks.Add(tweak.Key);
                         ShowPreset(true);
                     };
@@ -97,11 +97,11 @@ public partial class MainWindow
         {
             var tweak=(Tweak)box.Tag;
             box.IsEnabled=include && (look || !tweak.Look);
-            box.IsChecked=box.IsEnabled && (extras.Contains(tweak.Key) ? addedExtras.Contains(tweak.Key) : !skippedTweaks.Contains(tweak.Key));
+            box.IsChecked=box.IsEnabled && (extras.ContainsKey(tweak.Key) ? addedExtras.Contains(tweak.Key) : !skippedTweaks.Contains(tweak.Key));
         }
     }
 
-    const string RiskyGroup="High risk, extra speed";
+    const string OptionalMark="Your choice: ";
 
     // High-risk options need a yes of their own, after the list was reviewed.
     bool AcceptRisk(IEnumerable<TweakRowView> chosen)

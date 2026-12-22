@@ -34,13 +34,14 @@
 - An app with a startup entry of the same name is one row in the app list, not two. The startup filter still shows it.
 - Every level card on Home has its own Change look switch.
 - Added six options: no share panel while dragging files, no pop-up after copying a date or number, no notice about new apps, no Store search for unknown files, no automatic sign-in after updates and a full right-click menu for up to 100 files.
-- Heavy now includes the power, network, update delay and graphics options with a clear gain. Two high-risk speed options, memory integrity and virtualization-based security, are listed next to Heavy but never ticked, and ask again.
+- Heavy now includes the power, network, update delay and graphics options with a clear gain. Next to its own tweaks Heavy lists 66 more under Your choice: speed, privacy and features you may not use. Each gains something but costs a feature, comfort or protection, so none is ever ticked for you, and high-risk ones ask again.
 - Fixed: a power cut right after Undo could bring an undone setting back without its saved original. Windows now saves removed values to disk before the app forgets the original. It was seen with two All tweaks options in guest testing.
 - Added 18 settings: lock screen facts, Settings tips, setup reminders, suggested notifications, share and phone suggestions, search highlights, Ask Copilot, Office files, Snap suggestions, the Phone Link panel, Explorer preloading, taskbar animations, the Spotlight icon, account notices, backup reminders and the controller button for Game Bar.
 - Added **All tweaks**, a page with 583 more options for performance, power plans, graphics cards, visual effects, the taskbar, Explorer, Start, right-click menus, region, notifications, privacy, app permissions, telemetry, AI, browsers, DNS, network, services, optional features, sign-in, updates and protection. Each shows its risk, saves the original and has Undo. Search them or start from Light, Medium or Heavy.
 - Added **Removal and cleanup** on the same page: 37 actions such as removing Edge, OneDrive, AI components, Xbox parts and PC maker apps, or clearing temporary files. These have no Undo, ask one by one and are never in a preset.
 - Options that set the same value, such as two DNS providers, replace each other in one step.
-- On this page Light, Medium and Heavy select 51, 131 and 215 options.
+- On this page Light, Medium and Heavy select 51, 132 and 231 options.
+- New installer (MSI). It puts the app in Program Files, adds it to the Start menu, updates an older version in place and uninstalls from Windows Settings. Your saved originals stay when you uninstall, so undo your changes first.
 - Light, Medium and Heavy on Home now include their tweaks too, such as the telemetry, tracking, advertising and AI options. Home lists them before anything changes, can leave them out, opens them one by one with Choose and undoes them together. Options that need administrator rights stay locked in this preview.
 - Game recording is only turned off by Heavy. Added an option for PowerShell 7 usage data, and long file paths joined Medium.
 - Graphics options follow the card in the PC. NVIDIA options are hidden without an NVIDIA card and the six new AMD Radeon options without an AMD card. An option you already turned on stays visible so you can undo it.

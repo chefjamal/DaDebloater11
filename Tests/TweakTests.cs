@@ -113,8 +113,10 @@ internal static class TweakTests
         // A clicked file name must never reach a shell that would run part of it.
         check("Menu commands keep file names quoted",edits.Where(e=>e.Target?.Contains("%1",StringComparison.Ordinal)==true).All(e=>!e.Target!.Contains("-Command",StringComparison.OrdinalIgnoreCase) &&
             System.Text.RegularExpressions.Regex.Matches(e.Target,"%1").Count==System.Text.RegularExpressions.Regex.Matches(e.Target,"\"%1\"").Count));
-        check("Speed extras stay out of the presets",TweakCatalog.SpeedExtras(GameProfile.Heavy).All(k=>items.Single(t=>t.Key==k).Risk=="High" && !TweakCatalog.Preset(GameProfile.Heavy).Contains(k)) &&
-            TweakCatalog.SpeedExtras(GameProfile.Light).IsEmpty && TweakCatalog.SpeedExtras(GameProfile.Medium).IsEmpty);
+        var optional=TweakCatalog.Optional(GameProfile.Heavy);
+        check("Optional tweaks are listed but never ticked",optional.Count==66 && optional.Keys.All(k=>items.Single(t=>t.Key==k) is { Level:0,Admin:true }) && !optional.Keys.Intersect(TweakCatalog.Preset(GameProfile.Heavy)).Any() &&
+            TweakCatalog.Optional(GameProfile.Light).IsEmpty && TweakCatalog.Optional(GameProfile.Medium).IsEmpty);
+        check("Protection and sign-in safety stay out of every level",new[]{"NoRealtime","NoSmartScreen","NoSmartAppControl","NoUpdateService","NoAutoUpdate","PauseUpdates","NoAdminPrompt","PromptNoDim","RdpWarnings","EdgeTypos","ScriptBypass","NoLock"}.All(k=>items.Any(t=>t.Key==k && t.Level==0) && !optional.ContainsKey(k)));
         check("Interruptions are low-risk tweaks of the account",Annoyance.Items.Select(a=>a.Key).Distinct().Count()==Annoyance.Items.Length && Annoyance.Items.All(a=>a.Tweak is { Risk:"Low",Admin:false,Level:>0 }));
         var once=OneWay.Items;
         check("No action takes System Restore away",once.Any(a=>a.Key=="RestoreOn") && new[]{"RestorePoints","RestoreOff"}.All(k=>!once.Any(a=>a.Key==k) && TweakEngine.ParseOnce([TweakEngine.OnceArgument,k])==null));
@@ -158,6 +160,23 @@ internal static class TweakTests
         check("Vital services are never listed",!edits.Any(e=>e.Kind==EditKind.Service && vital.Contains(e.Path,StringComparer.OrdinalIgnoreCase) &&
             !(e.Target=="d:3" && (e.Path is "AppXSvc" or "StateRepository"))));
         check("Public builds keep machine changes locked",!AdminTweaks.Enabled);
+        {
+            // The installed app may ask for administrator rights only from a folder that nobody else can write to.
+            const string system="O:SYD:",rights="(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)";
+            static bool Safe(string sddl) { var acl=new System.Security.AccessControl.FileSecurity(); acl.SetSecurityDescriptorSddlForm(sddl); return ProtectedInstall.Safe(acl); }
+            check("Program Files rights are protected",Safe(system+rights) && Safe("O:BAD:"+rights) && Safe(system+rights+"(A;;0x1200a9;;;AC)(A;OICIIO;GA;;;CO)"));
+            foreach(var bad in new[]{"O:BUD:"+rights,system+rights+"(A;;FA;;;BU)",system+rights+"(A;;0x1301bf;;;AU)",system+rights+"(A;;WD;;;BU)",system+rights+"(A;;WO;;;WD)",system+rights+"(A;;SD;;;BU)",system+rights+"(A;;DC;;;BU)",system+rights+"(A;;GA;;;CO)"})
+                check("Writable installation refused "+bad,!Safe(bad));
+            var loose=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"DaDebloater11-"+Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(loose);
+            try
+            {
+                foreach(var name in new[]{"DaDebloater11.exe","coreclr.dll","Windows.dll"}) System.IO.File.WriteAllText(System.IO.Path.Combine(loose,name),"");
+                check("A folder of the account is not protected",!ProtectedInstall.Ready && !ProtectedInstall.Check(loose,System.IO.Path.Combine(loose,"DaDebloater11.exe"),loose));
+            }
+            finally { System.IO.Directory.Delete(loose,true); }
+            check("The app keeps clear of the Maintenance folder",ProtectedInstall.Folder!=MaintenanceInstallation.Folder && System.IO.Path.GetDirectoryName(ProtectedInstall.Folder)==System.IO.Path.GetDirectoryName(MaintenanceInstallation.Folder));
+        }
         check("Administrator step refuses in public builds",Throws<System.Security.SecurityException>(()=>AdminTweaks.Run([items.First(t=>t.Admin)],false)));
 
         var admin=items.Where(t=>t.Admin).Take(2).Select(t=>t.Key).ToArray();

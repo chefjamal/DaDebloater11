@@ -145,7 +145,7 @@ public static partial class TweakCatalog
         yield return T("GamePriority","Raise priority for games","Changes scheduling for games that register with Windows. Background work can slow down.",Mid,3,
             M(Games+@"\Tasks\Games","GPU Priority",8),M(Games+@"\Tasks\Games","Priority",6),MS(Games+@"\Tasks\Games","Scheduling Category","High"),MS(Games+@"\Tasks\Games","SFIO Priority","High"));
         yield return T("Foreground","Favor the window you are using","Short, variable time slices with a strong foreground boost.",Mid,3,M(Ctl+@"\PriorityControl","Win32PrioritySeparation",38));
-        yield return T("GpuScheduling","Hardware-accelerated GPU scheduling","Needs a supported graphics card and driver. Helps some games and hurts others.",Mid,0,M(Ctl+@"\GraphicsDrivers","HwSchMode",2));
+        yield return T("GpuScheduling","Hardware-accelerated GPU scheduling","Needs a supported graphics card and driver. Helps some games and hurts others.",Mid,3,M(Ctl+@"\GraphicsDrivers","HwSchMode",2));
         yield return T("Overlays","Turn off multiplane overlays","Can fix flicker or black screens. Can raise video power use.",Mid,0,M(@"SOFTWARE\Microsoft\Windows\Dwm","OverlayTestMode",5),M(Ctl+@"\GraphicsDrivers","DisableOverlays",1));
         yield return T("PowerThrottling","Turn off power throttling","Background apps run at full speed. Laptops lose battery life.",Mid,3,M(Ctl+@"\Power\PowerThrottling","PowerThrottlingOff",1));
         yield return T("FastStartup","Turn off Fast Startup","Every shutdown is complete, which avoids driver problems. Starting takes longer.",Low,3,M(Ctl+@"\Session Manager\Power","HiberbootEnabled",0));
@@ -221,7 +221,7 @@ public static partial class TweakCatalog
         yield return T("OfflineFiles","Turn off Offline Files","For company network shares.",Mid,3,Off("CscService"));
         yield return T("StorageService","Start the storage service on demand","It still starts when needed.",Low,3,Manual("StorSvc"));
         yield return T("CompatAssistant","Turn off the compatibility assistant","Windows no longer offers fixes for old programs.",Mid,3,Off("PcaSvc"));
-        yield return T("PhoneServices","Turn off phone services","Phone Link calls and dial-up modems stop working.",Mid,0,Off("PhoneSvc","TapiSrv"));
+        yield return T("PhoneServices","Turn off phone services","Phone Link calls and dial-up modems stop working.",Mid,3,Off("PhoneSvc","TapiSrv"));
         yield return T("Sensors","Turn off sensors","Automatic brightness and screen rotation stop.",Mid,0,Off("SensorDataService","SensrSvc"));
         yield return T("Payments","Turn off tap to pay","For NFC payments.",Low,3,Off("SEMgrSvc"));
         yield return T("ParentalControls","Turn off parental controls","Family Safety limits stop working on this PC.",High,0,Off("WpcMonSvc"));
@@ -251,7 +251,7 @@ public static partial class TweakCatalog
         yield return T("NoDriverUpdates","No drivers from Windows Update","You must install and update drivers yourself.",Mid,0,M(Update,"ExcludeWUDriversInQualityUpdate",1),M(MCV+@"\DriverSearching","SearchOrderConfig",0));
         yield return T("NoAutoUpdate","Turn off automatic updates","This PC stops getting security fixes until you check for them yourself.",High,0,M(Update+@"\AU","NoAutoUpdate",1));
         yield return T("NoUpdateService","Turn off the Windows Update service","No security fixes at all. The Store and driver search stop too. Windows may turn it back on.",High,0,Off("wuauserv","UsoSvc"));
-        yield return T("NoSamples","Do not send file samples to Microsoft Defender","New threats can be recognized later.",Mid,0,M(Defender+@"\Spynet","SubmitSamplesConsent",2));
+        yield return T("NoSamples","Do not send file samples to Microsoft Defender","New threats can be recognized later.",Mid,3,M(Defender+@"\Spynet","SubmitSamplesConsent",2));
         yield return T("NoRealtime","Turn off Microsoft Defender real-time protection","Malware is no longer stopped as it runs. Turn off Tamper Protection yourself first, or Windows ignores this.",High,0,M(Defender+@"\Real-Time Protection","DisableRealtimeMonitoring",1),M(Defender+@"\Real-Time Protection","DisableBehaviorMonitoring",1));
         yield return T("NoSmartScreen","Turn off SmartScreen","Windows no longer warns about unknown or harmful downloads.",High,0,M(Pol+@"\System","EnableSmartScreen",0));
         yield return T("NoSmartAppControl","Turn off Smart App Control","Unknown apps can run. Windows can switch it off again after an Undo, and then only a reset brings it back.",High,0,M(Ctl+@"\CI\Policy","VerifiedAndReputablePolicyState",0));
@@ -268,6 +268,16 @@ public static partial class TweakCatalog
         return [..Items.Where(t=>t.Level>0 && t.Level<=level).Select(t=>t.Key)];
     }
 
-    // Listed next to Heavy, never ticked by the app. They raise frame rates by giving up protection, so each needs its own yes.
-    public static ImmutableArray<string> SpeedExtras(GameProfile profile)=>profile==GameProfile.Heavy ? ["NoMemoryIntegrity","NoVbs"] : [];
+    // Listed next to Heavy, never ticked by the app. Each one gains something but costs a feature, comfort or protection, so the person decides.
+    static readonly ImmutableDictionary<string,string> optional=new (string Topic,string[] Keys)[]
+    {
+        ("Speed",["NoMemoryIntegrity","NoVbs","PlanMinCpu","PlanBoost","PlanParking","NvidiaPower","NvidiaLatency","NvidiaSync","AmdPower","AmdSync","NetworkThrottling",
+            "SysMain","SearchIndex","Hibernation","ServiceGroups","DynamicTick","Maintenance","ManualServices","ReservedStorage","AdobeServices"]),
+        ("Privacy",["Location","FindDevice","SettingsSync","EdgeForms","EdgeSignIn","ClipboardPolicy","DefenderReports","AccessCamera","AccessMicrophone","AccessLocation","AccessCalendar","AccessEmail",
+            "AccessMessages","AccessPhone","AccessRadios","AccessTrustedDevices","AccessNoticeAccess","AccessCellular","ConsentWebcam","ConsentMic","ConsentFiles","ConsentDocuments","ConsentPictures",
+            "ConsentVideos","ConsentMusic","ConsentDownloads","ConsentCapture"]),
+        ("Features you may not use",["OneDriveSync","NotificationCenter","EmptyStart","NoAllApps","Sensors","ConnectedDevices","SyncService","XboxServices","RemoteDesktop","Printing","Biometrics","SmartCards",
+            "ParentalControls","Vpn","Teredo","NoIpv6","SpotVerifier","NoDriverUpdates","StoreUpdates"])
+    }.SelectMany(x=>x.Keys.Select(k=>(Key:k,x.Topic))).ToImmutableDictionary(x=>x.Key,x=>x.Topic);
+    public static ImmutableDictionary<string,string> Optional(GameProfile profile)=>profile==GameProfile.Heavy ? optional : ImmutableDictionary<string,string>.Empty;
 }

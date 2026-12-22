@@ -101,7 +101,16 @@ jobs:
           $exe = "out/DaDebloater11-$env:VERSION-x64-Standalone$suffix.exe"
           Compress-Archive -Path "$source/portable/*" -DestinationPath $zip
           Copy-Item "$source/standalone/DaDebloater11.exe" $exe
-          foreach ($file in $zip,$exe) {
+          $outputs = @($zip,$exe)
+          # The installer joins signed releases once SignPath signs its contents too.
+          if (!$signed) {
+            ./Release/Build-Installer.ps1
+            $msi = @(Get-ChildItem artifacts -Recurse -Filter "DaDebloater11-$env:VERSION-x64-Setup-Unsigned.msi")
+            if ($msi.Count -ne 1) { throw 'Expected one installer' }
+            Copy-Item $msi[0].FullName out/
+            $outputs += "out/$($msi[0].Name)"
+          }
+          foreach ($file in $outputs) {
             "$((Get-FileHash $file -Algorithm SHA256).Hash)  $(Split-Path $file -Leaf)" | Set-Content "$file.sha256" -Encoding ascii
           }
           Get-Content out/*.sha256

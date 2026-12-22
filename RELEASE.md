@@ -46,6 +46,14 @@ The build downloads Microsoft.Windows.SDK.BuildTools 10.0.26100.9457 from NuGet 
 
 Each successful run prints a unique artifacts directory and creates a .sha256 file beside each package. Compare Get-FileHash against a separately authenticated release record before use. Publish only verified package files and checksums from a successful run. Keep intermediate folders, test builds and signing logs private. Rebuilt archives may differ due to timestamps and signing.
 
+## Installer
+
+`./Release/Build-Installer.ps1` builds the MSI with tools that are part of Windows (makecab and msi.dll). It publishes the app with its own .NET, writes the database, rehearses the installation folder and conditions, unpacks the package and compares every file. Nothing is installed on the build PC. Keep UpgradeCode and the component IDs unchanged, because updates depend on them. The same or an older version is replaced, a newer one stops setup.
+
+`-AdminAccess` builds the private package with administrator options for the final guest test. Its name ends in Setup-AdminTest. Never publish it before the owner approves administrator access. The Release workflow adds the locked installer to unsigned drafts only. Signed releases need the installer and its contents added to the SignPath configuration first.
+
+A real install, update and uninstall have not run yet. They belong in the final guest test: install, open from the Start menu, administrator tweaks and Undo, install over an older version with the app open, a refused downgrade, and uninstall.
+
 ## Install and remove
 
 For the portable preview, verify and extract the ZIP, run DaDebloater11.exe as a regular user and remove the extracted directory after closing. User-exported reports are separate.

@@ -35,7 +35,9 @@ try {
     $makeAppx = Join-Path $bin makeappx.exe
     $label = "DaDebloater11-$version-x64-$Mode"
     # Machine changes exist only in test VM builds. A public package with that marker must never leave this script.
-    $marked = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes("$PWD/Windows/bin/Release/net10.0-windows10.0.19041.0/Windows.dll")).Contains('DaDebloater11LabAdmin')
+    $code = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes("$PWD/Windows/bin/Release/net10.0-windows10.0.19041.0/Windows.dll"))
+    if ($code.Contains('DaDebloater11InstalledAdmin')) { throw 'This build belongs to the installer' }
+    $marked = $code.Contains('DaDebloater11LabAdmin')
     if ($marked -ne ($Mode -eq 'Lab')) { throw $(if ($marked) { 'This build carries test VM administrator access' } else { 'Build Release with -p:LabAdmin=true for the lab package' }) }
     $root = (New-Item -ItemType Directory -Path (Join-Path $artifacts ($label+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)))).FullName
     $out = Join-Path $root 'Desktop'

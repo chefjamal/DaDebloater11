@@ -6,6 +6,8 @@
     <ApplicationIcon>App.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <!-- An environment variable of the account must not add code to this program. -->
+    <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Windows/Windows.csproj"/></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Marks.txt" LogicalName="BrandMarks"/></ItemGroup>
