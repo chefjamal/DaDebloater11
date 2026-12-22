@@ -45,7 +45,7 @@
 - Light, Medium and Heavy on Home now include their tweaks too, such as the telemetry, tracking, advertising and AI options. Home lists them before anything changes, can leave them out, opens them one by one with Choose and undoes them together. Options that need administrator rights stay locked in this preview.
 - Game recording is only turned off by Heavy. Added an option for PowerShell 7 usage data, and long file paths joined Medium.
 - Graphics options follow the card in the PC. NVIDIA options are hidden without an NVIDIA card and the six new AMD Radeon options without an AMD card. An option you already turned on stays visible so you can undo it.
-- 327 options and 31 actions change the whole PC. They stay locked in this preview. No preset ticks a high-risk option.
+- 327 options and 29 actions change the whole PC. They stay locked in this preview. No preset ticks a high-risk option.
 - Windows Sandbox and Hyper-V are only offered when virtualization is on. Without it, Windows waited about six minutes at the next restart and then dropped every feature that was being added.
 - Fixed during guest testing: options that store values in the same place are no longer skipped when applied together, Undo removes the registry keys the app created in any order.
 - Added 47 optional apps for removal, including Paint 3D, Dev Home, Microsoft Family, Cortana, Skype, Windows Maps, more MSN apps, Mail and Calendar, Widgets and common sponsored apps.

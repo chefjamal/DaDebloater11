@@ -4,6 +4,8 @@
 
 Unlocked local build: the owner runs `dotnet build Desktop -c Release --no-restore -p:LabAdmin=true`, so administrator options work there. Public packages stay locked and Package.ps1 refuses that flag. Build Release again without it before packaging. TweakCatalog.Optional holds 66 administrator options that Heavy lists unticked. Another 117 are in no level: opposites, one-of-many choices such as DNS, extras such as Hyper-V, and options that take away protection.
 
+README, screenshots and the other documents describe 0.40. The README download links point to v0.40.0-preview and work only after the release, so do not merge to main before publishing. After the final guest test, update "What hasn't been tested" in README.md and the top of QA.md. The pictures come from the private renderer with made-up apps and an empty registry file in place of the account.
+
 Installer: Release/Build-Installer.ps1 with Release/MsiWriter.cs, about 52 MB, 247 files, see RELEASE.md. Windows/ProtectedInstall.cs guards the installed administrator step. Checked by rehearsal, unpacking and tests only. The real install belongs in the final guest test, which needs the -AdminAccess package.
 
 Search: Core/Finder.cs ranks, Desktop/SearchPanel.cs lists what can be found and opens it. A new page, setting or tweak is found by itself. A new privacy topic needs a line in PrivacyPlaces. MainWindow.LevelSize is the one count of tweaks per level. AppReview.Join shows an app and its startup entry as one row, by name and for display only. The actions that deleted all restore points and turned System Restore off are gone by owner decision. Do not add them back.

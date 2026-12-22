@@ -4,7 +4,7 @@ DaDebloater11 is MIT licensed (see [LICENSE](LICENSE)). The distributed applicat
 
 | Component | Use | License |
 |---|---|---|
-| .NET runtime and Windows Desktop (WPF) | Application platform. Bundled only in the standalone build. | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
+| .NET runtime and Windows Desktop (WPF) | Application platform. Bundled in the standalone build and the installer. | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll (C#/WinRT projections) | Windows Runtime API access | [MIT](https://github.com/microsoft/CsWinRT/blob/master/LICENSE) |
 | Brand icon outlines in `Desktop/Marks.txt` | Presentation-only app logos in Install apps | [Simple Icons](https://github.com/simple-icons/simple-icons), [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md) |
 

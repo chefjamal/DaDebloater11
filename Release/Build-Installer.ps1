@@ -122,10 +122,11 @@ try {
     } finally { $db.Dispose() }
 
     # A rehearsal resolves the folders and conditions without installing. The app accepts administrator changes only from this exact folder.
-    $plan=[MsiWriter]::Rehearse($msi,'INSTALLFOLDER','WINBUILD','WINBUILD >= 22000 AND NOT Installed')
+    $plan=[MsiWriter]::Rehearse($msi,'INSTALLFOLDER','WINBUILD')
     $build=(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuildNumber
     if ($plan[0] -cne "$env:ProgramFiles\DaDebloater11 Desktop\" -or $plan[1] -cne $build) { throw "Unexpected installation plan: $($plan -join ', ')" }
-    if ($plan[2] -ne 1 -and [int]$build -ge 22000) { throw 'Setup would refuse this Windows version' }
+    # A build machine older than Windows 11 must be refused.
+    if ($plan[2] -cne $(if ([int]$build -ge 22000) { 'allowed' } else { 'refused' })) { throw "Setup is $($plan[2]) on build $build" }
 
     # An administrative install only unpacks. Every file must come back unchanged, with nothing added.
     $check=Join-Path $root 'Verified'

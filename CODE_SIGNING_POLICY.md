@@ -2,7 +2,7 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-**Status:** releases up to and including 0.33.0 are unsigned. This policy applies from the first signed release.
+**Status:** all releases so far are unsigned. This policy applies from the first signed release.
 
 ## What is signed
 
@@ -10,6 +10,8 @@ Only release binaries built by the [Release workflow](.github/workflows/release.
 
 - `DaDebloater11.exe`, `DaDebloater11.dll`, `Core.dll` and `Windows.dll` in the portable ZIP
 - the self-contained `DaDebloater11.exe` standalone build
+
+The installer (MSI) is not part of the signing configuration yet, so signed releases leave it out until it is.
 
 Microsoft runtime and SDK projection files keep their original Microsoft signatures. Lab helpers, test packages, the Maintenance client and simulation code are never signed with this certificate.
 

@@ -1,10 +1,16 @@
 # Delivery gates
 
-## 0.40 · local preview
+## 0.40 · finished locally, not published
 
-All tweaks (583 options) and Removal and cleanup (37 actions) are implemented locally and match the public lists of the five compared tools, except for deleting all restore points and turning off System Restore, which the owner took out. The bulk guest run passed. Open: the TweaksOnly and HardOnly guest runs, a protected installation for the administrator step, owner approval before any public build unlocks it.
+Done: the redesign, All tweaks (583 options) and Removal and cleanup (37 actions), 66 basic settings, 97 removable apps, levels with their tweaks, the Restore page, Search everything, drive care, 13 themes, and an installer. The options match the public lists of the [five compared tools](docs/debloat-comparison.md), except for deleting all restore points and turning off System Restore, which the owner took out. Administrator options are sorted into the levels and open in the owner's local build only.
 
-Adds 18 per-user settings and 20 optional apps after a [comparison with five other tools](docs/debloat-comparison.md). Each setting and app shows its risk. Simulated checks cover every setting. A round trip on the disposable Windows 11 Pro guest is required before release.
+Before release, in order:
+
+1. One final guest test on the finished package: installer, levels with their tweaks, administrator options and Undo, startup switches, drive buttons, restarts and power cuts.
+2. An explanation for the guest that did not start after a power cut.
+3. The owner's go-ahead to publish.
+
+Separate decision by the owner: administrator options in the public installer. The protected folder check is ready. Open are the environment-variable risk in [SECURITY.md](SECURITY.md) and signing.
 
 ## 0.39 · published preview
 

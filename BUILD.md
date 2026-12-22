@@ -1,8 +1,8 @@
 # Build and test DaDebloater11
 
-## 0.26 local preview
+## Standalone EXE and installer
 
-After the normal tests run `./Release/Build-Standalone.ps1` in PowerShell 7 from the repository root. This uses separate standalone lock files and writes a self-contained win-x64 executable plus SHA-256 checksum under artifacts. The executable extracts native runtime components on launch. Keep the framework-dependent ZIP and the standalone build separate.
+After the normal tests run `./Release/Build-Standalone.ps1` and `./Release/Build-Installer.ps1` in PowerShell 7 from the repository root. The installer is described in [RELEASE.md](RELEASE.md#installer). The first script uses separate standalone lock files and writes a self-contained win-x64 executable plus SHA-256 checksum under artifacts. The executable extracts native runtime components on launch. Keep the framework-dependent ZIP and the standalone build separate.
 
 
 For the ready-to-run ZIP, see the [download and setup guide](README.md#first-run). The application uses C# and WPF on .NET 10.

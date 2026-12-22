@@ -1,5 +1,11 @@
 # Install apps
 
+## 0.40
+
+The 800 install entries are unchanged. The list is more compact, and Search everything finds apps from every page.
+
+Windows apps that can be removed grew from 50 to 97. Light, Medium and Heavy offer up to 34, 67 and 97 of them, and every app is kept until you uncheck it. [Core/ProfileApps.cs](Core/ProfileApps.cs) is the source. Each app shows its risk. The Restore page brings an app back while Windows or the Microsoft Store still offers it.
+
 ## 0.39 preview
 
 Under **Install apps**, choose **Uninstall** for the [356 supported IDs](Core/RemovalCatalog.cs). Use **Check installed** on selected entries first to make the optional **Last installed matches** filter available when there are compatible results. The list alone does not establish that anything is installed. Each removal triggers a new user-scope check after confirmation. No bulk uninstall, machine removals or automatic data recovery.

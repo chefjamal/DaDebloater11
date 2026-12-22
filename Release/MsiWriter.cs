@@ -101,20 +101,21 @@ public sealed class MsiWriter : IDisposable
     [DllImport(Dll,CharSet=CharSet.Unicode)] static extern uint MsiDoActionW(uint session,string action);
     [DllImport(Dll,CharSet=CharSet.Unicode)] static extern uint MsiGetPropertyW(uint session,string name,char[] value,ref uint length);
     [DllImport(Dll,CharSet=CharSet.Unicode)] static extern uint MsiGetTargetPathW(uint session,string folder,char[] value,ref uint length);
-    [DllImport(Dll,CharSet=CharSet.Unicode)] static extern int MsiEvaluateConditionW(uint session,string condition);
     [DllImport(Dll)] static extern uint MsiSetInternalUI(uint level,IntPtr window);
 
     // Lets Windows work out where everything would go. The machine state is ignored and nothing is installed.
-    public static string[] Rehearse(string path,string folder,string property,string condition)
+    public static string[] Rehearse(string path,string folder,string property)
     {
         MsiSetInternalUI(2,IntPtr.Zero);
         Check(MsiOpenPackageExW(path,1,out var session),path);
         try
         {
-            foreach(var action in new[]{"AppSearch","LaunchConditions","CostInitialize","FileCost","CostFinalize"}) Check(MsiDoActionW(session,action),action);
+            Check(MsiDoActionW(session,"AppSearch"),"AppSearch");
+            bool allowed=MsiDoActionW(session,"LaunchConditions")==0;
+            foreach(var action in new[]{"CostInitialize","FileCost","CostFinalize"}) Check(MsiDoActionW(session,action),action);
             var target=new char[1024]; uint a=1024; Check(MsiGetTargetPathW(session,folder,target,ref a),folder);
             var value=new char[1024]; uint b=1024; Check(MsiGetPropertyW(session,property,value,ref b),property);
-            return [new string(target,0,(int)a),new string(value,0,(int)b),MsiEvaluateConditionW(session,condition).ToString()];
+            return [new string(target,0,(int)a),new string(value,0,(int)b),allowed ? "allowed" : "refused"];
         }
         finally { MsiCloseHandle(session); }
     }

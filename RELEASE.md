@@ -13,9 +13,9 @@ Public signing uses the free [SignPath Foundation](https://signpath.org/) progra
 3. Approve the request in SignPath after checking the tag and workflow run. The workflow verifies each signature, timestamp and signer, keeps Microsoft's own signatures on runtime files, writes SHA-256 files and creates a **draft** release.
 4. Download the draft assets, verify the checksums and signatures locally, add notes and publish. Add the attribution line from the policy to the release notes.
 
-Run with **sign** unchecked to create an unsigned draft with `-Unsigned` file names, for example before SignPath approval. Never upload locally built or lab-signed binaries as signed releases.
+Run with **sign** unchecked to create an unsigned draft with `-Unsigned` file names, for example before SignPath approval. Only unsigned drafts include the installer for now. Never upload locally built or lab-signed binaries as signed releases.
 
-# Building and validating 0.11.0
+# Building and validating
 
 Before distributing a build with Optimize enabled, require the [preference and gaming round trips](Lab/README.md) in addition to the non-destructive tests. Distribute only the verified portable ZIP and matching checksum as public preview assets. Distinguish catalog lookup, installed-file verification and checkpoint recovery.
 
@@ -55,6 +55,8 @@ Each successful run prints a unique artifacts directory and creates a .sha256 fi
 A real install, update and uninstall have not run yet. They belong in the final guest test: install, open from the Start menu, administrator tweaks and Undo, install over an older version with the app open, a refused downgrade, and uninstall.
 
 ## Install and remove
+
+For the installer, verify the MSI and open it. Uninstall it under Settings → Apps → Installed apps, after undoing changes in the app.
 
 For the portable preview, verify and extract the ZIP, run DaDebloater11.exe as a regular user and remove the extracted directory after closing. User-exported reports are separate.
 
