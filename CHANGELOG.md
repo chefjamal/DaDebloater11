@@ -42,10 +42,11 @@
 - Options that set the same value, such as two DNS providers, replace each other in one step.
 - On this page Light, Medium and Heavy select 51, 132 and 231 options.
 - New installer (MSI). It puts the app in Program Files, adds it to the Start menu, updates an older version in place and uninstalls from Windows Settings. Your saved originals stay when you uninstall, so undo your changes first.
-- Light, Medium and Heavy on Home now include their tweaks too, such as the telemetry, tracking, advertising and AI options. Home lists them before anything changes, can leave them out, opens them one by one with Choose and undoes them together. Options that need administrator rights stay locked in this preview.
+- Options that change the whole PC work in the installed app. The single EXE and the ZIP show them but cannot turn them on, because Windows should only give administrator rights to a program in a protected folder.
+- Light, Medium and Heavy on Home now include their tweaks too, such as the telemetry, tracking, advertising and AI options. Home lists them before anything changes, can leave them out, opens them one by one with Choose and undoes them together. Options that need administrator rights work in the installed app only.
 - Game recording is only turned off by Heavy. Added an option for PowerShell 7 usage data, and long file paths joined Medium.
 - Graphics options follow the card in the PC. NVIDIA options are hidden without an NVIDIA card and the six new AMD Radeon options without an AMD card. An option you already turned on stays visible so you can undo it.
-- 327 options and 29 actions change the whole PC. They stay locked in this preview. No preset ticks a high-risk option.
+- 327 options and 29 actions change the whole PC. They need the installed app. No preset ticks a high-risk option.
 - Windows Sandbox and Hyper-V are only offered when virtualization is on. Without it, Windows waited about six minutes at the next restart and then dropped every feature that was being added.
 - Fixed during guest testing: options that store values in the same place are no longer skipped when applied together, Undo removes the registry keys the app created in any order.
 - Added 47 optional apps for removal, including Paint 3D, Dev Home, Microsoft Family, Cortana, Skype, Windows Maps, more MSN apps, Mail and Calendar, Widgets and common sponsored apps.

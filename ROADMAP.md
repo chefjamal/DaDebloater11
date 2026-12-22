@@ -2,7 +2,7 @@
 
 ## 0.40 · finished locally, not published
 
-Done: the redesign, All tweaks (583 options) and Removal and cleanup (37 actions), 66 basic settings, 97 removable apps, levels with their tweaks, the Restore page, Search everything, drive care, 13 themes, and an installer. The options match the public lists of the [five compared tools](docs/debloat-comparison.md), except for deleting all restore points and turning off System Restore, which the owner took out. Administrator options are sorted into the levels and open in the owner's local build only.
+Done: the redesign, All tweaks (583 options) and Removal and cleanup (37 actions), 66 basic settings, 97 removable apps, levels with their tweaks, the Restore page, Search everything, drive care, 13 themes, and an installer. The options match the public lists of the [five compared tools](docs/debloat-comparison.md), except for deleting all restore points and turning off System Restore, which the owner took out. Administrator options are sorted into the levels and work in the installed app only.
 
 Before release, in order:
 
@@ -10,7 +10,7 @@ Before release, in order:
 2. An explanation for the guest that did not start after a power cut.
 3. The owner's go-ahead to publish.
 
-Separate decision by the owner: administrator options in the public installer. The protected folder check is ready. Open are the environment-variable risk in [SECURITY.md](SECURITY.md) and signing.
+The owner decided on 22 December 2026 that only the installer carries administrator options. Signing is still open.
 
 ## 0.39 · published preview
 

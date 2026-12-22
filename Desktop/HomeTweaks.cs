@@ -39,7 +39,7 @@ public partial class MainWindow
         TweakLineTitle.Text=undo ? active==0 ? $"{preset} also has {Many(missing,"tweak")}" : $"{Many(active,"tweak")} from this level {(active==1 ? "is" : "are")} on" : $"Include the tweaks of {preset}";
         TweakLineHint.Text=undo ? (active>0 ? "Undo settings puts these back too." : "")+(missing>0 ? (active>0 ? $" {missing} more are" : "They are")+" not on. Press Choose to add them." : "") :
             (IncludeTweaks.IsChecked!=true ? "Off. Only the settings change." : next>0 ? $"{Many(next,"tweak")} against ads, tracking and delays." : "Nothing left to turn on.")+
-            (active>0 ? $" {active} already on." : "")+(locked>0 ? $" {locked} more need administrator rights and are locked in this preview." : "");
+            (active>0 ? $" {active} already on." : "")+(locked>0 ? $" {locked} more need administrator rights. Use the installed app for those." : "");
         if(next>0 && approvedPreset is { } plan)
         {
             int count=plan.Changes.Count(x=>x.From!=x.To);

@@ -2,7 +2,7 @@
   <!-- Test VM only. Package.ps1 refuses to ship a build that carries this marker. -->
   <PropertyGroup Condition="'$(LabAdmin)'=='true'"><DefineConstants>$(DefineConstants);LAB_ADMIN</DefineConstants></PropertyGroup>
   <ItemGroup Condition="'$(LabAdmin)'=='true'"><AssemblyMetadata Include="DaDebloater11LabAdmin" Value="enabled"/></ItemGroup>
-  <!-- Installer only. Works from Program Files alone. Build-Installer.ps1 asks for it by name and Package.ps1 refuses it. -->
+  <!-- Installer only. Works from Program Files alone. Build-Installer.ps1 sets it and Package.ps1 refuses it. Owner decision, 22 December 2026. -->
   <PropertyGroup Condition="'$(InstalledAdmin)'=='true'"><DefineConstants>$(DefineConstants);INSTALLED_ADMIN</DefineConstants></PropertyGroup>
   <ItemGroup Condition="'$(InstalledAdmin)'=='true'"><AssemblyMetadata Include="DaDebloater11InstalledAdmin" Value="enabled"/></ItemGroup>
   <ItemGroup>

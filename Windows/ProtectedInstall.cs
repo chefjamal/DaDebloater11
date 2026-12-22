@@ -9,6 +9,7 @@ public static class ProtectedInstall
 {
     // The Maintenance client owns the plain DaDebloater11 folder and accepts no other files there.
     public static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"DaDebloater11 Desktop");
+    public const string Starter="DaDebloater11.Admin.exe";
     static readonly Lazy<bool> ready=new(()=>Check(Folder,Environment.ProcessPath,AppContext.BaseDirectory));
     public static bool Ready=>ready.Value;
 
@@ -19,7 +20,7 @@ public static class ProtectedInstall
         {
             if(!string.Equals(image,Path.Combine(folder,"DaDebloater11.exe"),StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(Path.TrimEndingDirectorySeparator(home),folder,StringComparison.OrdinalIgnoreCase) || !File.Exists(Path.Combine(folder,"coreclr.dll")) ||
-                !File.Exists(Path.Combine(folder,"Windows.dll"))) return false;
+                !File.Exists(Path.Combine(folder,"Windows.dll")) || !File.Exists(Path.Combine(folder,Starter))) return false;
             var root=new DirectoryInfo(folder);
             return Safe(root) && root.EnumerateFileSystemInfos("*",new EnumerationOptions { RecurseSubdirectories=true,AttributesToSkip=0,IgnoreInaccessible=false }).All(Safe);
         }

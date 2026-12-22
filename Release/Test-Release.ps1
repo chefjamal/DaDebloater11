@@ -46,6 +46,9 @@ if ([regex]::Matches($builder,'INTO `CustomAction`').Count -ne 2 -or ($actions.F
 $execute = [regex]::Match($builder,'(?s)InstallExecuteSequence=@\(.*?InstallUISequence=').Value
 if (!$execute -or $execute.Contains('OpenApp')) { throw 'Setup must open the app outside the elevated part' }
 Write-Output 'PASS installer database and actions'
+$workflow = Get-Content "$repo/.github/workflows/release.yml" -Raw
+if ((Get-Content "$PSScriptRoot/Build-Standalone.ps1" -Raw).Contains('InstalledAdmin') -or $workflow.Contains('InstalledAdmin') -or $workflow.Contains('LabAdmin')) { throw 'Only the installer may carry administrator options' }
+Write-Output 'PASS administrator options stay in the installer'
 [xml]$manifest=Get-Content "$repo/Desktop/app.manifest" -Raw
 $level = $manifest.assembly.trustInfo.security.requestedPrivileges.requestedExecutionLevel
 if ($level.level -cne 'asInvoker' -or $level.uiAccess -cne 'false') { throw 'Desktop privilege change' }

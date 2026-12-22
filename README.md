@@ -6,11 +6,11 @@
 
 The first thing to run on a fresh Windows 11 install. Turn off ads, tips and tracking, remove the apps you don't want, keep startup lean and install your favorites. You review every change first, and settings and tweaks can be undone.
 
-**[Download the single EXE](https://github.com/chefjamal/DaDebloater11/releases/download/v0.40.0-preview/DaDebloater11-0.40.0-preview-x64-Standalone-Unsigned.exe)** (nothing to install)
+**[Download the installer](https://github.com/chefjamal/DaDebloater11/releases/download/v0.40.0-preview/DaDebloater11-0.40.0-preview-x64-Setup-Unsigned.msi)** (53 MB, all features)
 
-**[Download the installer](https://github.com/chefjamal/DaDebloater11/releases/download/v0.40.0-preview/DaDebloater11-0.40.0-preview-x64-Setup-Unsigned.msi)** (52 MB, adds a Start menu entry)
+**[Download the single EXE](https://github.com/chefjamal/DaDebloater11/releases/download/v0.40.0-preview/DaDebloater11-0.40.0-preview-x64-Standalone-Unsigned.exe)** (nothing to install, without the administrator tweaks)
 
-**[Download the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.40.0-preview/DaDebloater11-0.40.0-preview-x64-Unsigned.zip)** (small, needs the [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0))
+**[Download the ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v0.40.0-preview/DaDebloater11-0.40.0-preview-x64-Unsigned.zip)** (small, same limits as the EXE, needs the [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0))
 
 **v0.40.0 Preview** &nbsp; · &nbsp; Windows 11 x64 &nbsp; · &nbsp; Unsigned &nbsp; · &nbsp; No telemetry
 
@@ -41,15 +41,17 @@ The first thing to run on a fresh Windows 11 install. Turn off ads, tips and tra
 
 Each level includes the one before it.
 
-| Level | What it covers | Settings | Tweaks that work now | Apps you can remove |
-|:--|:--|--:|--:|--:|
-| **Light** | Tips, welcome screens and suggestions | 11 | 21 | Up to 34 |
-| **Medium** | Adds app offers and ad tracking | 24 | 51 | Up to 67 |
-| **Heavy** | Adds the taskbar, File Explorer, animations and game replays | 50 | 87 | Up to 97 |
+| Level | What it covers | Settings | Tweaks, installed app | Tweaks, EXE or ZIP | Apps you can remove |
+|:--|:--|--:|--:|--:|--:|
+| **Light** | Tips, welcome screens and suggestions | 11 | 51 | 21 | Up to 34 |
+| **Medium** | Adds app offers and ad tracking | 24 | 132 | 51 | Up to 67 |
+| **Heavy** | Adds the taskbar, File Explorer, animations and game replays | 50 | 231 | 87 | Up to 97 |
 
 The real number depends on your PC and on what is already set. Turn off **Change look** on a level to keep the way Windows looks. [See every tweak with its risk and level](docs/debloat-comparison.md#all-tweaks).
 
-**Administrator tweaks are locked in this preview.** Of the 583 tweaks, 327 change the whole PC and need administrator rights. You can read them, but you can't turn them on yet. With them, the levels will hold 51, 132 and 231 tweaks.
+**Administrator tweaks need the installed app.** Of the 583 tweaks, 327 change the whole PC. Windows asks for permission, then the app asks again. The EXE and ZIP show these tweaks but can't turn them on, because only a program in a protected folder should get administrator rights.
+
+Next to its own tweaks, Heavy lists up to 66 more under **Your choice**. Each one costs you a feature, comfort or protection, so the app never ticks them for you.
 
 > [!IMPORTANT]
 > **In the app list on Home, checked means keep.** Every app is kept until you uncheck it. Removing an app can erase its data, so read the final list and back up first.
@@ -95,7 +97,7 @@ The real number depends on your PC and on what is already set. Turn off **Change
 This is an early preview. Tests on real Windows used Windows 11 Pro virtual machines (build 26300). The full results are in the [test matrix](QA.md). Not fully tested yet:
 
 - The final complete test round of 0.40, including the installer, the levels with their tweaks, startup switches and the drive buttons
-- Why a test machine once failed to start after its power was cut during administrator changes. Those changes are locked in this preview
+- Why a test machine once failed to start after its power was cut during administrator changes. Only the installed app can make those changes
 - Windows 11 Home, Windows 11 24H2 (build 26100) and other display languages
 - NVIDIA and AMD options, and driver offers for physical hardware
 - App removal that is interrupted partway
@@ -131,7 +133,7 @@ Releases are currently unsigned. We plan to use free code signing provided by [S
 <details>
 <summary><strong>Compatibility and privacy</strong></summary>
 
-Changes require a supported, unmanaged Windows 11 x64 PC. Some options depend on your edition, build and hardware, and are hidden or marked when they don't apply. The app itself runs without administrator rights. The installer asks for them once, to copy the app into Program Files. Some apps you install, and optimizing drives, ask too.
+Changes require a supported, unmanaged Windows 11 x64 PC. Some options depend on your edition, build and hardware, and are hidden or marked when they don't apply. The app itself runs without administrator rights. The installer asks for them once, to copy the app into Program Files, and the installed app asks each time you apply administrator tweaks. Some apps you install, and optimizing drives, ask too.
 
 DaDebloater11 has no telemetry. The update check, network tests and Windows Update driver lookups run only when you start them. WinGet installs contact Microsoft and the software publishers.
 

@@ -268,8 +268,8 @@ public sealed record TweakResult(string Key,bool Done,int Left,string? Problem);
 
 public static class AdminTweaks
 {
-    // Public builds never change machine settings. LabAdmin=true is for the test VM package and the owner's own local build.
-    // InstalledAdmin=true is for the installer, and works only from its protected folder.
+    // The EXE and ZIP never change machine settings. InstalledAdmin=true is for the installer and works only from its protected folder.
+    // LabAdmin=true is for the test VM package and the owner's own local build.
 #if LAB_ADMIN
     public static bool Enabled=>true;
 #elif INSTALLED_ADMIN
@@ -287,16 +287,27 @@ public static class AdminTweaks
         }
     }
 
+    // The installed app goes through a small native starter, which drops the account's environment variables. .NET would obey some of them.
+    internal static async Task<int> Elevate(params string[] arguments)
+    {
+#if INSTALLED_ADMIN
+        string program=Path.Combine(ProtectedInstall.Folder,ProtectedInstall.Starter);
+#else
+        string program=Environment.ProcessPath!;
+#endif
+        var start=new ProcessStartInfo(program) { UseShellExecute=true,Verb="runas",WorkingDirectory=Environment.SystemDirectory };
+        foreach(var argument in arguments) start.ArgumentList.Add(argument);
+        using var process=Process.Start(start) ?? throw new IOException();
+        await process.WaitForExitAsync();
+        return process.ExitCode;
+    }
+
     // Started by the standard-user app. Windows shows its own administrator prompt, then the new process asks again.
     public static async Task<int> Launch(IReadOnlyCollection<string> keys,bool undo)
     {
         string[] arguments=[undo ? TweakEngine.UndoArgument : TweakEngine.ApplyArgument,string.Join(',',keys)];
         if(!Enabled || !PersonalSettings.IsPortable || !WindowsScanner.PersonalSession() || TweakEngine.ParseArguments(arguments)==null) throw new SecurityException();
-        var start=new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute=true,Verb="runas",WorkingDirectory=Environment.SystemDirectory };
-        foreach(var argument in arguments) start.ArgumentList.Add(argument);
-        using var process=Process.Start(start) ?? throw new IOException();
-        await process.WaitForExitAsync();
-        return process.ExitCode;
+        return await Elevate(arguments);
     }
 
     public static TweakPlan Inspect(Tweak tweak) => TweakEngine.Inspect(new WindowsTweakHost(true),tweak);

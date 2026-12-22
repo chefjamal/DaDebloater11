@@ -1,7 +1,8 @@
 #Requires -Version 7.2
 # Builds the Windows Installer package. Windows does the elevated copying itself, so no project code runs as administrator during setup.
+# The only public package with administrator options. They work only from the protected folder it installs to.
 [CmdletBinding()]
-param([switch]$AdminAccess) # Private test package only, until the owner approves administrator access for a public release.
+param()
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -15,19 +16,32 @@ try {
     $app=Join-Path $root 'App'
     # Ordinary files, not a single file: that one unpacks libraries into a folder other programs can write to.
     # The analyzer keeps the package list identical to the standalone build, so both use one lock file.
-    $extra=@(if ($AdminAccess) { '-p:InstalledAdmin=true' })
     dotnet publish Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:EnableSingleFileAnalyzer=true -p:PublishTrimmed=false `
         -p:SatelliteResourceLanguages=en -p:DebugType=None -p:DebugSymbols=false -p:RestoreLockedMode=true "-p:ArtifactsPath=$root/build" `
-        -p:NuGetLockFilePath=standalone.packages.lock.json -o $app @extra
+        -p:NuGetLockFilePath=standalone.packages.lock.json -p:InstalledAdmin=true -o $app
     if ($LASTEXITCODE) { throw 'Installer publish failed' }
+    # The native starter for the administrator step. Its linker looks for vswhere on the path.
+    $tools="${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+    $path=$env:PATH
+    try {
+        if (Test-Path -LiteralPath $tools) { $env:PATH="$path;$tools" }
+        dotnet publish Elevate -c Release -p:RestoreLockedMode=true "-p:ArtifactsPath=$root/starter-build" -o "$root/Starter"
+        if ($LASTEXITCODE) { throw 'Starter publish failed. It needs the Visual Studio C++ build tools.' }
+    } finally { $env:PATH=$path }
+    $starter=Get-Item -LiteralPath "$root/Starter/DaDebloater11.Admin.exe"
+    if ($starter.Length -gt 8MB) { throw 'The starter must be native code' }
+    Copy-Item -LiteralPath $starter.FullName -Destination $app
+    # Outside Program Files it must refuse before it starts anything.
+    $refused=Start-Process $starter.FullName -ArgumentList '--admin-apply','SysMain' -Wait -PassThru
+    if ($refused.ExitCode -ne 2) { throw "The starter answered $($refused.ExitCode) outside its folder" }
     $files=@(Get-ChildItem -LiteralPath $app -File -Force | Sort-Object { $_.Name } -Culture '')
     if (Get-ChildItem -LiteralPath $app -Directory -Force) { throw 'Unexpected folder in the app' }
-    foreach ($name in 'DaDebloater11.exe','DaDebloater11.dll','Core.dll','Windows.dll') {
+    foreach ($name in 'DaDebloater11.exe','DaDebloater11.dll','DaDebloater11.Admin.exe','Core.dll','Windows.dll') {
         if ((Get-Item -LiteralPath "$app/$name").VersionInfo.ProductVersion.Split('+')[0] -ne $version) { throw "Stale file $name" }
     }
     if (!(Test-Path -LiteralPath "$app/coreclr.dll")) { throw 'The app must bring its own runtime' }
     $code=[Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes("$app/Windows.dll"))
-    if ($code.Contains('DaDebloater11LabAdmin') -or $code.Contains('DaDebloater11InstalledAdmin') -ne [bool]$AdminAccess) { throw 'Unexpected administrator access marker' }
+    if ($code.Contains('DaDebloater11LabAdmin') -or !$code.Contains('DaDebloater11InstalledAdmin')) { throw 'Unexpected administrator access marker' }
 
     # The file name in the cabinet is the File key, in Sequence order.
     $keys=@{}; $i=0
@@ -40,7 +54,7 @@ try {
     if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$root/App.cab")) { throw 'Cabinet build failed' }
 
     Add-Type -Path "$PSScriptRoot/MsiWriter.cs"
-    $label="DaDebloater11-$version-x64-Setup-$(if ($AdminAccess) { 'AdminTest' } else { 'Unsigned' })"
+    $label="DaDebloater11-$version-x64-Setup-Unsigned"
     $msi=Join-Path $root "$label.msi"
     # Never change these two. Windows finds older versions and shared parts through them.
     $upgrade='{7B0B8A53-6F0E-4B53-9B0C-2E5F1D1C40AE}'

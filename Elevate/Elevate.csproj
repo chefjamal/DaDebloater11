@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Installer only, and outside the solution. Native code, because .NET obeys environment variables of the account before any managed line runs. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>DaDebloater11.Admin</AssemblyName>
+    <AssemblyTitle>DaDebloater11 administrator step</AssemblyTitle>
+    <RootNamespace>DaDebloater11</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EventSourceSupport>false</EventSourceSupport>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <ApplicationIcon>../Desktop/App.ico</ApplicationIcon>
+    <ApplicationManifest>../Desktop/app.manifest</ApplicationManifest>
+  </PropertyGroup>
+</Project>

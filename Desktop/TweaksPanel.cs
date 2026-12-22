@@ -256,7 +256,7 @@ public partial class MainWindow
     void BuildOneWay(TweakGroupView group)
     {
         GroupBanner(group,Icons.Warning,"Error","These delete or remove things for good. The app cannot undo them. Make a backup of anything you need first."+
-            (AdminTweaks.Enabled ? "" : " The ones marked Administrator are locked in this preview."));
+            (AdminTweaks.Enabled ? "" : " The ones marked Administrator need the installed app."));
         foreach(var action in OneWay.Items)
         {
             var row=new OptionRow(group,$"{action.Title} {action.Detail} {RiskWord(action.Risk)} risk removal cleanup no undo"+(action.Admin ? " administrator" : ""),action.Risk,action.Admin);
@@ -269,7 +269,7 @@ public partial class MainWindow
     {
         bool remove=action.Key.StartsWith("Remove",StringComparison.Ordinal),locked=action.Admin && !AdminTweaks.Enabled;
         var run=new Button { Content=remove ? "Remove" : "Run",Style=(Style)Resources["Danger"],MinWidth=104,IsEnabled=!locked }.With(locked ? Icons.Lock : remove ? Icons.Delete : Icons.Play);
-        if(locked) { run.ToolTip="Locked in this preview"; ToolTipService.SetShowOnDisabled(run,true); }
+        if(locked) { run.ToolTip="Needs the installed app"; ToolTipService.SetShowOnDisabled(run,true); }
         AutomationProperties.SetAutomationId(run,"Once"+action.Key);
         AutomationProperties.SetName(run,action.Title);
         AutomationProperties.SetHelpText(run,$"{RiskWord(action.Risk)} risk. {action.Detail} Cannot be undone.");
@@ -374,10 +374,10 @@ public partial class MainWindow
             var set=tweakRows.Where(r=>keys.Contains(r.Tweak.Key)).ToArray();
             int size=LevelSize(profile,true),on=set.Count(r=>r.On && (!r.Admin || AdminTweaks.Enabled)),locked=set.Count(r=>r.Admin && !AdminTweaks.Enabled);
             count.Text=$"{size} tweaks"+(ready && on>0 ? $", {on} already on" : "");
-            count.ToolTip=ready && locked>0 ? $"{locked} more need administrator permission and are locked in this preview" : null;
+            count.ToolTip=ready && locked>0 ? $"{locked} more need the installed app" : null;
         }
         TweakNotice.Text=(ready ? "Turn on what you want, then review it. Every change saves the original first, and turning it off again puts the original back." :
-            "You can read the list. Changes need the portable app, a finished scan and a supported personal PC.")+(AdminTweaks.Enabled ? "" : " Options marked Administrator are locked in this preview.");
+            "You can read the list. Changes need the portable app, a finished scan and a supported personal PC.")+(AdminTweaks.Enabled ? "" : " Options marked Administrator need the installed app.");
         FilterTweaks();
         homeKeys=home;
         homeRead=ready;
@@ -421,7 +421,7 @@ public partial class MainWindow
         // Adds the preset to what is already on. It never stages an Undo.
         foreach(var row in tweakRows.Where(r=>r.Usable)) Choose(row,row.On || keys.Contains(row.Tweak.Key));
         ShowTweakCount();
-        TweakResult.Text=(tweakRows.Any(Staged) ? $"{profile} selected. Nothing changes until you review it." : $"{profile} has nothing new to select right now.")+(AdminTweaks.Enabled ? "" : " Administrator options are locked in this preview.");
+        TweakResult.Text=(tweakRows.Any(Staged) ? $"{profile} selected. Nothing changes until you review it." : $"{profile} has nothing new to select right now.")+(AdminTweaks.Enabled ? "" : " Administrator options need the installed app.");
     }
 
     void ResetTweaks(object sender,RoutedEventArgs e)

@@ -4,7 +4,7 @@
 
 The levels now hold 51, 132 and 231 tweaks. The guest runs below used earlier, smaller levels, so the current ones have simulated evidence only until the final guest test.
 
-**Installer:** every build checks that all 247 files unpack unchanged, that Windows resolves the right folder and that Windows older than 11 is refused. Built and checked on Windows 11 build 26300 and on a hosted Windows Server 2025 runner. A hosted Windows Server 2022 runner refused it as intended. A real install, update, refused downgrade and uninstall have not run.
+**Installer:** every build checks that all 248 files unpack unchanged, that Windows resolves the right folder and that Windows older than 11 is refused. Built and checked on Windows 11 build 26300 and on a hosted Windows Server 2025 runner. A hosted Windows Server 2022 runner refused it as intended. The native starter refuses to run outside its folder. With a planted .NET profiler path the app tried to open it and the starter did not. A real install, update, refused downgrade and uninstall have not run.
 
 All tweaks: every option is applied, undone, refused at each write and interrupted at each write against an in-memory Windows. This is simulated evidence.
 
@@ -31,7 +31,7 @@ Real Windows 11 Pro, offline guests, lab builds only:
 - **Still open:** the start problem above, a complete TweaksOnly run, and Heavy without the game recording policy.
 - **Not testable there:** NVIDIA and AMD options and PC maker apps. The guest has none of them. The AMD values were read, not changed, on one PC.
 
-Debug and Release each passed 11,382 checks including WPF navigation, with zero warnings. The simulated lab and release checks passed. Simulated coverage includes preview, change, readback failure, interruption and exact Undo for each of the 18 new settings, and removal and restore for all 70 optional apps. A read-only check on one Windows 11 Pro PC read every new setting. The guest cycle above ran the 18 new settings where the guest has them. The visible effect of each switch was not judged by eye.
+Debug and Release each passed 11,392 checks including WPF navigation, with zero warnings. The simulated lab and release checks passed. Simulated coverage includes preview, change, readback failure, interruption and exact Undo for each of the 18 new settings, and removal and restore for all 70 optional apps. A read-only check on one Windows 11 Pro PC read every new setting. The guest cycle above ran the 18 new settings where the guest has them. The visible effect of each switch was not judged by eye.
 
 ## 0.39 Windows 11 Pro guest validation
 

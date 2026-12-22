@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <PropertyGroup><UseWPF>true</UseWPF></PropertyGroup>
+  <!-- The native starter itself is built with the installer only. -->
+  <ItemGroup><Compile Include="../Elevate/CleanStart.cs" Link="CleanStart.cs"/></ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Desktop/Desktop.csproj"/>
     <ProjectReference Include="../Transactions/Transactions.csproj"/>

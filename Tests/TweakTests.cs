@@ -171,10 +171,25 @@ internal static class TweakTests
             System.IO.Directory.CreateDirectory(loose);
             try
             {
-                foreach(var name in new[]{"DaDebloater11.exe","coreclr.dll","Windows.dll"}) System.IO.File.WriteAllText(System.IO.Path.Combine(loose,name),"");
+                foreach(var name in new[]{"DaDebloater11.exe","coreclr.dll","Windows.dll",ProtectedInstall.Starter}) System.IO.File.WriteAllText(System.IO.Path.Combine(loose,name),"");
                 check("A folder of the account is not protected",!ProtectedInstall.Ready && !ProtectedInstall.Check(loose,System.IO.Path.Combine(loose,"DaDebloater11.exe"),loose));
             }
             finally { System.IO.Directory.Delete(loose,true); }
+            Environment.SetEnvironmentVariable("CORECLR_ENABLE_PROFILING","1x");
+            Environment.SetEnvironmentVariable("DOTNET_TEST_ONLY","1");
+            try
+            {
+                var clean=CleanStart.Variables();
+                string[] risky=["DOTNET","CORECLR","COR_","COMPLUS","__COMPAT","PSMODULE"];
+                string temp=System.IO.Path.GetTempPath().TrimEnd('\\');
+                check("The administrator step starts without the account's variables",!clean.Keys.Any(k=>risky.Any(r=>k.StartsWith(r,StringComparison.OrdinalIgnoreCase))) && clean.Count==22 && clean.Values.All(v=>v.Length>0) &&
+                    clean["TEMP"]!=temp && clean["TEMP"].StartsWith(clean["SystemRoot"],StringComparison.OrdinalIgnoreCase) && clean["PATH"].Split(';').All(p=>p.StartsWith(clean["SystemRoot"],StringComparison.OrdinalIgnoreCase)));
+            }
+            finally { Environment.SetEnvironmentVariable("CORECLR_ENABLE_PROFILING",null); Environment.SetEnvironmentVariable("DOTNET_TEST_ONLY",null); }
+            check("The starter knows the same names",CleanStart.Starter==ProtectedInstall.Starter && new[]{TweakEngine.ApplyArgument,TweakEngine.UndoArgument,TweakEngine.OnceArgument}.All(a=>CleanStart.Accepts([a,"SysMain"])) &&
+                CleanStart.Accepts([TweakEngine.ApplyArgument,string.Join(',',items.Where(t=>t.Admin).Select(t=>t.Key))]));
+            foreach(var bad in new string[][] { [],["--admin-apply"],["--admin-apply",""],["--admin-other","SysMain"],["--admin-apply","Sys Main"],["--admin-apply","a\"b"],["--admin-apply","..\\a"],["--admin-apply","a","b"] })
+                check("The starter refuses "+string.Join(' ',bad),!CleanStart.Accepts(bad));
             check("The app keeps clear of the Maintenance folder",ProtectedInstall.Folder!=MaintenanceInstallation.Folder && System.IO.Path.GetDirectoryName(ProtectedInstall.Folder)==System.IO.Path.GetDirectoryName(MaintenanceInstallation.Folder));
         }
         check("Administrator step refuses in public builds",Throws<System.Security.SecurityException>(()=>AdminTweaks.Run([items.First(t=>t.Admin)],false)));

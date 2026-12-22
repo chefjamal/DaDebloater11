@@ -236,11 +236,6 @@ public static class OneWayActions
     public static async Task<int> Launch(OneWayAction action)
     {
         if(!action.Admin || !AdminTweaks.Enabled || !PersonalSettings.IsPortable || !WindowsScanner.PersonalSession()) throw new SecurityException();
-        var start=new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute=true,Verb="runas",WorkingDirectory=Environment.SystemDirectory };
-        start.ArgumentList.Add(TweakEngine.OnceArgument);
-        start.ArgumentList.Add(action.Key);
-        using var process=System.Diagnostics.Process.Start(start) ?? throw new IOException();
-        await process.WaitForExitAsync();
-        return process.ExitCode;
+        return await AdminTweaks.Elevate(TweakEngine.OnceArgument,action.Key);
     }
 }

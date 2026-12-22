@@ -50,7 +50,7 @@ Each successful run prints a unique artifacts directory and creates a .sha256 fi
 
 `./Release/Build-Installer.ps1` builds the MSI with tools that are part of Windows (makecab and msi.dll). It publishes the app with its own .NET, writes the database, rehearses the installation folder and conditions, unpacks the package and compares every file. Nothing is installed on the build PC. Keep UpgradeCode and the component IDs unchanged, because updates depend on them. The same or an older version is replaced, a newer one stops setup.
 
-`-AdminAccess` builds the private package with administrator options for the final guest test. Its name ends in Setup-AdminTest. Never publish it before the owner approves administrator access. The Release workflow adds the locked installer to unsigned drafts only. Signed releases need the installer and its contents added to the SignPath configuration first.
+It is the only public package with administrator options. It also builds the native starter in Elevate, which needs the Visual Studio C++ build tools and Microsoft's ILCompiler package from its own lock file. The Release workflow adds the installer to unsigned drafts only. Signed releases need the installer and its contents added to the SignPath configuration first.
 
 A real install, update and uninstall have not run yet. They belong in the final guest test: install, open from the Start menu, administrator tweaks and Undo, install over an older version with the app open, a refused downgrade, and uninstall.
 
