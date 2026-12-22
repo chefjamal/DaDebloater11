@@ -84,11 +84,28 @@ public partial class MainWindow
         var first=new StackPanel();
         var level=new ComboBox { ItemsSource=new[]{"Light · tips and prompts","Medium · promotions and privacy",
             "Heavy · Explorer, effects and replay capture"},SelectedIndex=0,Margin=new Thickness(0,8,0,10) };
+        var usage=new ComboBox { ItemsSource=SetupPlan.Choices,DisplayMemberPath=nameof(SetupPlan.Name) };
+        var why=new TextBlock { MaxWidth=485,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
+        usage.SelectionChanged+=(_,_)=>{
+            if(usage.SelectedItem is SetupPlan plan)
+            {
+                level.SelectedIndex=plan.Level==GameProfile.Medium ? 1 : 0;
+                why.Text=plan.Reason;
+            }
+        };
+        level.SelectionChanged+=(_,_)=>{
+            if(usage.SelectedItem is SetupPlan plan)
+                why.Text=level.SelectedIndex==(plan.Level==GameProfile.Medium ? 1 : 0) ? plan.Reason : "Manual preset override. Your software suggestions stay the same.";
+        };
+        usage.SelectedIndex=WindowsScanner.SuggestedSetup();
+        first.Children.Add(usage);
+        first.Children.Add(why);
         first.Children.Add(level);
         var appearance=new CheckBox { Content="Include interface changes",IsChecked=false };
         first.Children.Add(appearance);
         if(!ReviewChanges("2 / 5    Choose a starting point","Light keeps changes small. Heavy may affect game recording. Nothing runs during setup.",
             ["The final step replaces unsaved selections. Undo restores settings separately from apps."],"Choose apps to keep",first)) return;
+        var setup=(SetupPlan)usage.SelectedItem;
         var chosen=level.SelectedIndex switch { 2=>GameProfile.Heavy,1=>GameProfile.Medium,_=>GameProfile.Light };
         var keep=new StackPanel();
         if(recoveryAvailable)
@@ -102,12 +119,15 @@ public partial class MainWindow
             keep.Children.Count==0 ? ["No eligible apps available."] : [],"Choose software",keep)) return;
         var remove=keep.Children.OfType<CheckBox>().Where(x=>x.IsChecked==false).Select(x=>(Removal)x.Tag).ToArray();
         var software=new StackPanel();
-        foreach(var item in SoftwareCatalog.Find("",null).Take(6))
+        foreach(var item in AppLists.Bundle(setup.Bundle))
             software.Children.Add(new CheckBox { Tag=item,Content=item.Name+" · "+item.InstallKind });
         if(!ReviewChanges("4 / 5    Add essentials","Optional. These replace the install queue for separate review. Machine installs require additional approval.",
             [],"Review setup",software)) return;
         var installs=software.Children.OfType<CheckBox>().Where(x=>x.IsChecked==true).Select(x=>(Software)x.Tag).ToArray();
-        var mask=PresetSelection.Defaults(chosen);
+        ulong mask;
+        try { mask=PersonalSettings.ReviewPreset(chosen,setup.Selection(chosen)).Backup.Selection ?? setup.Selection(chosen); }
+        catch(Exception ex) when(ex is not OutOfMemoryException)
+        { ActivityMessage.Text="Review existing Undo records and supported preferences before setup."; return; }
         var ids=PresetSelection.Resolve(chosen,appearance.IsChecked==true ? mask : PresetSelection.WithoutAppearance(mask));
         if(!ReviewChanges("5 / 5    Review setup","Load these choices into Overview. Back up app data first. Use Apply on Overview and review the queue separately under Install apps.",
             new[]{ $"{chosen} · {ids.Length} settings · {remove.Length} removals · {installs.Length} installs" }

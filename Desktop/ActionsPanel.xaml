@@ -32,6 +32,7 @@
     <ScrollViewer x:Name="Details" MaxHeight="145" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
      <TextBlock x:Name="DetailsText"/>
     </ScrollViewer>
+    <ProgressBar x:Name="QueueProgress" Visibility="Collapsed" Height="5" Margin="0,8,0,0" Foreground="{DynamicResource Accent}" AutomationProperties.Name="Queue progress"/>
     <Button x:Name="StopQueue" Content="Stop after current app" Click="Stop" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,8,0,0"/>
     <WrapPanel x:Name="Confirmation" Visibility="Collapsed" Margin="0,10,0,0">
      <Button x:Name="ConfirmAction" Click="Confirm" Padding="18,7"/>
@@ -78,7 +79,12 @@
        <ComboBoxItem Content="Install"/>
        <ComboBoxItem Content="Check installed"/>
        <ComboBoxItem Content="Update"/>
+       <ComboBoxItem Content="Uninstall"/>
       </ComboBox>
+      <CheckBox x:Name="DetectedOnly" Content="Last installed matches" Visibility="Collapsed" VerticalAlignment="Center"
+                Click="FilterDetected" Margin="0,0,10,6" ToolTip="Show only supported matches from the last Check installed queue"/>
+      <Button x:Name="AppListsButton" Content="App lists ▾" Click="ListMenu" ToolTip="Bundles, import and export" Margin="0,0,8,6"/>
+      <Button x:Name="RetryBatch" Content="Retry queue…" Click="RetryQueue" Visibility="Collapsed" Margin="0,0,8,6"/>
       <Button x:Name="ReviewBatch" Content="Review selected" Click="Preview" IsEnabled="False" Margin="0,0,8,6"/>
       <Button x:Name="ClearBatch" Content="Clear selection" Click="ClearSelection" Margin="0,0,10,6" IsEnabled="False"/>
       <Button x:Name="QueueUpdates" Content="Queue installed for update" Click="UpdateDetected" Visibility="Collapsed" Margin="0,0,8,6" ToolTip="Queue verified installed IDs from the last check. WinGet determines update availability after confirmation."/>
@@ -103,7 +109,7 @@
       <ListBox.ItemTemplate><DataTemplate>
        <Border Style="{StaticResource Row}">
         <DockPanel>
-         <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0"
+         <CheckBox DockPanel.Dock="Left" Visibility="{Binding QueueVisibility}" VerticalAlignment="Center" Margin="0,0,10,0"
                    IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                    AutomationProperties.Name="{Binding App.Name}" AutomationProperties.AutomationId="{Binding PickId}"/>
          <ui:AppMark Width="26" Height="26" Label="{Binding App.Name}" VerticalAlignment="Center"/>

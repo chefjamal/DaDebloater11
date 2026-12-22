@@ -173,6 +173,9 @@ public sealed class PerformanceLab(IMeter? meter) : INotifyPropertyChanged
     public Task Import(string path, Func<StreamOption[], StreamOption?>? choose = null) => Work("Analyzing frame intervals…", async token =>
     {
         if (frames.Count >= 40) return "40 captures stored. Export and clear to continue.";
+        var stage=After;
+        var scenario=Workload.Trim();
+        var cache=Cache;
         var data = await Task.Run(() => ReportFiles.ReadCapture(path, token), token);
         var streams = await Task.Run(() => FrameAnalysis.Streams(data, token), token);
         if (streams.Length == 0) return "No frame intervals found.";
@@ -181,7 +184,9 @@ public sealed class PerformanceLab(IMeter? meter) : INotifyPropertyChanged
         var result = await Task.Run(() => FrameAnalysis.Import(data, token, selected.Stream), token);
         token.ThrowIfCancellationRequested();
         if (frames.Any(x => x.Data.CaptureId == result.CaptureId)) return "This file is already in the session.";
-        frames.Add(Capture(result));
+        var run=new Run<FrameRun>(DateTimeOffset.Now,stage,scenario,cache,result);
+        if(Compare.MixedFrames([..frames,run])) return "Different game, frame type, workload or cache state. Clear the set to start another comparison.";
+        frames.Add(run);
         return "Capture analyzed. Times are relative to the first valid interval.";
     });
 

@@ -8,8 +8,6 @@ using static DaDebloater11.Maintenance.Protocol;
 
 namespace DaDebloater11.Maintenance;
 
-internal enum MachineId : byte { LongPaths=1, VerboseStatus, NoBlur, NoActivityFeed, NoPeerDownloads }
-internal sealed record MachineOption(MachineId Id,string Title,string Path,string Value,byte Target);
 internal interface IMachineHost
 {
     Task Check();
@@ -25,8 +23,7 @@ internal sealed class MachineHost(NamedPipeServerStream pipe) : IMachineHost
     {
         Trust.Self(true);
         var pc=await Platform.Scan();
-        Require(Planner.Supported(pc,DateOnly.FromDateTime(DateTime.Today)) && pc.Managed==false &&
-            !pc.Edition.StartsWith("Core",StringComparison.Ordinal));
+        Require(MachineCatalog.Supported(pc,DateOnly.FromDateTime(DateTime.Today)));
         using var client=Trust.CheckClient(pipe);
     }
     public byte Read(MachineOption option)
@@ -37,7 +34,7 @@ internal sealed class MachineHost(NamedPipeServerStream pipe) : IMachineHost
     }
     public bool Confirm(string message) => MessageBox.Show(message,"Administrator review · all users",
         MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes;
-    public IDisposable RestorePoint() => new RestorePoint();
+    public IDisposable RestorePoint() => new RestorePoint(machine:true);
     public void Write(MachineOption option,byte state)
     {
         using var key=Registry.LocalMachine.CreateSubKey(option.Path);
@@ -49,15 +46,7 @@ internal sealed class MachineHost(NamedPipeServerStream pipe) : IMachineHost
 
 internal static class MachineTweaks
 {
-    const string SystemPolicy=@"SOFTWARE\Policies\Microsoft\Windows\System";
-    internal static readonly System.Collections.Immutable.ImmutableArray<MachineOption> Options =
-    [
-        new(MachineId.LongPaths,"Enable long paths for compatible apps",@"SYSTEM\CurrentControlSet\Control\FileSystem","LongPathsEnabled",1),
-        new(MachineId.VerboseStatus,"Show detailed sign-in and shutdown messages",@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System","VerboseStatus",1),
-        new(MachineId.NoBlur,"Disable sign-in background blur",SystemPolicy,"DisableAcrylicBackgroundOnLogon",1),
-        new(MachineId.NoActivityFeed,"Turn off the Windows activity feed",SystemPolicy,"EnableActivityFeed",0),
-        new(MachineId.NoPeerDownloads,"Disable peer downloads for Delivery Optimization",@"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization","DODownloadMode",0)
-    ];
+    internal static readonly System.Collections.Immutable.ImmutableArray<MachineOption> Options=MachineCatalog.Options;
     internal static byte[] Frame(MachineId id,bool undo,Guid nonce)
     {
         Require(Enum.IsDefined(id) && nonce!=Guid.Empty);
@@ -75,7 +64,12 @@ internal static class MachineTweaks
         Require(secret.Length==32);
         byte[] Seal(byte original,byte active) =>
             [original,active,..HMACSHA256.HashData(secret,Encoding.UTF8.GetBytes($"{label}/{sid}/{original}/{active}"))];
-        var receipt=store.Get(false,label);
+        var receipt=store.Get(false,label)?.ToArray();
+        void VerifyReceipt()
+        {
+            var actual=store.Get(false,label);
+            Require(receipt==null ? actual==null : actual!=null && CryptographicOperations.FixedTimeEquals(receipt,actual));
+        }
         if (receipt!=null)
             Require(receipt.Length==34 && receipt[0]<=2 && receipt[1]<=1 &&
                 CryptographicOperations.FixedTimeEquals(receipt,Seal(receipt[0],receipt[1])));
@@ -91,24 +85,33 @@ internal static class MachineTweaks
         void Save(byte active)
         {
             var data=Seal(original,active);
+            VerifyReceipt();
+            receipt=data.ToArray();
             store.Put(false,label,data);
-            Require(store.Get(false,label)?.SequenceEqual(data)==true);
+            VerifyReceipt();
         }
         await host.Check();
         Require(Environment.TickCount64-approved<90000 && !store.HasHistory(spent) && host.Read(option)==current);
-        store.Put(false,spent,wire);
+        VerifyReceipt();
+        store.Put(false,spent,wire.ToArray());
         Require(store.Get(false,spent)?.SequenceEqual(wire)==true);
         if (current!=target)
         {
             using var point=host.RestorePoint();
             await host.Check();
             Require(Environment.TickCount64-approved<90000 && host.Read(option)==current);
+            VerifyReceipt();
+            Require(store.Get(false,spent)?.SequenceEqual(wire)==true);
             if (!undo) Save(1);
             Require(host.Read(option)==current);
+            VerifyReceipt();
+            Require(store.Get(false,spent)?.SequenceEqual(wire)==true);
             host.Write(option,target);
             Require(host.Read(option)==target);
         }
         Require(host.Read(option)==target);
+        VerifyReceipt();
+        Require(store.Get(false,spent)?.SequenceEqual(wire)==true);
         if (undo) Save(0);
         return true;
     }

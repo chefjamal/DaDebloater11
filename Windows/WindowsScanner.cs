@@ -14,6 +14,12 @@ public sealed partial class WindowsScanner : IScanner, IMeter
         public ulong Total, Available, Page, AvailablePage, Virtual, AvailableVirtual, Extended;
     }
 
+    public static int SuggestedSetup()
+    {
+        Memory mem=new(){ Size=(uint)Marshal.SizeOf<Memory>() };
+        return SetupPlan.Suggest(GlobalMemoryStatusEx(ref mem) ? mem.Total : 0);
+    }
+
     [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref Memory value);
     [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
     [DllImport("kernel32.dll")] static extern ushort GetActiveProcessorGroupCount();

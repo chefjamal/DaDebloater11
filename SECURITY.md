@@ -1,5 +1,21 @@
 # Security boundaries
 
+## 0.39 preview
+
+The administrator review handoff stays locked without both compiled pins, a protected installation and a verified personal session. The desktop has no elevation verb or access to privileged IPC. Only the Maintenance client can request its broker. See [Maintenance](MAINTENANCE.md) for the trust boundaries. No new privileged operation was enrolled.
+
+The [WinGet removal allowlist](Core/RemovalCatalog.cs) is independent of installation eligibility. Removal requires an exact catalog record, user or portable format, allowlisted ID, dedicated approval and a successful current-user lookup. A recent detection result can filter the list but never grants permission. Never approve elevation for removal. A vendor uninstaller may remove local data and leave remnants.
+
+**Our other apps** has three compiled entries. A click opens one fixed GitHub address in the default browser, and the handler rechecks the compiled list. The desktop does not download, verify, extract or run these files. The browser download keeps the Windows origin mark, so SmartScreen still applies. Versions are pinned to a release tag or commit, with the SHA-256 the publisher lists shown for comparison. One entry has no build and opens its install guide. All three are unsigned and were not reviewed or tested as part of this project.
+
+## 0.38 local preview
+
+App lists are limited to 64 KiB on a local fixed drive. Duplicate properties, extra fields, unknown IDs and duplicates are rejected. No consent, commands, scopes or sources are imported. The separate [WinGet uninstall](https://learn.microsoft.com/en-us/windows/package-manager/winget/uninstall) path accepts only one reviewed current-user ID with explicit approval and an exact scoped WinGet list preflight. This cannot guarantee vendor uninstaller behavior or recover lost data. Never approve elevation for this action.
+
+Cleanup uses inventory names only as display hints. It queries visible tasks outside the Microsoft folder for enabled logon triggers and checks for known package directories without reading their contents. It does not execute registrations or remove data. Current-user change history is off by default. When enabled it stores up to 100 timestamps, action categories, fixed keys and direction under Measurements using user DPAPI. History is advisory and cannot authorize or replay changes. A logging failure does not invalidate a verified system change.
+
+Machine metadata is shared for read-only inspection. The desktop still has no privileged execution channel. Maintenance rechecks saved receipts and spent requests around writes. No trust or enrollment requirement changed.
+
 ## 0.34 guest network test
 
 The dedicated driver test checks the named disposable VM, offline baseline and absence of Windows Update policy before attaching the Default Switch. The signed, limited guest probe calls the desktop's search code and reports counts. Never publish raw guest reports. The driver search is independent of the catalog, GitHub and ping checks.

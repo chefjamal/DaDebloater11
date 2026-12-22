@@ -16,7 +16,8 @@ internal static class Program
                 Channel.Serve().GetAwaiter().GetResult();
                 return 0;
             }
-            if (args.Length != 0) return 11;
+            var requested=MachineCatalog.ParseReview(args);
+            if (args.Length != 0 && requested==null) return 11;
             Trust.Self(false);
             var app = new Application();
             var panel = new StackPanel { Margin = new Thickness(22) };
@@ -80,11 +81,19 @@ internal static class Program
                 finally { panel.IsEnabled = true; }
             };
             panel.Children.Add(review);
+            if(requested!=null) panel.Children.Clear();
             panel.Children.Add(new TextBlock { Text="Windows preferences · all users",Margin=new Thickness(0,16,0,6) });
             var tweaks=new ComboBox { ItemsSource=MachineTweaks.Options,DisplayMemberPath="Title" };
+            if(requested is {} selected)
+            {
+                tweaks.SelectedItem=selected.Option;
+                tweaks.IsEnabled=false;
+                panel.Children.Add(new TextBlock { Text="This opens a review only. Check the requested change before approving elevation. A restore point is required before writing.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,12) });
+            }
             panel.Children.Add(tweaks);
             foreach (bool undo in new[] { false,true })
             {
+                if(requested is {} selection && selection.Undo!=undo) continue;
                 var change=new Button { Content=undo ? "Undo machine change…" : "Review machine change…",Padding=new Thickness(8) };
                 change.Click += async (_,_) =>
                 {

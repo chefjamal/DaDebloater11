@@ -82,6 +82,7 @@ static class BenchmarkTests
             avg.Note == "Within observed spread");
         check("Insufficient repetitions", Compare.Frames([trials[0], trials[3]])[0].Note.StartsWith("Need"));
         check("Single group has no delta", Compare.Frames([trials[0]])[0].Delta == null);
+        check("Mixed frames never pooled",Compare.Frames([trials[0],trials[1] with { Workload="Other scene" }]).All(m=>m.Before==null && m.After==null && m.Delta==null));
         check("Different cache blocks comparison", Compare.Frames([trials[0], trials[3] with { Cache = "Cold" }])[0].Delta == null);
         check("Different game blocks comparison", Compare.Frames([trials[0], trials[3] with { Data = run with { Application = "Other" } }])[0].Delta == null);
         check("Different frame types block comparison", Compare.Frames([trials[0], trials[3] with { Data = run with { FrameType = "Generated" } }])[0].Delta == null);

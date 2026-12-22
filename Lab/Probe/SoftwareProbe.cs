@@ -63,16 +63,24 @@ internal static class SoftwareProbe
         var source = Execute(file,["source","export","--name","winget"],30,true);
         if (source.Exit != 0 || !SoftwareCatalog.OfficialSource(source.Output.Trim())) return 222;
         using var results = Registry.CurrentUser.CreateSubKey(@"Software\"+tag);
-        if (batch) return BatchProbe.Run(file);
+        if (batch) return BatchProbe.Run();
         // Bound concurrent read-only lookups. Keep the two installs strictly serial.
         Parallel.ForEach(SoftwareCatalog.Items,new ParallelOptions { MaxDegreeOfParallelism=3 },app =>
         {
             string[] arguments = ["show","--id",app.Id,"--exact","--source","winget","--disable-interactivity"];
-            var result = Execute(file,arguments,60);
-            if (result.Exit != 0) result = Execute(file,arguments,60);
-            lock (results) results.SetValue(app.Id,result.Exit,RegistryValueKind.DWord);
+            int exit = Lookup(file,arguments);
+            if (exit != 0) exit = Lookup(file,arguments);
+            lock (results) results.SetValue(app.Id,exit,RegistryValueKind.DWord);
         });
         return 7309;
+    }
+
+    // One lookup that cannot start or stop cleanly must not discard the others. Its error code still fails the run, by ID.
+    static int Lookup(string file,string[] arguments)
+    {
+        try { return Execute(file,arguments,60).Exit; }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException or AggregateException)
+        { return ex.HResult; }
     }
 
     internal static (int Exit,string Output) Execute(string file,string[] arguments,int seconds,bool capture=false)

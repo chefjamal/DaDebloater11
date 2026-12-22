@@ -1,5 +1,23 @@
 # Public preview handoff
 
+## 0.39 guest run handoff
+
+Run ab608629 stopped at the second Recover30, before the probe started. Lab/Software.ps1 now replaces a Recover30 task left behind by a power cut, Test-Lab covers it and the runner logs why it stopped. Run 807af8df then passed every offline stage, the driver search and Network30, and verified the baseline after restore. Its Catalog stage returned 1, an unhandled exception in the probe. SoftwareProbe.Lookup now records an error code per ID and retries, instead of losing all results. The lookups were not repeated.
+
+The new BatchOnly switch runs just the live VS Code and Telegram install and uninstall on the reused checkpoint. Run b03fa1f8 passed with it on lab package aed5c7d9. An operator must confirm each uninstaller window in the guest. Still open for 0.39: the 800 lookups, the other uninstall entries and opening Our other apps in a guest. 0.39 is published as v0.39.0-preview.
+
+## Our other apps handoff
+
+Core/OurApps.cs holds the three entries. Update the version, address, size and SHA-256 together when an app releases. ClearScan has no GitHub release, so its link is pinned to the commit that added the EXE. The usage widget has no build and links to its install guide. If it gets a release, add a version and digest. The page opens the browser only. See SECURITY.md before adding any in-app download.
+
+## 0.39 release handoff
+
+The local preview adds a constrained desktop handoff to machine review, 356 supported WinGet removal IDs and offline artwork for all 800 entries. The public EXE and ZIP are unsigned. Signing, enrollment, protected installation and live guest testing remain pending. See [Maintenance](MAINTENANCE.md) before attempting enrollment. Never treat a completed desktop review as proof of a machine change.
+
+## 0.38 local handoff
+
+The combined 0.35–0.38 work was published with 0.39. See [roadmap](ROADMAP.md) and [catalog](CATALOG.md). Do not publish raw evidence or keys. Keep privilege enrollment disabled. No new VM, signing, installer or online catalog execution is claimed. Preserve the existing guest chain. The guest launcher still pins earlier versions. Review its version and evidence gates before a future authorized run. Obtain fresh destination-specific consent before guest networking.
+
 ## 0.34 release handoff
 
 The full 0.34 cycle passed on the disposable Windows 11 Pro guest including recovery after two power cuts, Start receipt cleanup and a complete Microsoft driver search with zero offers. The temporary adapter was removed and the original guest baseline verified. The public EXE and ZIP remain unsigned. Keep future driver checks opt-in. The next live test should exercise a positive update offer on authorized hardware. See [QA](QA.md) for exclusions.

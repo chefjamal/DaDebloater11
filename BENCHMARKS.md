@@ -1,5 +1,11 @@
 # Gaming and measurement guide
 
+## 0.38 local preview
+
+Under Tools choose Gaming check for hardware, display, driver, overlay and preference observations. Background CPU samples for ten seconds on request. Compare frame times reads local PresentMon CSVs and asks you to choose a stream when needed. Use the same scene, graphics settings, workload label and cache state. Imports with different games, frame types, metrics or labels require a fresh set. The comparison engine suppresses mixed results. Use several repeats and treat differences as observations.
+
+Overview saves optional package registration counts and the last available logged boot duration and startup count with each comparison. Two samples from the same boot may share the same event. Counts can change for unrelated reasons. Export totals creates a local JSON file without process names.
+
 ## 0.26 local preview
 
 Enable Live tracking on Overview or Background. Every two seconds the app measures the system, excluding PID 0 from process counts. CPU comes from system time deltas. Unavailable CPU is shown when a valid delta cannot be computed. RAM is physical total minus available. Process groups show working sets, which may share memory. Trends display the last 30 readings. Individual CPU uses PID and start time to avoid comparing reused IDs.

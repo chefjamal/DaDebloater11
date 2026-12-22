@@ -156,15 +156,15 @@ foreach ($receipt in 'Pending','ProfilesRestoredAndSamplesVerified') {
     else { & $cycle }
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after gaming test' }
 }
-foreach ($fault in 'None','DriverOk','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog','Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash','DriverError','DriverConnected','DriverPartial','NoStartCleanup') {
+foreach ($fault in 'None','DriverOk','HistoryMissing','HistoryNotCleared','Partial','Duplicate','WrongId','Failed','Connected','Short','Batch','MissingCatalog','Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash','DriverError','DriverConnected','DriverPartial','NoStartCleanup') {
     $record = [ordered]@{
         UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
         Preferences='TenRestoredAndInstallCanceled'; Outcome='Incomplete'; Broker='NotRun'
         Installers=@('Code-InstalledRemoved','Telegram-InstalledRemoved')
         Catalog=@(Get-ExpectedCatalog | ForEach-Object { [pscustomobject]@{Id=$_;ExitCode=0} })
         Disconnected=$true; Batch='BothInstalledAndRemoved'
-        Rebooted=$true; SignedOut=$true; Before30=8030; After30=8030; Final30=8030; Crash30=8030; Recover30=8030; PowerCuts=2; Network30=8030
-        Activity30=@('Applied=1','Removed=1','AppRestored=1','Drift=0','Persistence=1','SettingsRestored=1','Cleared=1',
+        Version='0.39.0.0'; Rebooted=$true; SignedOut=$true; Before30=8030; After30=8030; Final30=8030; Crash30=8030; Recover30=8030; PowerCuts=2; Network30=8030
+        Activity30=@('HistoryPersisted=1','HistoryCleared=1','Applied=1','Removed=1','AppRestored=1','Drift=0','Persistence=1','SettingsRestored=1','Cleared=1',
             'StayedRemoved=1','StartupRoundTrip=1','StartupDisabled=1','StartupControlRan=1','StartupBlocked=1','StartupRestored=1',
             'PowerRoundTrip=1','PowerSwitched=1','PowerPersisted=1','PowerRestored=1','SettingsMatched=1','RulesPersisted=1',
             'RulesSignOut=1','RulesRestored=1','SignOutClean=1',
@@ -182,6 +182,8 @@ foreach ($fault in 'None','DriverOk','Partial','Duplicate','WrongId','Failed','C
         if ($fault -eq 'DriverOk') { $fault='None' }
     }
     switch ($fault) {
+        'HistoryMissing' { $record.Activity30=@($record.Activity30 | Where-Object { $_ -cne 'HistoryPersisted=1' }) }
+        'HistoryNotCleared' { $record.Activity30=@($record.Activity30 | Where-Object { $_ -cne 'HistoryCleared=1' }) }
         'Restart' { $record.Rebooted=$false }
         'Network' { $record.Network30=815 }
         'NoEffect' { $record.Activity30+='NoEffect31=1' }
@@ -211,13 +213,23 @@ foreach ($fault in 'None','DriverOk','Partial','Duplicate','WrongId','Failed','C
     }
     if ($fault -eq 'None') { & $cycle }
     elseif ($fault -eq 'Partial') { Assert-ProvisioningBlock $cycle 'Missing software recovery evidence' }
-    elseif ($fault -in 'Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash','DriverError','DriverConnected','DriverPartial','NoStartCleanup') { Assert-ProvisioningBlock $cycle 'Incomplete restart test' }
+    elseif ($fault -in 'HistoryMissing','HistoryNotCleared','Restart','Network','NoEffect','AppUndo','Persistence','Drift','StartupRan','NoControl','AppReturned','PowerLost','LayoutLost','NoSignOut','Final','NoCut','CutDirty','KillMissed','CutMissed','Crash','DriverError','DriverConnected','DriverPartial','NoStartCleanup') { Assert-ProvisioningBlock $cycle 'Incomplete restart test' }
     elseif ($fault -in 'Batch','MissingCatalog') { Assert-ProvisioningBlock $cycle 'Missing batch recovery evidence' }
     else { Assert-ProvisioningBlock $cycle 'Incomplete WinGet catalog verification' }
     if ($record.Rollback -ne 'BaselineVerified' -or ($record.Outcome -eq 'DesktopCycleVerified') -ne ($fault -eq 'None')) {
         throw 'Incorrect software rollback evidence'
     }
 }
+foreach ($case in 'Good','Pending','Connected','NoReceipt') {
+    $record = [ordered]@{
+        UpgradeSHA256=('A'*64); ProbeSHA256=('B'*64); VerifiedLaunches=@('Initial','Upgrade','Recovery')
+        Outcome='Incomplete'; Broker='NotRun'; Scope='BatchOnly'; Batch='BothInstalledAndRemoved'; Disconnected=$true
+    }
+    switch ($case) { 'Pending' { $record.Batch='Pending' } 'Connected' { $record.Disconnected=$false } 'NoReceipt' { $record.Remove('Batch') } }
+    if ($case -eq 'Good') { & $cycle } else { Assert-ProvisioningBlock $cycle 'Missing batch recovery evidence' }
+    if ($record.Rollback -ne 'BaselineVerified' -or ($record.Outcome -eq 'DesktopCycleVerified') -ne ($case -eq 'Good')) { throw 'Incorrect short batch evidence' }
+}
+Write-Output 'PASS short install and uninstall run rejects missing receipts and a connected guest'
 Assert-ProvisioningBlock { Confirm-InstallerFixture "$PSScriptRoot/Cycle.ps1" ('A'*64) } 'Fixture mismatch'
 Write-Output 'PASS synthetic catalog, installer receipt, fixture pin and adapter cleanup checks'
 foreach ($order in 'Exported,AfterUpgrade,AfterRemoval,AfterRecovery','Exported,AfterUpgrade,AfterRecovery','Exported','') {
@@ -235,6 +247,31 @@ foreach ($order in 'Exported,AfterUpgrade,AfterRemoval,AfterRecovery','Exported,
     if ($record.Rollback -ne 'BaselineVerified') { throw 'Missing rollback after export test' }
 }
 Write-Output 'PASS opt-in report preservation stages and partial export refusal'
+# A power cut can undo the task removal from the previous recovery check. Every guest cmdlet is a local stand-in here.
+& {
+    $run = 'a' * 32
+    $tasks = @{ "DaDebloater11Lab-$run-Recover30" = 'stale' }
+    function Get-CimInstance { [pscustomobject]@{Model='Virtual Machine';Manufacturer='Microsoft Corporation';PartOfDomain=$false} }
+    function Test-Path { $true }
+    function Get-AuthenticodeSignature { param($LiteralPath) [pscustomobject]@{Status='Valid';SignerCertificate=[pscustomobject]@{Thumbprint='LAB'}} }
+    function New-ScheduledTaskAction { 'action' }
+    function New-ScheduledTaskPrincipal { 'principal' }
+    function New-ScheduledTaskSettingsSet { 'settings' }
+    function Start-Sleep { }
+    function Start-ScheduledTask { param($TaskName) if ($tasks[$TaskName] -ne 'new') { throw 'Started a stale task' } }
+    function Get-ScheduledTaskInfo { [pscustomobject]@{LastRunTime=[datetime]::Now;LastTaskResult=8030} }
+    function Get-ScheduledTask { [CmdletBinding()]param($TaskName) if ($tasks.ContainsKey($TaskName)) { [pscustomobject]@{TaskName=$TaskName;State='Ready'} } }
+    function Register-ScheduledTask { param($TaskName,$Principal,$Action,$Settings)
+        if ($tasks.ContainsKey($TaskName)) { throw 'Task already exists' }
+        $tasks[$TaskName] = 'new' }
+    function Unregister-ScheduledTask { [CmdletBinding()]param([Parameter(ValueFromPipelineByPropertyName)]$TaskName,[switch]$Confirm) process { $tasks.Remove($TaskName) } }
+    if ((& $guestSoftware $run 'Recover30' '' 'LAB') -ne 8030 -or $tasks.Count) { throw 'Stale recovery task was not replaced' }
+    $tasks["DaDebloater11Lab-$run-Before30"] = 'stale'
+    $blocked = $false
+    try { $null = & $guestSoftware $run 'Before30' '' 'LAB' } catch { $blocked = $_.Exception.Message -eq 'Task already exists' }
+    if (!$blocked) { throw 'Unexpected task was replaced outside power recovery' }
+}
+Write-Output 'PASS stale recovery task after a simulated power cut'
 $fixture = (New-Item -ItemType Directory -Path "$PSScriptRoot/../artifacts/probe-$([guid]::NewGuid().ToString('N'))").FullName
 $archive = Join-Path $fixture 'LabProbe.zip'
 $zip = [IO.Compression.ZipFile]::Open($archive,'Create')

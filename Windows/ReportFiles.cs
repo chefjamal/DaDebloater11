@@ -49,6 +49,19 @@ public static class ReportFiles
         return bytes;
     }
 
+    public static byte[] ReadAppList(string path)
+    {
+        Validate(path,".json");
+        if ((File.GetAttributes(path) & (FileAttributes.ReparsePoint|FileAttributes.Offline|FileAttributes.Directory))!=0)
+            throw new InvalidDataException();
+        using var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        CheckHandle(file,path);
+        if(file.Length is 0 or >65536) throw new InvalidDataException();
+        byte[] data=new byte[file.Length];
+        file.ReadExactly(data);
+        return data;
+    }
+
     public static void Export(string path, byte[] json)
     {
         Validate(path, ".json");

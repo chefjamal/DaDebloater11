@@ -10,10 +10,15 @@ public sealed record LiveReading(double? Cpu,long Used,long Total,ProcessGroup[]
 
 public sealed record ActivitySnapshot(DateTimeOffset At,double? Cpu,long Used,long Total,Dictionary<string,int> Names)
 {
+    public double? BootSeconds { get; init; }
+    public int? BootApps { get; init; }
+    public int? OptionalApps { get; init; }
     public int Processes => Names.Values.Sum();
     public void Validate()
     {
-        if (At==default || Cpu is <0 or >100 || (Cpu.HasValue && !double.IsFinite(Cpu.Value)) ||
+        if (BootSeconds is <0 or >86400 || BootSeconds.HasValue && !double.IsFinite(BootSeconds.Value) ||
+            BootApps is <0 or >100000 || OptionalApps is <0 or >10000 ||
+            At==default || Cpu is <0 or >100 || (Cpu.HasValue && !double.IsFinite(Cpu.Value)) ||
             Total<=0 || Used<0 || Used>Total || Names is not { Count:>0 and <=4096 } ||
             Names.Any(p=>string.IsNullOrWhiteSpace(p.Key) || p.Key.Length>256 || p.Key.Any(char.IsControl) ||
                 p.Value is <=0 or >1000000) || Names.Values.Sum(v=>(long)v)>1000000)

@@ -14,6 +14,7 @@ public partial class MainWindow : Window
         VersionLabel.Text=$"{version.Major}.{version.Minor:00}   /   Preview";
         DataContext = model;
         BuildTools();
+        BuildOurApps();
         LoadHistory();
         RunningList.Expanded += (_,_)=>RefreshLive();
         RunningList.Collapsed += (_,_)=>RefreshLive();
@@ -59,7 +60,7 @@ public partial class MainWindow : Window
         bool tools=SelectedTool!=null;
         ToolsHost.Visibility=tools ? Visibility.Visible:Visibility.Collapsed;
         if(SelectedTool is {} page) ToolsPanel.ShowPage(page);
-        ScanButtons.Visibility=tools || actions || Nav.SelectedItem==InfoPage || Nav.SelectedItem==DriverPage ? Visibility.Collapsed : Visibility.Visible;
+        ScanButtons.Visibility=tools || actions || Nav.SelectedItem==InfoPage || Nav.SelectedItem==DriverPage || Nav.SelectedItem==OurAppsPage ? Visibility.Collapsed : Visibility.Visible;
         InventoryPanel.Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
         Scroll.Visibility = apps || tools || actions ? Visibility.Collapsed : Visibility.Visible;
         bool background=Nav.SelectedItem==BackgroundPage;
@@ -70,7 +71,7 @@ public partial class MainWindow : Window
         if(background) RunningList.IsExpanded=true;
         int pageIndex = Nav.SelectedItem == OverviewPage || background ? 0 : Nav.SelectedItem == ReviewPage ? 1 :
             Nav.SelectedItem == DiagnosticsPage ? 2 : Nav.SelectedItem == HistoryPage ? 3 :
-            Nav.SelectedItem == ToolkitPage ? 4 : Nav.SelectedItem==CustomPage ? 5 : Nav.SelectedItem==InfoPage ? 6 : Nav.SelectedItem==DriverPage ? 7 : -1;
+            Nav.SelectedItem == ToolkitPage ? 4 : Nav.SelectedItem==CustomPage ? 5 : Nav.SelectedItem==InfoPage ? 6 : Nav.SelectedItem==DriverPage ? 7 : Nav.SelectedItem==OurAppsPage ? 8 : -1;
         for (int i = 0; i < Pages.Children.Count; i++)
             Pages.Children[i].Visibility = i == pageIndex ? Visibility.Visible : Visibility.Collapsed;
         RefreshLive();

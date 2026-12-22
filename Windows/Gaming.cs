@@ -48,6 +48,20 @@ public sealed partial class WindowsScanner
             Classes(buffer.AsSpan(0, (int)used)) : null;
     }
 
+    public static ActivitySnapshot WithContext(ActivitySnapshot sample)
+    {
+        var (seconds,_,apps)=Try(Boot);
+        var installed=Try<int?>(()=>
+        {
+            var families=ProfileApps.Catalog.Select(x=>x.Family).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return new global::Windows.Management.Deployment.PackageManager().FindPackagesForUser("")
+                .Where(x=>!x.IsFramework && !x.IsResourcePackage && !x.IsBundle)
+                .Select(x=>x.Id.FamilyName).Distinct(StringComparer.OrdinalIgnoreCase).Count(families.Contains);
+        });
+        return sample with { BootSeconds=seconds is >=0 and <=86400 ? seconds : null,
+            BootApps=apps is >=0 and <=100000 ? apps : null,OptionalApps=installed };
+    }
+
     static (double? Boot, double? Post, int? Apps) Boot()
     {
         var query = new EventLogQuery("Microsoft-Windows-Diagnostics-Performance/Operational", PathType.LogName,

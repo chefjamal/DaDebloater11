@@ -49,10 +49,14 @@ public static class SoftwareInstaller
         finally { if (!process.HasExited) process.Kill(); }
     }
 
-    public static async Task<int> Install(Software item, bool machineApproved, PackageOperation operation = PackageOperation.Install)
+    public static async Task<int> Install(Software item, bool machineApproved, PackageOperation operation = PackageOperation.Install, bool uninstallApproved=false)
     {
         if (operation != PackageOperation.Detect && item.Machine && !machineApproved) throw new InvalidOperationException("Machine installation requires confirmation.");
         var arguments = SoftwareCatalog.InstallArguments(item,operation);
+        if(operation==PackageOperation.Remove && (!uninstallApproved || machineApproved))
+            throw new InvalidOperationException("Separate current-user confirmation required.");
+        if(operation==PackageOperation.Remove && await Install(item,false,PackageOperation.Detect)!=0)
+            throw new InvalidOperationException("Current user installation not verified.");
         if (!WindowsScanner.PersonalSession()) throw new InvalidOperationException("Unsupported session.");
         var file = Resolve();
         if (!await CheckSource(file) || Resolve() != file || !WindowsScanner.PersonalSession())

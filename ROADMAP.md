@@ -1,5 +1,18 @@
 # Delivery gates
 
+## 0.39 · published preview
+
+The desktop now selects a fixed machine preference and Apply or Undo for independent review in Maintenance. The unsigned edition remains review-only. Uninstall covers a separate list of current-user IDs. All catalog entries have local artwork. Final-stage work includes the trust and protected installation review, signing and authorized Windows 11 runs covering elevation, rollback and package matching.
+
+## 0.35 through 0.38 · combined local preview
+
+- **0.35** shows five machine values under Tools. Maintenance now checks receipt integrity around writes. Protected installation, enrollment, trusted signing and live administrator actions remain pending.
+- **0.36** adds a custom starting point, seven guided setup choices, ten startup keys and a read-only cleanup review. Vendor and trial matches are hints. Review recommended pins manually. No task or folder deletion.
+- **0.37** brings opt-in background CPU, gaming inspection and local PresentMon comparison into Tools. Saved activity pairs include last recorded boot data and optional package counts. Local change history is optional.
+- **0.38** adds 300 catalog entries, app bundles, list transfer, progress, retries and a restricted single-app uninstall review.
+
+Next validate manifest availability, scope, user app removal, reboot persistence, recoverability and failure paths in the dedicated lab. Keep signing and guest runs for the final stage. Do not treat 0.34 evidence as preview coverage.
+
 ## 0.34 preview
 
 Guest recovery and an online driver search with zero offers passed on Windows 11 Pro. Future coverage includes positive driver offers, Windows 11 Home, other languages, native DPI changes and interrupted app removal. Trusted signing is still pending.

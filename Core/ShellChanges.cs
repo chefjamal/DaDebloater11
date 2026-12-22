@@ -68,7 +68,11 @@ public static class StartupCatalog
         new("GoogleDriveFS","Google Drive"), new("Nextcloud","Nextcloud"), new("MEGAsync","MEGA"),
         new("Plex Media Server","Plex Media Server"), new("Syncthing","Syncthing"), new("qBittorrent","qBittorrent"),
         new("Rainmeter","Rainmeter"), new("ShareX","ShareX"), new("Everything","Everything"),
-        new("KeePassXC","KeePassXC"), new("Bitwarden","Bitwarden"), new("Viber","Viber")
+        new("KeePassXC","KeePassXC"), new("Bitwarden","Bitwarden"), new("Viber","Viber"),
+        new("SpotifyWebHelper","Spotify Web Helper"), new("Steam Client Bootstrapper","Steam"),
+        new("com.squirrel.signal-desktop.Signal","Signal"), new("com.squirrel.Postman.Postman","Postman"),
+        new("Figma","Figma"), new("obs64","OBS Studio"), new("Parsec","Parsec"),
+        new("KDE Connect","KDE Connect"), new("LocalSend","LocalSend"), new("WallpaperEngine","Wallpaper Engine")
     ];
 
     public static bool Enabled(byte[]? value) => value == null ||

@@ -65,10 +65,14 @@ public static class Compare
 
     static bool Mixed<T>(Run<T>[] runs) => runs.Select(r => (r.Workload, r.Cache)).Distinct().Skip(1).Any();
 
+    public static bool MixedFrames(Run<FrameRun>[] runs) => Mixed(runs) || runs.Select(r => (r.Data.Application, r.Data.Metric.ToUpperInvariant(), r.Data.FrameType)).Distinct().Skip(1).Any();
+
     public static Metric[] Frames(Run<FrameRun>[] runs)
     {
-        bool mixed = Mixed(runs) || runs.Select(r => (r.Data.Application, r.Data.Metric.ToUpperInvariant(), r.Data.FrameType)).Distinct().Skip(1).Any();
-        Metric F(string label, string unit, Func<FrameRun, double?> read) => Row(runs, label, unit, read, mixed);
+        bool mixed=MixedFrames(runs);
+        Metric F(string label, string unit, Func<FrameRun, double?> read) => mixed
+            ? new(label,unit,null,null,null,null,null,"Separate different games, frame types, workloads and cache states.")
+            : Row(runs, label, unit, read, false);
         return [F("Average","FPS",r=>r.AverageFps),F("1% low","FPS",r=>r.Low1),
             F("0.1% low","FPS",r=>r.Low01),F("Median","ms",r=>r.P50),F("P95","ms",r=>r.P95),
             F("P99","ms",r=>r.P99),F("P99.9","ms",r=>r.P999),F("Worst","ms",r=>r.Worst),

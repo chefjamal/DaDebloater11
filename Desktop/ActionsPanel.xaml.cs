@@ -22,7 +22,8 @@ public partial class ActionsPanel : UserControl
     sealed class Entry(Software app, ActionsPanel owner)
     {
         public Software App => app;
-        public string Verb => owner.Operation.SelectedIndex switch { 1 => "Check…", 2 => "Update…", _ => "↓  Install…" };
+        public Visibility QueueVisibility=>owner.Operation.SelectedIndex==3 ? Visibility.Collapsed : Visibility.Visible;
+        public string Verb => owner.Operation.SelectedIndex switch { 1 => "Check…", 2 => "Update…", 3 => "Remove…", _ => "↓  Install…" };
         public string Glyph => app.Id switch
         {
             "Valve.Steam" => "\uE7FC", "VideoLAN.VLC" => "\uE768", "OBSProject.OBSStudio" => "\uE714",
@@ -52,7 +53,14 @@ public partial class ActionsPanel : UserControl
     PackageOperation reviewedOperation;
     void OperationChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (Catalog != null && !busy && batch == null) FilterApps();
+        if (Catalog == null || busy || batch != null) return;
+        if(Operation.SelectedIndex==3 || Operation.Items.Count>3 && e.RemovedItems.Contains(Operation.Items[3]))
+        {
+            selection.Clear();
+            DetectedOnly.IsChecked=false;
+            UpdateCount();
+        }
+        FilterApps();
     }
     CancellationTokenSource? stopping;
     string lastResults = "";
@@ -72,8 +80,8 @@ public partial class ActionsPanel : UserControl
         if(busy || apps.Any(a=>!SoftwareCatalog.Items.Contains(a))) return false;
         batch=null;
         selection.Clear();
-        selection.AddRange(apps);
         Operation.SelectedIndex=0;
+        selection.AddRange(apps);
         Category.SelectedIndex=0;
         Search.Clear();
         FilterApps();
@@ -119,13 +127,23 @@ public partial class ActionsPanel : UserControl
         else ShowSettings();
     }
 
+    void FilterDetected(object sender,RoutedEventArgs args)=>FilterApps();
+
     void FilterApps()
     {
         var matches = SoftwareCatalog.Find(Search.Text, Category.SelectedIndex > 0 ? Category.SelectedItem as string : null);
+        bool removing=Operation.SelectedIndex==(int)PackageOperation.Remove;
+        AppListsButton.Visibility=ReviewBatch.Visibility=ClearBatch.Visibility=SelectedCount.Visibility=
+            removing ? Visibility.Collapsed : Visibility.Visible;
+        QueueUpdates.Visibility=!removing && detected.Length>0 ? Visibility.Visible : Visibility.Collapsed;
+        RetryBatch.Visibility=!removing && retry.Length>0 && retryOperation!=PackageOperation.Remove ? Visibility.Visible : Visibility.Collapsed;
+        DetectedOnly.Visibility=removing && detected.Any(a=>a.CanRemove) ? Visibility.Visible : Visibility.Collapsed;
+        if(removing) matches=matches.Where(a=>a.CanRemove && (DetectedOnly.IsChecked!=true || detected.Contains(a))).ToArray();
         var entries = matches.Select(app => new Entry(app,this)).ToArray();
         Catalog.ItemsSource = entries;
         if (entries.Length > 0) Catalog.ScrollIntoView(entries[0]);
         ResultCount.Text = matches.Length == 0 ? "No matches. Clear filters to see all apps." :
+            Operation.SelectedIndex==3 ? $"{matches.Length} supported · installation checked before removal · no Undo" :
             $"{matches.Length} of {SoftwareCatalog.Items.Length} apps";
     }
     void FilterSettings(object sender, SelectionChangedEventArgs e)
@@ -202,6 +220,18 @@ public partial class ActionsPanel : UserControl
             else if (button.DataContext is Entry entry && Catalog.Items.Contains(entry)) batch = new InstallBatch([entry.App]);
             else return;
             reviewedOperation = (PackageOperation)Operation.SelectedIndex;
+            if(reviewedOperation==PackageOperation.Remove)
+            {
+                if(batch.Items.Length!=1 || !batch.Items[0].CanRemove)
+                { Reset("Choose one supported user app. Use Windows Settings for other installations."); return; }
+                var item=batch.Items[0];
+                Message.Text="Uninstall from the current account? Local data may be deleted. No Undo. Decline elevation.";
+                Display($"{item.Name} · {item.Id} · {item.InstallKind}\nWinGet will check this exact ID before removal. Back up your data first.");
+                ConfirmAction.Content="Review uninstall…";
+                Body.IsEnabled=false;
+                Confirmation.Visibility=Visibility.Visible;
+                return;
+            }
             Message.Text = reviewedOperation == PackageOperation.Detect ?
                 "Check these exact IDs and scopes using Microsoft WinGet. This may contact Microsoft. Nothing will be installed." :
                 "WinGet will contact Microsoft and these publishers in order. Hosts may redirect. " +
@@ -220,6 +250,10 @@ public partial class ActionsPanel : UserControl
     {
         if (busy) return;
         if (!Allowed || (batch == null && change == null)) { Reset(); return; }
+        if(batch!=null && reviewedOperation==PackageOperation.Remove &&
+            MessageBox.Show(Window.GetWindow(this),$"Remove {batch.Items.Single().Name} for this user? WinGet may contact Microsoft. The uninstaller can erase data and changes cannot be undone.",
+                "Confirm uninstall",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)
+        { Reset("Uninstall canceled."); return; }
         var machine = batch?.Items.Where(x=>x.Machine).ToArray() ?? [];
         bool machineApproved = false;
         if (machine.Length > 0 && reviewedOperation != PackageOperation.Detect)
@@ -251,10 +285,23 @@ public partial class ActionsPanel : UserControl
                 stopping = stop;
                 StopQueue.IsEnabled = true;
                 StopQueue.Visibility = Visibility.Visible;
-                var results = await approved!.RunAsync(
-                    app => Allowed ? Task.Run(() => SoftwareInstaller.Install(app,machineApproved,reviewedOperation)) : throw new InvalidOperationException(),
-                    (index,app) => Message.Text = $"{index} of {approved.Items.Length} · {app.Name} · Review any installer prompts.",
+                QueueProgress.Maximum=approved!.Items.Length;
+                QueueProgress.Value=0;
+                QueueProgress.Visibility=Visibility.Visible;
+                retry=[];
+                RetryBatch.Visibility=Visibility.Collapsed;
+                var results = await approved.RunAsync(
+                    app => Allowed ? Task.Run(() => SoftwareInstaller.Install(app,machineApproved,reviewedOperation,uninstallApproved:reviewedOperation==PackageOperation.Remove)) : throw new InvalidOperationException(),
+                    (index,app) => { QueueProgress.Value=index-1; Message.Text = $"{index} of {approved.Items.Length} · {app.Name} · Review any prompts."; },
                     stop.Token);
+                QueueProgress.Value=results.Length;
+                retry=AppLists.Retry(results);
+                retryOperation=reviewedOperation;
+                RetryBatch.Visibility=retry.Length>0 && reviewedOperation!=PackageOperation.Remove ? Visibility.Visible : Visibility.Collapsed;
+                if(reviewedOperation!=PackageOperation.Remove) detected=[];
+                else if(results[0].State==QueueItemState.Completed) detected=detected.Except(approved.Items).ToArray();
+                if(!detected.Any(a=>a.CanRemove)) DetectedOnly.IsChecked=false;
+                QueueUpdates.Visibility=Visibility.Collapsed;
                 if(reviewedOperation==PackageOperation.Detect)
                 {
                     detected=results.Where(r=>r.State==QueueItemState.Completed).Select(r=>r.App).ToArray();
@@ -271,6 +318,9 @@ public partial class ActionsPanel : UserControl
                     lastResults = string.Join(Environment.NewLine,results.Select(r=>r.State == QueueItemState.Completed
                         ? $"{r.App.Name} · Installed" : $"{r.Summary} · Presence unverified"));
                 }
+                else if(reviewedOperation==PackageOperation.Remove)
+                    status=completed==1 ? "WinGet reported successful removal. Check Installed apps to confirm." :
+                        "Removal unconfirmed. Verify that this exact app is installed for your account.";
                 else if (reviewedOperation == PackageOperation.Update)
                     status = $"WinGet reported {completed} successful updates of {results.Length}. Check results for unavailable updates.";
                 if (results.Any(r=>r.State == QueueItemState.Blocked))
@@ -283,6 +333,7 @@ public partial class ActionsPanel : UserControl
             status = plan != null ? "Change could not be verified. Refresh and check Undo. Review device management and administrator status."
                 : "WinGet unavailable or installation unverified. Check Microsoft App Installer and your installed apps.";
         }
+        QueueProgress.Visibility=Visibility.Collapsed;
         stopping = null;
         StopQueue.Visibility = Visibility.Collapsed;
         busy = false;

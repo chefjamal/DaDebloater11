@@ -1,5 +1,35 @@
 # Test matrix
 
+## 0.39 Windows 11 Pro guest validation
+
+The temporary lab-signed packages passed initial launch, in-place revision upgrade, recovery and clean exit on the disposable Pro guest. The standard-user probe exercised 39 preference round trips. Diagnostic-based offers was unavailable and skipped. Light, Medium and Heavy changed 6, 14 and 31 settings. The guest had 11 eligible packages. One matched the narrow test fixture list. It was removed, remained absent after reboot and was restored. The probe checked preset Undo, startup blocking against a control, active power plan persistence and restoration, the saved comparison and encrypted change history. Both local records could be cleared. The guest also qualified for an inactive Ultimate Performance copy.
+
+| Guest observation | Before | Immediately after | After reboot |
+|---|---:|---:|---:|
+| Process count | 133 | 142 | 125 |
+| CPU | 6.2% | 8.6% | 10.3% |
+| RAM used | 1,811 MiB | 1,875 MiB | 2,602 MiB |
+
+The table comes from the first run, which stopped when the recovery check after the second power cut failed to start. The lab script now replaces a guest task left behind by a power cut. A second run of the same packages passed every offline stage, including 20 forced stops and two power cuts that each interrupted a partly applied preset. Undo recovered all of them. The driver search completed with zero offers, and the ping and release checks passed.
+
+The second run still ended as incomplete. The WinGet lookup helper stopped on an unexpected error after 24 minutes and kept no partial results, so catalog availability is unverified for 0.39. The network was disconnected and the original guest baseline was verified.
+
+A separate short run used a rebuilt package that includes Our other apps. The app installed VS Code and Telegram through its queue, and both files and user registrations were confirmed. The app's own uninstall code then removed both after the operator confirmed each uninstaller window. The run ended as DesktopCycleVerified for this narrower scope, disconnected and with the baseline verified. The other 354 uninstall entries and the remaining installers are untested. The offline stages were not repeated on the rebuilt package. Its only product change is the Our other apps page, which was checked locally and not opened in the guest.
+
+These are single observations at different times in one guest. Startup activity and virtualization affect the results. They cannot establish a speedup or a gaming benefit.
+
+## 0.39 preview
+
+Debug passed 6,769 checks, and Release with security analyzers passed 6,792 including read-only scan, loopback, WPF navigation and local PresentMon fixtures. The counts overlap. Both builds had zero warnings. The simulated lab and release checks passed. The WPF sheet renders 800 tiles and checks visible foreground pixels on each. It exposed thin brand marks and the previous 180-tile test limit. The corrected suite checks 500 distinct illustration geometries plus the publisher artwork.
+
+Non-destructive checks cover the 356-ID uninstall restriction, user scope, confirmation refusal, invalid machine selections and refusal to start an unenrolled client. These checks use simulated actions. The live guest evidence above is separate. Production Maintenance, trusted publisher signing and physical hardware remain outside the verified scope.
+
+## 0.38 local preview
+
+Locked restore and Debug passed 6,754 checks. Release with security analyzers passed 6,777 checks with the read-only scan, loopback, WPF navigation and local PresentMon fixtures. The counts overlap. Both builds reported zero warnings. The simulated lab and release safeguards passed separately. These checks cover app list validation, catalog filters, scoped uninstall argument construction and refusal, mixed frame sets, history bounds, comparison serialization, review classifications and altered machine receipts.
+
+No signing or disposable Windows 11 execution for this preview. Pending live checks include all 800 IDs, publisher installs and uninstall behavior, user history and data recovery after restart, new startup keys, task visibility, power and graphics differences and rollback. No FPS or process reduction claim follows from these tests.
+
 ## 0.34 Windows 11 guest testing
 
 The signed lab pair ran on Windows 11 Pro build 26300. Initial launch, upgrade and recovery passed. The limited helper verified 39 individual preference round trips. Diagnostic-based offers had an unsupported value and was excluded. Light, Medium and Heavy changed 6, 14 and 31 settings respectively. One eligible inbox app was removed, remained absent after restart and was restored. The saved activity comparison survived restart. The disabled startup marker stayed blocked while its control ran. The active power plan persisted and was restored. The guest qualified for an inactive Ultimate Performance copy.

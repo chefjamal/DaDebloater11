@@ -23,7 +23,11 @@ public static partial class PersonalSettings
     }
 
     public static void RestoreApp(Removal app) =>
-        Locked(_ => ProfileApps.Restore(new Deployment(), app, Today));
+        Locked(_ =>
+        {
+            ProfileApps.Restore(new Deployment(), app, Today);
+            RecordChanges([new(DateTimeOffset.UtcNow,ChangeArea.Package,app.Family,true)]);
+        });
 
     public static void ApplyWithApps(GameProfile profile, GamePlan? plan, ImmutableArray<Removal> apps, Action<string> removed)
     {
@@ -35,11 +39,16 @@ public static partial class PersonalSettings
             if (plan != null)
             {
                 if (!GameProfiles.Preview(store, profile, plan.Backup.Selection).Matches(plan)) throw new InvalidOperationException();
-                if (plan.CanCommit) GameProfiles.Commit(store, plan);
+                if (plan.CanCommit)
+                {
+                    GameProfiles.Commit(store, plan);
+                    RecordPreferences(plan.Changes);
+                }
             }
             foreach (var app in apps)
             {
                 ProfileApps.Remove(host, profile, app, Today);
+                RecordChanges([new(DateTimeOffset.UtcNow,ChangeArea.Package,app.Family,false)]);
                 removed(ProfileApps.Lookup(app.Family).Name);
             }
         });

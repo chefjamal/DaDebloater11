@@ -1,5 +1,15 @@
 # Action and observation catalog
 
+## 0.39 preview
+
+**Tools → All users** lets you review long paths, verbose logon status, acrylic blur, activity feed and Delivery Optimization peer downloads. Choose an option to see the machine registry target or inspect the Undo direction. **Customize** links directly to the corresponding review for long paths, blur and verbose status. The unsigned build cannot request elevation or write machine settings.
+
+## 0.38 local preview
+
+**Overview → Custom** starts with no settings selected. Guided setup provides General use, Gaming desktop, Gaming laptop, Limited memory, Development, Office and Privacy suggestions. The memory suggestion uses reported physical capacity up to 8 GiB. You can override the level, decline appearance changes and keep every optional app.
+
+**Tools → Review changes** compares active preference receipts against current values. Matching an original value does not identify what changed it. **History** optionally records preference, startup, Start and optional package operations. **Cleanup review** checks app returns, vendor and trial names, data folders and logon tasks. **All users** shows the five machine options without changing Windows. Task names and vendor matches never determine eligibility for removal.
+
 ## 0.34 recovery and drivers
 
 **Clear backup** removes only the matching Start receipt when Windows already has the exact original value. **Undo** restores the original value or removes the newly created value if it was absent. Refresh if the state changes during review.

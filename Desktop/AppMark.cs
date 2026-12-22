@@ -143,8 +143,34 @@ public sealed class AppMark : Border
             "Spotify"=>Brushes.SeaGreen, "Firefox"=>Brushes.OrangeRed, "Discord"=>Brushes.SlateBlue,
             "To Do"=>Brushes.RoyalBlue,"Clipchamp"=>Brushes.DarkViolet,
             _=>colors[name.Take(32).Sum(c=>(int)c)%colors.Length] };
+        // Fine outlines can disappear when a 24-unit brand mark is reduced to a catalog tile.
+        bool fine=name is "Wireshark" or
+            "Arc" or
+            "Bruno" or
+            "delta" or
+            "Notepad++" or
+            "pgAdmin 4" or
+            "Podman Desktop" or
+            "Zoom Workplace" or
+            "Synology Drive Client" or
+            "Miniforge3" or
+            "MySQL" or
+            "MySQL Workbench 8.0 CE" or
+            "PostgreSQL 16" or
+            "PostgreSQL 17" or
+            "PostgreSQL 18" or
+            "Jitsi Meet" or
+            "Wacom Tablet" or
+            ".NET 10 SDK" or
+            "OBS Studio" or
+            "Microsoft .NET Windows Desktop Runtime 10.0" or
+            "Microsoft .NET Windows Desktop Runtime 8.0" or
+            "Microsoft ASP.NET Core Runtime 8.0" or
+            "Microsoft .NET Runtime 8.0";
         mark.Child = Marks.TryGetValue(name,out var shape)
-            ? new Viewbox { Margin=new(4), Child=new System.Windows.Shapes.Path { Data=shape, Fill=Brushes.White } }
+            ? new Viewbox { Margin=new(fine ? 2 : 4), Child=new System.Windows.Shapes.Path {
+                Width=24,Height=24,Stretch=Stretch.Uniform,Data=shape,Fill=Brushes.White,
+                Stroke=fine ? Brushes.White : null,StrokeThickness=.45,StrokeLineJoin=PenLineJoin.Round } }
             : new TextBlock { Text=symbol ?? (name.Length==0 ? "?" : System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant()),
                 FontFamily=new FontFamily(symbol==null || symbol=="♠" ? "Segoe UI" : "Segoe Fluent Icons"),
                 FontWeight=FontWeights.SemiBold, FontSize=14, Foreground=Brushes.White, TextWrapping=TextWrapping.NoWrap,

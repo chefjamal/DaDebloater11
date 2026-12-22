@@ -1,3 +1,18 @@
+# [Release 12 · 0.39.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.39.0-preview)
+
+- Added all-users preference review from Tools and Customize, with separately gated Apply and Undo requests. Unsigned builds stay review-only.
+- Expanded WinGet uninstall from four to 356 current-user or portable entries. Filter by the last installed matches and confirm each removal separately.
+- Added **Our other apps**, a small link at the bottom left. It lists ClearScan, the Claude and Codex usage widget and Game Focus Dimmer with a short summary and a button that opens the download or install guide in your browser.
+- Replaced catalog initials and several shared icons with original illustrations. WPF coverage now renders all 800 entries.
+
+# 0.38.0 preview (not published separately, included in 0.39)
+
+- Added guided setup choices, a custom preset starting point, ten more startup registrations and review tools for cleanup, machine values and active changes.
+- Added optional encrypted history and a comparison export with boot and optional package counts.
+- Added gaming inspection, opt-in CPU sampling and PresentMon comparisons under Tools.
+- Expanded Install apps to 800 entries with bundles, list transfer, retry and separately confirmed uninstall for four current-user IDs.
+- Strengthened simulated Maintenance receipt checks. Signing and guest validation are pending.
+
 # [Release 11 · 0.34.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.34.0-preview)
 
 - Start now offers **Clear backup** if Windows already has the saved original. Unexpected state still blocks Undo.

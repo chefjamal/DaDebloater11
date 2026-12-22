@@ -1,5 +1,11 @@
 # Windows 11 isolated validation
 
+## 0.39 combined guest validation
+
+Use the 0.39 signed lab revision pair and its matching probe. The 0.39 restart gate requires encrypted change history and optional app counts to survive reboot. The guest verifies a package restoration event before clearing history. Checkpoint rollback remains mandatory. The product Maintenance broker stays unenrolled.
+
+With fresh permission for each destination, the controller can run separate driver and catalog stages after offline recovery. The driver adapter must be gone before the catalog adapter is added. Catalog validation requires exactly 800 different IDs and successful WinGet results. The two-app batch uses the portable app for installation and its current-user WinGet removal code for the approved fixtures. Check publisher prompts in the guest. The probe verifies executable presence and uninstall registration before and after removal. Never sign in to a third-party app or accept unexpected elevation.
+
 ## 0.34 driver detection and Start recovery
 
 Use `-OnlineDrivers` only with fresh permission for the Microsoft Windows Update search, the Default Switch and possible background traffic. This requires the 0.34 signed pair, the limited probe and `-Verify030` on DaDebloater11-Disposable. It excludes Home, installer and catalog runs. The guest must be offline before the search. An update policy blocks the test. The switch is attached only after offline recovery checks and removed before rollback. No driver installation is requested. A complete search may offer zero drivers. Partial searches, missing receipts or a remaining adapter fail verification.

@@ -82,6 +82,7 @@ public static partial class PersonalSettings
         key.Flush();
         if (!Same(Approval(name),target)) throw new IOException();
         if (review.Undo) SaveShell(id,null);
+        RecordChanges([new(DateTimeOffset.UtcNow,ChangeArea.Startup,name,review.Undo)]);
         static bool Same(byte[]? a,byte[]? b) => a==null ? b==null : b!=null && a.SequenceEqual(b);
     });
 
@@ -148,5 +149,6 @@ public static partial class PersonalSettings
         }
         Verify(action==StartAction.Disable ? 0 : original);
         if (action!=StartAction.Disable) SaveShell(id,null);
+        if(action!=StartAction.ClearBackup) RecordChanges([new(DateTimeOffset.UtcNow,ChangeArea.Start,rule.ToString(),action!=StartAction.Disable)]);
     });
 }

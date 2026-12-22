@@ -1,3 +1,4 @@
+using DaDebloater11;
 using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
@@ -25,7 +26,7 @@ internal static class BatchProbe
         internal bool Present => File.Exists(Binary) && Registered();
     }
 
-    internal static int Run(string winget)
+    internal static int Run()
     {
         Fixture[] fixtures = [
             new("Microsoft.VisualStudioCode","Microsoft Visual Studio Code",
@@ -58,8 +59,7 @@ internal static class BatchProbe
                 return element!;
             }
             step = 303;
-            var page = Wait("Nav").FindFirst(TreeScope.Descendants,
-                new PropertyCondition(AutomationElement.NameProperty,"Install apps"));
+            var page = Wait("InstallPage");
             ((SelectionItemPattern)page.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
             foreach (var f in fixtures)
             {
@@ -85,9 +85,12 @@ internal static class BatchProbe
             step = 313;
             foreach (var f in fixtures.Reverse())
             {
-                var result = SoftwareProbe.Execute(winget,["uninstall","--id",f.Id,"--exact","--source","winget",
-                    "--scope","user","--silent","--disable-interactivity"],150);
-                if (result.Exit != 0 || !SpinWait.SpinUntil(()=>f.Absent,30000)) return step;
+                // Use the product's exact user-scope detection and interactive uninstall. The guest operator confirms each uninstaller window.
+                var item=SoftwareCatalog.Items.Single(x=>x.Id==f.Id && x.CanRemove);
+                if(!f.Present) return step;
+                var result=SoftwareInstaller.Install(item,false,PackageOperation.Remove,uninstallApproved:true)
+                    .WaitAsync(TimeSpan.FromMinutes(7)).GetAwaiter().GetResult();
+                if (result != 0 || !SpinWait.SpinUntil(()=>f.Absent,30000)) return step;
                 step++;
             }
             return fixtures.All(f=>f.Absent) ? 7410 : 315;

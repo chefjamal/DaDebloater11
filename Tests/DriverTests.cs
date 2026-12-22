@@ -40,6 +40,16 @@ internal static class DriverTests
         check("Unmatched offer still listed",orphan.State==DriverState.UpdateOffered && orphan.Source==null);
         var bios=new HardwareDevice(HardwarePart.Firmware,board,"American Megatrends","","7E26v1A",new(2024,3,1));
         check("BIOS uses the board maker",DriverReview.Build([bios],[],board,today).Single().Source?.Vendor=="MSI");
+        check("Our apps are three fixed GitHub entries",OurApps.Items.Select(a=>a.Page).SequenceEqual(new[]{
+            "https://github.com/idahas/clearscan","https://github.com/idahas/claude-usage-widget","https://github.com/chefjamal/game-focus-dimmer"}));
+        check("Our app links stay inside their own repository",OurApps.Items.All(a=>a.Url.StartsWith(a.Page,StringComparison.Ordinal) &&
+            Uri.TryCreate(a.Url,UriKind.Absolute,out var link) && link.Scheme=="https" && link.Host=="github.com" && link.IsDefaultPort &&
+            link.UserInfo.Length==0 && link.Query.Length==0 && OurApps.Allows(a.Url) && OurApps.Allows(a.Page)));
+        check("Our app downloads are pinned with a digest",OurApps.Items.Where(a=>a.Version.Length>0).All(a=>a.Url.Contains(a.Version,StringComparison.Ordinal) &&
+            a.Digest.Length==64 && a.Digest.All(char.IsAsciiHexDigitLower) && !a.Url.Contains("/main/",StringComparison.Ordinal) && !a.Url.Contains("latest",StringComparison.Ordinal)) &&
+            OurApps.Items.Count(a=>a.Version.Length>0)==2);
+        foreach(var bad in new[]{null,"","https://github.com/idahas/clearscan/","https://github.com/idahas/other","http://github.com/idahas/clearscan","file:///C:/ClearScan.exe"})
+            check($"Unknown app link refused {bad}",!OurApps.Allows(bad));
         var ssd=new HardwareDevice(HardwarePart.Storage,"Samsung SSD 990 PRO 2TB","(Standard disk drives)","Microsoft","10.0.26300.1",
             new(2006,6,21),0,@"SCSI\DISK&VEN_NVME\5",Firmware:"4B2QJXD7");
         check("SSD firmware points to the drive tool",DriverReview.Relevant(ssd) &&

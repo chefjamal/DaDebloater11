@@ -53,8 +53,13 @@ public static partial class PersonalSettings
     {
         Single(store, plan.Id);
         Preferences.Commit(store, plan);
+        RecordPreferences([plan]);
     });
-    public static void ApplyGame(GamePlan plan) => Locked(store => GameProfiles.Commit(store, plan));
+    public static void ApplyGame(GamePlan plan) => Locked(store =>
+    {
+        GameProfiles.Commit(store, plan);
+        RecordPreferences(plan.Changes);
+    });
     static void Locked(Action<LocalStore> commit)
     {
         if (!IsPortable || !WindowsScanner.PersonalSession()) throw new InvalidOperationException("A verified, non-elevated portable session is required.");

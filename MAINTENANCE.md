@@ -1,4 +1,14 @@
 # Maintenance · validation build only
+
+## 0.39 client review
+
+Tools → All users and three Customize rows can select a compiled option and direction. The standard-user desktop checks the supported session and protected Program Files installation. Both binaries share [the installation verifier](Windows/MaintenanceInstallation.cs) including the Authenticode publisher pin. The [desktop launcher](Windows/MachineReviewLauncher.cs) additionally pins the exact final client file and holds it open during review. Both pins are empty in source. No environment or command-line enrollment switch exists.
+
+The single review argument only selects a screen. Maintenance must verify itself again, show the selected option, request fresh confirmation before UAC, then obtain independent broker approval of the exact old and new values. The desktop never passes registry paths or requested values, never invokes the broker directly and cannot infer success from the client exit code. Keep the separately installed single-file client outside the desktop package.
+
+## 0.38 local preview
+
+The desktop and Maintenance share a fixed [machine catalog](Core/MachineCatalog.cs). Only the separate unenrolled broker contains the writer. Machine restore points have a distinct description. Requests recheck the protected receipt and consumed nonce before and after the write. A mismatch fails verification and requires investigation. Simulated tests mutate a receipt during the write for each option.
 ## 0.17–0.18 implementation
 Maintenance includes a machine preferences review and Undo for long paths, logon status messages, acrylic blur, activity feed and Delivery Optimization peer downloads. Each frame has a distinct type byte, one compiled operation ID, an Undo bit and the session challenge. The broker checks trust, the peer, Windows eligibility, servicing state and original DWORD before any write. The registry store holds the nonce and an authenticated receipt. The client and broker require separate consent. The client remains outside the portable ZIP. Signing, protected installation, recovery review and disposable client testing are still required for enrollment. An absent value is restored by deleting that value. Newly created parent keys may remain. No automatic replay.
 

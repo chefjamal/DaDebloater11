@@ -10,6 +10,7 @@ internal static class ShellTests
         internal byte State=2;
         internal bool Allow=true,Fail;
         internal int Writes;
+        internal Action? OnWrite;
         public Task Check()=>Task.CompletedTask;
         public bool Confirm(string message)=>Allow;
         public byte Read(MachineOption option)=>State;
@@ -20,6 +21,7 @@ internal static class ShellTests
             Writes++;
             if (Fail) throw new IOException();
             State=state;
+            OnWrite?.Invoke();
         }
     }
 
@@ -116,7 +118,8 @@ internal static class ShellTests
             host.State=(byte)(1-option.Target);
             check("Existing DWORD round trip "+option.Id,await Send(false,Guid.NewGuid()) &&
                 await Send(true,Guid.NewGuid()) && host.State==1-option.Target);
-            store.History["Machine.v1."+option.Id][2]^=1;
+            host.OnWrite=()=>store.History["Machine.v1."+option.Id][2]^=1;
+            check("Receipt changed during write "+option.Id,await Refused(Send(false,Guid.NewGuid())));
             check("Modified receipt rejected "+option.Id,await Refused(Send(false,Guid.NewGuid())));
         }
     }

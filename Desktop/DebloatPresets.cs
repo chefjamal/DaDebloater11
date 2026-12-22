@@ -10,6 +10,13 @@ public partial class MainWindow
     GamePlan? approvedPreset;
     bool runningPreset;
 
+    void StartCustom(object sender,RoutedEventArgs e)
+    {
+        if(!CanRun || approvedPreset?.Undo==true) return;
+        preset=GameProfile.Light;
+        ReviewCustom(0);
+    }
+
     void SelectPreset(object sender, RoutedEventArgs e)
     {
         preset = sender == HeavyPreset ? GameProfile.Heavy : sender == MediumPreset ? GameProfile.Medium : GameProfile.Light;

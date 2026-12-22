@@ -42,7 +42,7 @@ $guestSoftware = {
     $task = "$base-$mode"
     $action = New-ScheduledTaskAction -Execute $probe -WorkingDirectory $dir -Argument "$mode $($id.User.Value) $token"
     $principal = New-ScheduledTaskPrincipal -UserId $id.Name -LogonType Interactive -RunLevel Limited
-    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {22} 'Before30' {14} 'After30' {10} 'Crash30' {10} default {6} }
+    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {32} 'Before30' {14} 'After30' {10} 'Crash30' {10} default {6} }
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries
     if ($mode -eq 'Loop30') {
         # Left running on purpose. The host cuts power next, so a stale task from the previous cut may remain.
@@ -57,6 +57,10 @@ $guestSoftware = {
             Start-Sleep -Milliseconds 200
         }
         return 'Looping'
+    }
+    if ($mode -eq 'Recover30') {
+        # The power cut follows seconds after the previous recovery check, so its removed task can come back.
+        Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
     }
     $null = Register-ScheduledTask -TaskName $task -Principal $principal -Action $action -Settings $settings
     try {
@@ -109,6 +113,25 @@ function Invoke-DriverCheck($VMId,$Session,$Tag,$Thumb,$Evidence) {
     }
     $Evidence.Activity30=@(Invoke-Command -Session $Session -ScriptBlock $metrics30 -ArgumentList $Tag | ForEach-Object { [string]$_ })
     Write-LabStage "Driver receipt $($Evidence.Drivers34) · $($Evidence.Activity30 -match '^(DeviceCount|Driver|SearchComplete|ErrorCode)' -join ', ')"
+}
+
+function Invoke-BatchCheck($VMId,$Session,$Tag,$Thumb,$Evidence) {
+    $machine = Get-VM -Id $VMId
+    if ($machine.Name -cne 'DaDebloater11-Disposable' -or (Get-VMNetworkAdapter -VM $machine) -or
+        (Get-VMSwitch -Name 'Default Switch').Id -ne [guid]'c08cb7b8-9b3c-408e-8e30-5e16a3aeb444') { throw 'Unexpected networking baseline' }
+    $name = "Batch-$Tag"
+    try {
+        Add-VMNetworkAdapter -VM $machine -Name $name -SwitchName 'Default Switch'
+        Write-LabStage 'Installing VS Code and Telegram. Then confirm each uninstall window in the guest, Telegram first.'
+        Start-Sleep -Seconds 15
+        $Evidence.Batch = [string](Invoke-Command -Session $Session -ScriptBlock $guestSoftware -ArgumentList $Tag,'Batch','',$Thumb)
+        Write-LabStage "Batch $($Evidence.Batch)"
+    } finally {
+        Get-VMNetworkAdapter -VM $machine | Where-Object Name -ceq $name | Remove-VMNetworkAdapter -Confirm:$false
+        if (Get-VMNetworkAdapter -VM $machine) { throw 'Network removal unverified' }
+        $Evidence.Disconnected = $true
+        Write-LabStage 'Adapter removed'
+    }
 }
 
 function Invoke-CatalogCheck($VMId,$Session,$Tag,$Thumb,$Evidence) {

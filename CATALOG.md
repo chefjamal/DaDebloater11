@@ -1,5 +1,19 @@
 # Install apps
 
+## 0.39 preview
+
+Under **Install apps**, choose **Uninstall** for the [356 supported IDs](Core/RemovalCatalog.cs). Use **Check installed** on selected entries first to make the optional **Last installed matches** filter available when there are compatible results. The list alone does not establish that anything is installed. Each removal triggers a new user-scope check after confirmation. No bulk uninstall, machine removals or automatic data recovery.
+
+The 800 entries use 300 brand or publisher marks and 500 original line illustrations. Related releases can share a publisher mark. All artwork is embedded. No network icon downloads or generated initial badges are required.
+
+## 0.38 local preview
+
+[300 additional WinGet IDs](docs/catalog-038.md) bring the total to 800, including 622 tagged open source and 277 machine entries. The desktop uses local marks, illustrations and initials. Metadata review does not verify availability, installer safety or the price of connected services.
+
+**App lists** offers Essentials, Gaming, Productivity, Development and Creative. Each stages five apps. Import and export use versioned JSON with catalog IDs only. Import replaces the selection after review. Retry stages incomplete items. Each queue still needs confirmation.
+
+**Uninstall** is separate from optional Windows package recovery. The initial allowlist covers user installations of Discord, GitHub Desktop, Telegram Desktop and Visual Studio Code. One exact ID at a time, with an installed check and a separate confirmation. The vendor uninstaller can erase data. Decline elevation. There is no Undo for this operation.
+
 ## 0.34 artwork
 
 The 500 install entries use 320 existing brand or publisher marks and 180 original illustrations in `Desktop/AppIllustrations.txt`. The app ships with this artwork and does not request icons over the network. The illustrations are visual identifiers only. Package ID and install scope remain the source of truth.

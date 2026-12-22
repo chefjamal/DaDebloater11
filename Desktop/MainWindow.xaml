@@ -110,6 +110,24 @@
     </ControlTemplate></Setter.Value>
    </Setter>
   </Style>
+  <!-- Small text link in the sidebar footer. -->
+  <Style x:Key="FooterLink" TargetType="Button">
+   <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="Button">
+     <Border Background="Transparent" Padding="0,3">
+      <TextBlock x:Name="Label" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Label" Property="TextDecorations" Value="Underline"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Label" Property="TextDecorations" Value="Underline"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+   <Style.Triggers>
+    <DataTrigger Binding="{Binding IsSelected,ElementName=OurAppsPage}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></DataTrigger>
+   </Style.Triggers>
+  </Style>
   <Style x:Key="TileButton" TargetType="Button">
    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
    <Setter Property="Background" Value="{DynamicResource Panel}"/>
@@ -198,7 +216,8 @@
    </StackPanel>
    <StackPanel DockPanel.Dock="Bottom" Margin="22,10,12,22">
     <CheckBox x:Name="ThemeSwitch" Style="{StaticResource Switch}" Content="Light theme" Click="ThemeClick"/>
-    <TextBlock x:Name="VersionLabel" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+    <Button x:Name="OurAppsLink" AutomationProperties.AutomationId="OurAppsLink" Style="{StaticResource FooterLink}" Content="Our other apps" Click="ShowOurApps" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+    <TextBlock x:Name="VersionLabel" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
    </StackPanel>
    <ListBox x:Name="Nav" SelectedIndex="0" Background="Transparent" BorderThickness="0" Margin="10,0" SelectionChanged="Navigate"
             ItemContainerStyle="{StaticResource NavStyle}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -222,6 +241,8 @@
     <ListBoxItem x:Name="NetworkPage" AutomationProperties.AutomationId="NetworkPage" Style="{StaticResource SubPage}" Tag="&#xE774;" Content="Network"/>
     <ListBoxItem x:Name="HealthPage" AutomationProperties.AutomationId="HealthPage" Style="{StaticResource SubPage}" Tag="&#xE95E;" Content="Windows health"/>
     <ListBoxItem x:Name="RepairsPage" AutomationProperties.AutomationId="RepairsPage" Style="{StaticResource SubPage}" Tag="&#xE90F;" Content="Repairs"/>
+    <!-- Reached from the footer link only, so it never shows as a navigation row. -->
+    <ListBoxItem x:Name="OurAppsPage" AutomationProperties.AutomationId="OurAppsPage" Visibility="Collapsed" Content="Our other apps"/>
    </ListBox>
   </DockPanel>
   <DockPanel Grid.Column="1" Margin="20,16,20,12">
@@ -417,6 +438,7 @@
           <WrapPanel Margin="0,6,0,0">
            <Button x:Name="BeforeButton" Content="Save before" Click="ManualSample"/>
            <Button x:Name="AfterButton" Content="Save after" Click="ManualSample" IsEnabled="False" Margin="6,0"/>
+           <Button Content="Export totals" Click="ExportSummary" IsEnabled="{Binding IsEnabled,ElementName=ClearPair}" Margin="0,0,6,0"/>
            <Button x:Name="ClearPair" Content="Clear comparison" Click="ClearComparison" IsEnabled="False"/>
           </WrapPanel>
           <TextBlock Style="{StaticResource Hint}" Margin="0,5,0,0" Text="After restarting, reopen Overview and save After under similar idle conditions. Other activity affects the results."/>
@@ -438,6 +460,7 @@
       <StackPanel x:Name="PresetBody">
       <DockPanel Margin="0,0,0,10">
        <Button DockPanel.Dock="Right" Content="Guided setup" x:Name="SetupButton" Click="StartSetup"/>
+       <Button DockPanel.Dock="Right" Content="Custom" Click="StartCustom" Margin="0,0,6,0" ToolTip="Start with no settings selected"/>
        <Button DockPanel.Dock="Right" Content="Profiles" Click="ManageProfile" Margin="0,0,6,0"/>
        <TextBlock Text="Choose a debloat preset" Style="{StaticResource Title}" VerticalAlignment="Center"/>
       </DockPanel>
@@ -612,6 +635,16 @@
       <ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource Card}"><TextBlock TextWrapping="Wrap" Text="{Binding}"/></Border></DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
      <StackPanel x:Name="Toolkit" Visibility="Collapsed">
+      <WrapPanel>
+       <Button Content="Gaming check" Click="CheckGaming" Margin="0,0,6,6"/>
+       <Button Content="Background CPU · 10 s" Click="SampleGaming" Margin="0,0,6,6"/>
+       <Button Content="Compare frame times" Click="FrameReview" Margin="0,0,6,6"/>
+       <Button Content="Review changes" Click="ReviewDrift" Margin="0,0,6,6"/>
+       <Button Content="History" Click="LocalHistory" Margin="0,0,6,6"/>
+       <Button Content="Cleanup review" Click="CleanupReview" Margin="0,0,6,6"/>
+       <Button Content="All users" Click="AllUsersReview" Margin="0,0,6,6"/>
+      </WrapPanel>
+      <TextBlock Text="{Binding Lab.Status}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
       <WrapPanel Margin="0,0,0,4">
        <Button x:Name="UpdateButton" Content="Check DaDebloater11 updates" Click="CheckRelease" Margin="0,0,6,6"/>
        <Button Content="GitHub releases ↗" Click="ViewRelease" Margin="0,0,10,6"/>
@@ -726,6 +759,11 @@
         </Border>
        </DataTemplate></ItemsControl.ItemTemplate>
       </ItemsControl>
+     </StackPanel>
+     <StackPanel x:Name="OurAppsBody" Visibility="Collapsed">
+      <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Free apps from the makers of DaDebloater11. Click one to see what it does. Buttons open GitHub in your browser, and you run the download yourself."/>
+      <StackPanel x:Name="OurAppRows"/>
+      <TextBlock x:Name="OurAppsStatus" Style="{StaticResource Notice}" AutomationProperties.LiveSetting="Polite" Margin="0,4,0,0"/>
      </StackPanel>
     </Grid>
    </ScrollViewer>

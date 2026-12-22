@@ -49,7 +49,7 @@ public static class GameProfiles
         _ => throw new InvalidDataException("Unknown profile.")
     };
 
-    static Choice Target(Preference key) => key == Preference.GameMode ? Choice.On : Choice.Off;
+    public static Choice Target(Preference key) => key == Preference.GameMode ? Choice.On : Choice.Off;
 
     internal static bool Same(GameBackup a, GameBackup? b) => b != null && a.Profile == b.Profile && a.Selection == b.Selection &&
         !a.Originals.IsDefault && !b.Originals.IsDefault && a.Originals.SequenceEqual(b.Originals);

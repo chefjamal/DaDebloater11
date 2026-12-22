@@ -18,6 +18,7 @@ param(
     [switch]$OnlineDrivers,
     [switch]$OnlineCatalog,
     [switch]$OnlineBatch,
+    [switch]$BatchOnly,
     [guid[]]$ParentCheckpoint = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -27,11 +28,13 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/Software.ps1"
 . "$PSScriptRoot/Activity.ps1"
 # Windows 11 Home uses its own VM: the first run starts without checkpoints, later runs restore that one checkpoint.
-if ($OnlineDrivers -and (!$Verify030 -or $HomeGuest -or $OnlineCatalog -or $OnlineBatch)) { throw "Expected dedicated driver cycle" }
+if ($OnlineDrivers -and (!$Verify030 -or $HomeGuest -or $VerifyInstallers)) { throw "Expected isolated Windows 11 Pro driver stage" }
 if ($HomeGuest -and (!$Verify030 -or $OnlineCatalog -or $OnlineBatch -or (!$Reuse030 -and $ParentCheckpoint.Count))) {
     throw 'Home requires its own offline cycle'
 }
-if ($Reuse030 -and (!$Verify030 -or $ParentCheckpoint.Count -ne $(if ($HomeGuest) {1} else {13}))) {throw 'Expected verified 0.30 checkpoint for retry'}
+if ($BatchOnly -and (!$Reuse030 -or !$ProbeSha256 -or $HomeGuest -or $Verify030 -or $VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or
+    $VerifyExport -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Expected a dedicated install and uninstall run on the reused checkpoint' }
+if ($Reuse030 -and ((!$Verify030 -and !$BatchOnly) -or $ParentCheckpoint.Count -ne $(if ($HomeGuest) {1} else {13}))) {throw 'Expected verified 0.30 checkpoint for retry'}
 if ($Verify030 -and ($VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or $VerifyExport -or
     !$ProbeSha256 -or (!$Reuse030 -and !$HomeGuest -and $ParentCheckpoint.Count -ne 12))) { throw 'Expected the approved twelve-parent 0.30 cycle' }
 if ($VerifyGaming -and (!$VerifyPreferences -or $VerifyInstallers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Gaming requires offline preference cycle' }
@@ -92,7 +95,7 @@ if ($child) {
             ($prior.Version -cne '0.30.0.0' -or $prior.Rollback -cne 'BaselineVerified' -or !$prior.Activity30)) {
             throw 'Not the restored 0.30 test checkpoint'
         }
-        if (!$HomeGuest -and $Verify030 -and $approved -eq $ParentCheckpoint[[int]$Reuse030.IsPresent] -and
+        if (!$HomeGuest -and ($Verify030 -or $BatchOnly) -and $approved -eq $ParentCheckpoint[[int]$Reuse030.IsPresent] -and
             ($prior.Version -cne '0.11.0.0' -or $prior.Gaming -cne 'ProfilesRestoredAndSamplesVerified' -or
              $prior.Outcome -cne 'DesktopCycleVerified')) { throw 'Expected verified Phase 11 parent' }
         if ($existing.Count -eq 11 -and $approved -eq $ParentCheckpoint[0] -and
@@ -145,6 +148,7 @@ if ($interactive) {
         if ($VerifyInstallers) { $evidence.Installers=@() }
         if ($OnlineCatalog) { $evidence.Catalog=@(); $evidence.Disconnected=$false }
         if ($OnlineBatch) { $evidence.Batch='Pending' }
+        if ($BatchOnly) { $evidence.Scope='BatchOnly'; $evidence.Batch='Pending'; $evidence.Disconnected=$false }
     }
 }
 function Open-GuestSession([switch]$AfterRestore) {
@@ -156,7 +160,7 @@ function Open-GuestSession([switch]$AfterRestore) {
 }
 function Test-GuestBaseline {
     if (Get-VMNetworkAdapter -VM (Get-VM -Id $VMId)) { throw 'Guest not isolated' }
-    if ($OnlineBatch) {
+    if ($OnlineBatch -or $BatchOnly) {
         Invoke-Command -Session $session -ScriptBlock {
             if ((Test-Path "$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe") -or
                 (Test-Path "$env:APPDATA\Telegram Desktop\Telegram.exe") -or
@@ -168,8 +172,10 @@ function Test-GuestBaseline {
     }
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag,([bool]$VerifyExport)
 }
-if($Verify030 -and $signer.Version -notin '0.31.0.0','0.32.0.0','0.33.0.0','0.34.0.0'){throw 'Expected a 0.31 through 0.34 lab package'}
-if ($OnlineDrivers -and $signer.Version -ne '0.34.0.0') {throw 'Expected driver probe for 0.34'}
+if($Verify030 -and $signer.Version -notin '0.31.0.0','0.32.0.0','0.33.0.0','0.34.0.0','0.39.0.0'){throw 'Unexpected lab package version'}
+if ($OnlineDrivers -and $signer.Version -notin '0.34.0.0','0.39.0.0') {throw 'Unexpected driver probe version'}
+if ($BatchOnly -and $signer.Version -ne '0.39.0.0') {throw 'Expected 0.39 batch probe'}
+if ($OnlineCatalog -and $signer.Version -ne '0.39.0.0') {throw 'Expected 0.39 catalog probe'}
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
@@ -182,6 +188,7 @@ if ($VerifyInstallers) { $steps += ', offline VS Code and Telegram installation 
 if ($OnlineCatalog) { $steps += ', temporary Default Switch for Microsoft WinGet catalog lookups and Windows background traffic, then disconnect' }
 if ($OnlineDrivers) { $steps += ', temporary Default Switch for Microsoft Windows Update driver search and background traffic, then disconnect' }
 if ($OnlineBatch) { $steps += ' after a live VS Code and Telegram WinGet batch and user-scope removal' }
+if ($BatchOnly) { $steps += ', then a live WinGet install and user-scope uninstall of VS Code and Telegram over a temporary Default Switch, then disconnect' }
 if (!$PSCmdlet.ShouldProcess("$vmName ($VMId)",
     "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
 $reports = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '../artifacts/lab')).FullName
@@ -195,7 +202,7 @@ try {
         $session = Open-GuestSession
         try {
             if ($interactive) {
-                if($Verify030){
+                if($Verify030 -or $BatchOnly){
                     $loginDeadline=[datetime]::UtcNow.AddMinutes(6)
                     while(!(Invoke-Command -Session $session -ScriptBlock $desktopReady30)){
                         if([datetime]::UtcNow -gt $loginDeadline){throw "Sign in to guest first"}
@@ -240,7 +247,7 @@ try {
             if ($automated) {
                 Copy-Item -LiteralPath $probePath -Destination "$folder\LabProbe.zip" -ToSession $session
             }
-            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences),([bool]$VerifyGaming),([bool]$Verify030) |
+            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences),([bool]$VerifyGaming),([bool]($Verify030 -or $BatchOnly)) |
                 ForEach-Object {
                     if ($automated -and $_ -cin 'Initial','Upgrade','Recovery') {
                         $evidence.VerifiedLaunches += [string]$_
@@ -334,14 +341,21 @@ try {
                     Write-Host "Verified $mode installation and removal"
                 }
             }
+            if ($BatchOnly) { Invoke-BatchCheck $VMId $session $tag $signer.Thumbprint $evidence }
             if ($OnlineDrivers) { Invoke-DriverCheck $VMId $session $tag $signer.Thumbprint $evidence }
             if ($OnlineCatalog) {
+                if ($OnlineDrivers -and (!$evidence.Disconnected -or $evidence.Drivers34 -ne 8034)) {throw 'Driver stage incomplete'}
+                $evidence.Disconnected=$false
                 try { Invoke-CatalogCheck $VMId $session $tag $signer.Thumbprint $evidence }
                 finally {
                     $evidence.Disconnected = !(Get-VMNetworkAdapter -VM (Get-VM -Id $VMId))
                     if($Verify030){ $evidence.Activity30=@(Invoke-Command -Session $session -ScriptBlock $metrics30 -ArgumentList $tag) }
                 }
             }
+        } catch {
+            # Keep the reason even if the window closes before the report is written.
+            Write-LabStage "Stopped · $($_.Exception.Message)"
+            throw
         } finally { Remove-PSSession -Session $session -ErrorAction SilentlyContinue }
     } {
         param($checkpointId)

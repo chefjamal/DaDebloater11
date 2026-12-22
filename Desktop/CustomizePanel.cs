@@ -98,12 +98,28 @@ public partial class MainWindow
                 undo ? "Undo · restore previous" : "On → Off",null,()=>PersonalSettings.ToggleStartRule(StartRule.SearchHistory,undo));
         }
         catch(Exception ex) when (ex is not OutOfMemoryException) { Row("Search history on this device","Already off or changed in Windows Settings.","Unavailable"); }
+        void Machine(MachineId id)
+        {
+            var option=MachineCatalog.Options.Single(o=>o.Id==id);
+            var button=new Button { Content="Review…",Tag=id,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8,0,0,0) };
+            AutomationProperties.SetName(button,"Review "+option.Title);
+            button.Click+=AllUsersReview;
+            var row=new DockPanel();
+            DockPanel.SetDock(button,Dock.Right);
+            row.Children.Add(button);
+            var description=new StackPanel();
+            description.Children.Add(new TextBlock { Text=option.Title,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap });
+            description.Children.Add(Theme.Muted(new TextBlock { Text=MachineReviewLauncher.Enrolled ? "Administrator · all users" : "All users · review only",FontSize=12 }));
+            row.Children.Add(description);
+            CustomRows.Children.Add(new Border { Style=(Style)Resources["Card"],Padding=new Thickness(14,8,14,8),
+                Margin=new Thickness(0,0,6,6),Child=row });
+        }
         void Restricted(string title,string reason)=>Row(title,reason,reason);
         Restricted("Verbose blue screen details","System diagnostics · unchanged");
-        Restricted("Enable long paths","Signed Maintenance required");
+        Machine(MachineId.LongPaths);
         Restricted("Disable lock screen","Sign-in protection preserved");
-        Restricted("Logon screen acrylic blur","Signed Maintenance required");
-        Restricted("Verbose logon messages","Signed Maintenance required");
+        Machine(MachineId.NoBlur);
+        Machine(MachineId.VerboseStatus);
         Restricted("S0 sleep network connectivity","Hardware and power policy dependent");
         Restricted("S3 sleep","Firmware dependent · no override");
         Restricted("Settings Home page","Machine policy · unchanged");

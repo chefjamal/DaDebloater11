@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>0.34.0-preview</Version>
+    <Version>0.39.0-preview</Version>
     <!-- SignPath enforces one product name and version on every signed file, so keep the commit hash out of it. -->
     <Product>DaDebloater11</Product>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

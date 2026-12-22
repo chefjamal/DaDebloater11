@@ -16,7 +16,7 @@ internal static class ReleaseProbe
     static ActivitySnapshot Sample()
     {
         var meter=new WindowsScanner.LiveMeter();
-        return WorkloadSampler.Run(()=>Task.Run(meter.Read),Task.Delay,_=>{},default).GetAwaiter().GetResult();
+        return WindowsScanner.WithContext(WorkloadSampler.Run(()=>Task.Run(meter.Read),Task.Delay,_=>{},default).GetAwaiter().GetResult());
     }
 
     static GamePlan Plan(GameProfile id)=>PersonalSettings.ReviewPreset(id,PresetSelection.Defaults(id));
@@ -202,6 +202,9 @@ internal static class ReleaseProbe
             if(mode=="Before30")
             {
                 if(history.Current!=null || !PersonalSettings.RecoveryList().IsEmpty || Plan(GameProfile.Light).Undo) return 802;
+                if(PersonalSettings.ReadChanges()!=null) return 867;
+                PersonalSettings.SetChangeHistory(true);
+                if(PersonalSettings.ReadChanges() is not {Length:0}) return 867;
                 Record("TipOriginal",Tip());
                 Record("Step",1);
                 int passed=0,unavailable=0;
@@ -373,6 +376,12 @@ internal static class ReleaseProbe
             var pair=history.Current;
             if(pair?.After==null || !pair.Revision.ToByteArray().SequenceEqual((byte[])key.GetValue("Pair")!) ||
                 pair.Before.Processes!=(int)key.GetValue("BeforeCount")! || pair.After.Processes!=(int)key.GetValue("ImmediateCount")!) return 811;
+            var savedChanges=PersonalSettings.ReadChanges();
+            if(savedChanges==null || !savedChanges.Any(x=>x.Area==ChangeArea.Package && !x.Undo) ||
+                !savedChanges.Any(x=>x.Area==ChangeArea.Startup && !x.Undo) ||
+                pair.Before.OptionalApps==null || pair.After.OptionalApps==null ||
+                pair.Before.OptionalApps-pair.After.OptionalApps!=(int)key.GetValue("RemovedCount")!) return 868;
+            Record("HistoryPersisted",1);
             Record("Persistence",1);
             Thread.Sleep(20000);
             var rebooted=Sample();
@@ -419,6 +428,11 @@ internal static class ReleaseProbe
             Record("PowerRestored",1);
             if(Enum.GetValues<StartRule>().Any(r=>!PersonalSettings.RuleUndo(r)) || !AllSettings(ToggleState.Off)) return 842;
             Record("RulesPersisted",1);
+            if(PersonalSettings.ReadChanges()?.Any(x=>x.Area==ChangeArea.Package && x.Undo)!=true ||
+                PersonalSettings.HistoryIncomplete) return 869;
+            PersonalSettings.SetChangeHistory(false);
+            if(PersonalSettings.ReadChanges()!=null) return 870;
+            Record("HistoryCleared",1);
             history.Clear();
             if(new PersonalSettings.ActivityStore().Read()!=null) return 814;
             Record("Cleared",1);

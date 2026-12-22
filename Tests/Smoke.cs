@@ -64,7 +64,7 @@ static class Smoke
                 var presetRows = (Panel)window.FindName("PickRows");
                 var icons=SoftwareCatalog.Items.Select(a=>new AppMark { Label=a.Name }).ToArray();
                 var drawn=icons.Select(i=>i.Child).OfType<Viewbox>().Select(v=>v.Child).OfType<System.Windows.Shapes.Path>()
-                    .Where(p=>p.Stroke!=null).ToArray();
+                    .Where(p=>p.Stroke!=null && p.Fill==null).ToArray();
                 foreach(double zoom in new[]{1.0,1.25,1.5,2.0})
                 {
                     var columns=new ColumnStack();
@@ -83,28 +83,29 @@ static class Smoke
                     }
                 }
                 bool presetOk = liveOk && icons.All(i=>i.Child is Viewbox {Child:System.Windows.Shapes.Path p} &&
-                    p.Data.Bounds.Width>0 && p.Data.Bounds.Height>0) && drawn.Length==180 &&
-                    drawn.Select(p=>p.Data.ToString()).Distinct().Count()==180;
-                var sheet=new System.Windows.Controls.Primitives.UniformGrid { Columns=15,Rows=12 };
-                foreach(var icon in icons.Where(i=>i.Child is Viewbox {Child:System.Windows.Shapes.Path { Stroke:not null }}))
+                    p.Data.Bounds.Width>0 && p.Data.Bounds.Height>0) && drawn.Length==500 &&
+                    drawn.Select(p=>p.Data.ToString()).Distinct().Count()==500 &&
+                    drawn.All(p=>p.Data.Bounds.Left>=0 && p.Data.Bounds.Top>=0 && p.Data.Bounds.Right<=24 && p.Data.Bounds.Bottom<=24);
+                var sheet=new System.Windows.Controls.Primitives.UniformGrid { Columns=20,Rows=40 };
+                foreach(var icon in icons)
                 {
                     icon.Margin=new Thickness(0);
                     sheet.Children.Add(icon);
                 }
-                var sheetSize=new Size(450,360);
+                var sheetSize=new Size(600,1200);
                 sheet.Measure(sheetSize);
                 sheet.Arrange(new Rect(sheetSize));
                 sheet.UpdateLayout();
-                var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(450,360,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+                var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(600,1200,96,96,System.Windows.Media.PixelFormats.Pbgra32);
                 bitmap.Render(sheet);
-                var pixels=new byte[450*360*4];
-                bitmap.CopyPixels(pixels,450*4,0);
-                for (int i=0;i<180;i++)
+                var pixels=new byte[600*1200*4];
+                bitmap.CopyPixels(pixels,600*4,0);
+                for (int i=0;i<icons.Length;i++)
                 {
                     int ink=0;
                     for(int y=0;y<30;y++) for(int x=0;x<30;x++)
                     {
-                        int offset=4*((i/15*30+y)*450+i%15*30+x);
+                        int offset=4*((i/20*30+y)*600+i%20*30+x);
                         if(pixels[offset]>210 && pixels[offset+1]>210 && pixels[offset+2]>210) ink++;
                     }
                     if(ink<8) { Console.WriteLine($"Missing artwork in icon {i}"); presetOk=false; }
@@ -191,11 +192,19 @@ static class Smoke
                 nav.SelectedItem=window.FindName("InstallPage");
                 window.UpdateLayout();
                 var catalog=(ItemsControl)actions.FindName("Catalog");
-                success &= catalog.IsVisible && catalog.Items.Count==500;
+                success &= catalog.IsVisible && catalog.Items.Count==800;
+                var operation=(ComboBox)actions.FindName("Operation");
+                success &= ((Button)actions.FindName("AppListsButton")).IsVisible;
+                operation.SelectedIndex=3;
+                window.UpdateLayout();
+                success &= catalog.Items.Count==356 && !((Button)actions.FindName("ReviewBatch")).IsVisible &&
+                    !((Button)actions.FindName("AppListsButton")).IsVisible;
+                operation.SelectedIndex=0;
+                success &= catalog.Items.Count==800;
                 var categories=(ComboBox)actions.FindName("Category");
                 categories.SelectedItem=SoftwareCatalog.OpenSourceCategory;
                 window.UpdateLayout();
-                success &= catalog.Items.Count==322;
+                success &= catalog.Items.Count==622;
                 categories.SelectedItem="Gaming";
                 window.UpdateLayout();
                 success &= catalog.Items.Count==SoftwareCatalog.Find("","Gaming").Length;
@@ -296,6 +305,24 @@ static class Smoke
                 success &= driverRows.Items.Count==0;
                 queryDevices.Clear();
                 success &= driverRows.Items.Count>0;
+                ((Button)window.FindName("OurAppsLink")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                window.UpdateLayout();
+                var ourRows=((StackPanel)window.FindName("OurAppRows")).Children.OfType<Border>().Select(b=>b.Child).OfType<Expander>().ToArray();
+                bool ourOk=nav.SelectedItem==window.FindName("OurAppsPage") && ourRows.Length==3 && ourRows.All(r=>r.IsVisible && !r.IsExpanded) &&
+                    !((UIElement)window.FindName("OurAppsPage")).IsVisible && !((UIElement)window.FindName("ScanButtons")).IsVisible;
+                foreach(var row in ourRows)
+                {
+                    var details=(StackPanel)row.Content;
+                    row.IsExpanded=true;
+                    window.UpdateLayout();
+                    var buttons=details.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().ToArray();
+                    ourOk &= details.IsVisible && buttons.Length==2 && buttons.All(b=>b.IsVisible && b.IsEnabled);
+                    row.IsExpanded=false;
+                    window.UpdateLayout();
+                    ourOk &= !details.IsVisible;
+                }
+                if(!ourOk) Console.WriteLine("Our apps page check failed");
+                success &= ourOk;
                 var panel=(ToolsPanel)window.FindName("ToolsPanel");
                 foreach(var (page,rows,count) in new[]{("Privacy","Preferences",11),("Network","Interfaces",-1),("Health","Findings",10),("Repairs","Plans",4)})
                 {
