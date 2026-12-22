@@ -35,7 +35,8 @@ internal static class Program
 
                 new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)!=args[0].StartsWith("Admin",StringComparison.Ordinal)) return step;
             if (args.Length == 3 && args[0] is "TweakApply" or "TweakCheck" or "TweakDone" or "AdminApply" or "AdminCheck" or "AdminDone" or "TweakOnce" or "AdminOnce" or "TweakFinal" or "AdminFinal" or "TweakBulk" or "AdminBulk" or "AdminFeatures" or
-                "TweakHold" or "AdminHold" or "TweakKeep" or "AdminKeep" or "TweakHard" or "AdminHard" or "TweakLoop" or "AdminLoop" or "TweakRecover" or "AdminRecover")
+                "TweakHold" or "AdminHold" or "TweakKeep" or "AdminKeep" or "TweakHard" or "AdminHard" or "TweakLoop" or "AdminLoop" or "TweakRecover" or "AdminRecover" or
+                "SetupPages" or "SetupAsk" or "AdminHelp" or "AdminSetup" or "SetupLeave" or "SetupAfter" or "AdminSetupEnd")
                 return SoftwareProbe.Run(args[0],args[2]);
             if (args.Length == 3 && args[0] is "Code" or "Telegram" or "Catalog" or "Batch" or "Before30" or "After30" or "Final30" or "Crash30" or "Loop30" or "Recover30" or "Network30" or "Drivers34")
                 return SoftwareProbe.Run(args[0],args[2]);

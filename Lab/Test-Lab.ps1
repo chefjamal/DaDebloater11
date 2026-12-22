@@ -5,6 +5,8 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/Cycle.ps1"
 . "$PSScriptRoot/Software.ps1"
 . "$PSScriptRoot/Provisioning.ps1"
+. "$PSScriptRoot/BootEvidence.ps1"
+. "$PSScriptRoot/Installer.ps1"
 $errors=$null
 foreach ($script in 'Activity.ps1','New-DisposableVM.ps1','Invoke-DisposableVM.ps1') {
     $null=[Management.Automation.Language.Parser]::ParseFile("$PSScriptRoot/$script",[ref]$null,[ref]$errors)
@@ -382,3 +384,72 @@ foreach($case in 'Good','StartedLate','IdleStartedLate','Left','Short') {
     else { Assert-ProvisioningBlock $cycle 'Incomplete power cut verification'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Power cut failure skipped rollback' } }
 }
 Write-Output 'PASS five power cut evidence cases'
+$setupFacts=@('Opened','Unlocked','RecommendedBack','StartupOff','StartupBack','RestoreBack','Closed','StarterRefuses','PlantControl','PlantIgnored','DriveNo','DriveYes','TweakYes','LeftOpen','AfterUnlocked','AfterKept','AfterClosed','AfterBack','AfterHealth' |
+    ForEach-Object { "Setup$_=1" }) + 'SetupRecommendedCount=20','SetupRecommendedOn=20','SetupAskDone=1' + @(foreach($set in 'Light','Medium','Heavy'){
+    foreach($fact in 'Answer=1','Count=12','On=12','Extra=0','Settings=1','Health=1','Back=1'){ "SetupHome$set$fact" }; foreach($fact in 'Count=9','On=9','Back=9','Health=1'){ "AdminBulk$set$fact" } })
+foreach($case in 'Good','NoControl','PlantLoaded','WrongAnswer','AdminWithoutYes','LevelNotBack','StarterMissed','DriveSilent','Leftovers','DowngradeAccepted','NotKept','NoFacts','Short') {
+    $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
+    $record.Scope='SetupOnly'; $record.Setup=@($setupSteps); $record.Tweaks=@($setupStages | ForEach-Object { "$_=8040" }); $record.Activity30=$setupFacts
+    switch($case){
+        'NoControl' { $record.Activity30=$setupFacts -creplace '^SetupPlantControl=1$','SetupPlantControl=0' }
+        'PlantLoaded' { $record.Activity30=$setupFacts -creplace '^SetupPlantIgnored=1$','SetupPlantIgnored=0' }
+        'WrongAnswer' { $record.Activity30=$setupFacts -creplace '^SetupHomeLightAnswer=1$','SetupHomeLightAnswer=0' }
+        'AdminWithoutYes' { $record.Activity30=$setupFacts -creplace '^SetupHomeMediumExtra=0$','SetupHomeMediumExtra=1' }
+        'LevelNotBack' { $record.Activity30=$setupFacts -creplace '^SetupHomeHeavyBack=1$','SetupHomeHeavyBack=0' }
+        'StarterMissed' { $record.Activity30=$setupFacts -creplace '^AdminBulkHeavyOn=9$','AdminBulkHeavyOn=8' }
+        'DriveSilent' { $record.Activity30=$setupFacts -cne 'SetupDriveNo=1' }
+        'Leftovers' { $record.Setup[4]='Remove=Leftovers' }
+        'DowngradeAccepted' { $record.Setup[3]='Downgrade=Exit0' }
+        'NotKept' { $record.Activity30=$setupFacts -creplace '^SetupAfterKept=1$','SetupAfterKept=0' }
+        'NoFacts' { $record.Activity30=@() }
+        'Short' { $record.Tweaks=$record.Tweaks[0..4] } }
+    $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
+    if($case -eq 'Good'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Installer cycle not accepted' } }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete installer verification'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Installer failure skipped rollback' } }
+}
+# Every fact the probe writes must pass the filter of the host, or a passed step would look like a missing one.
+$filter=[regex]::Match((Get-Content -LiteralPath "$PSScriptRoot/Activity.ps1" -Raw),"-cmatch '(\^\(\(Before[^']+)'").Groups[1].Value
+if(!$filter -or @($setupFacts | Where-Object { ($_ -split '=')[0] -cnotmatch $filter }).Count){ throw 'The host filter drops installer facts' }
+Write-Output 'PASS thirteen installer evidence cases'
+$there=[pscustomobject]@{ Files=@('a|1','b|2'); Folder=$true; Shortcut=$true; Versions=@('0.40.0'); Open=0 }
+$gone=[pscustomobject]@{ Files=@(); Folder=$false; Shortcut=$false; Versions=@(); Open=0 }
+foreach($case in @(@($there,0,'Installed',@{}),@($there,3010,'Installed',@{}),@($there,1603,'Exit1603',@{}),@($there,1603,'Refused',@{Refused=$true}),@($there,0,'Exit0',@{Refused=$true}),@($there,1618,'Exit1618',@{}),
+    @($gone,0,'Removed',@{Removed=$true}),@($there,0,'Leftovers',@{Removed=$true}),@($gone,0,'NoShortcut',@{}))) {
+    $options=$case[3]; $said=Get-LabSetupResult $case[0] $case[1] @('a|1','b|2') '0.40.0' @options
+    if($said -cne $case[2]){ throw "Setup result $said instead of $($case[2])" }
+}
+$there.Versions=@('0.0.1'); if((Get-LabSetupResult $there 0 @('a|1','b|2') '0.40.0') -cne 'WrongVersion'){ throw 'Old version accepted' }
+$there.Versions=@('0.40.0'); if((Get-LabSetupResult $there 0 @('a|1','b|3') '0.40.0') -cne 'WrongFiles'){ throw 'Changed file accepted' }
+Write-Output 'PASS eleven setup results'
+$work=Join-Path ([IO.Path]::GetTempPath()) "DaDebloater11-lab-$([guid]::NewGuid().ToString('N'))"
+try {
+    # A synthetic disk folder: a whole hive, an unfinished one and a damaged one.
+    $config=New-Item -ItemType Directory -Path "$work/disk/Windows/System32/config"
+    $null=New-Item -ItemType Directory -Path "$work/disk/Windows/Minidump","$work/out","$work/set/App"
+    function Set-Hive($name,$mark,$first,$second){ [IO.File]::WriteAllBytes("$config/$name",[Text.Encoding]::ASCII.GetBytes($mark)+[BitConverter]::GetBytes([uint32]$first)+[BitConverter]::GetBytes([uint32]$second)+[byte[]]::new(20)) }
+    Set-Hive SYSTEM regf 7 7; Set-Hive SOFTWARE regf 8 7; Set-Hive SAM junk 1 1
+    'x' | Set-Content "$work/disk/Windows/ntbtlog.txt"; 'x' | Set-Content "$work/disk/Windows/Minidump/one.dmp"
+    $said=@(Copy-LabBootFiles "$work/disk" "$work/out")
+    if($said -cnotcontains 'registry SYSTEM 32 bytes, valid start, complete' -or $said -cnotcontains 'registry SOFTWARE 32 bytes, valid start, unfinished write (8 and 7)' -or $said -cnotcontains 'registry SAM 32 bytes, DAMAGED START, complete' -or
+        $said -cnotcontains 'missing registry file DRIVERS' -or $said -cnotcontains 'crash dump one.dmp' -or !(Test-Path "$work/out/ntbtlog.txt") -or !(Test-Path "$work/out/one.dmp") -or (Test-Path "$work/out/SAM")){ throw 'Unexpected start evidence' }
+    $picture=ConvertTo-LabBitmap ([byte[]](0x00,0xF8,0xE0,0x07,0x1F,0x00,0xFF,0xFF)) 2 2
+    if($picture.Length -ne 74 -or $picture[0] -ne 0x42 -or [BitConverter]::ToInt32($picture,22) -ne -2){ throw 'Unexpected screen file' }
+    Add-Type -AssemblyName System.Drawing.Common -ErrorAction SilentlyContinue
+    $stream=[IO.MemoryStream]::new($picture); $image=[Drawing.Bitmap]::new($stream)
+    try { if($image.Width -ne 2 -or $image.GetPixel(0,0).R -lt 240 -or $image.GetPixel(0,0).B -ne 0 -or $image.GetPixel(0,1).B -lt 240){ throw 'The screen file shows wrong colors' } } finally { $image.Dispose(); $stream.Dispose() }
+    Assert-ProvisioningBlock { ConvertTo-LabBitmap ([byte[]]::new(7)) 2 2 } 'Unexpected screen size'
+    $notes=@(Get-LabHostEvents @([pscustomobject]@{Id=18590;Message="Guest ABC-1 stop code 0x7B`nmore"},[pscustomobject]@{Id=1;Message='Other machine'}) 'abc-1')
+    if(@($notes).Count -ne 1 -or $notes[0] -cne 'event 18590 Guest ABC-1 stop code 0x7B'){ throw 'Unexpected Hyper-V notes' }
+    Write-Output 'PASS start failure evidence from a synthetic disk, screen and host log'
+    foreach($i in 1..100){ "$i" | Set-Content "$work/set/App/f$i.dll" }; 'x' | Set-Content "$work/set/App/DaDebloater11.Admin.exe"
+    $new="$work/set/DaDebloater11-0.40.0-preview-x64-Setup-Unsigned.msi"; $old="$work/set/DaDebloater11-0.0.1-x64-Setup-LabOnly.msi"
+    'new' | Set-Content $new; 'old' | Set-Content $old
+    $a=(Get-FileHash $new).Hash; $b=(Get-FileHash $old).Hash
+    $found=Confirm-LabSetup "$work/set" $a $b
+    if($found.Version -cne '0.40.0' -or $found.Files.Count -ne 101){ throw 'Installer pair not read' }
+    Assert-ProvisioningBlock { Confirm-LabSetup "$work/set" $b $a } 'Installer digest mismatch'
+    Assert-ProvisioningBlock { Confirm-LabSetup "$work/set" $a $a } 'Expected two pinned installer digests'
+    Remove-Item -LiteralPath $old
+    Assert-ProvisioningBlock { Confirm-LabSetup "$work/set" $a $b } 'Expected one installer'
+    Write-Output 'PASS installer pair identity'
+} finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }

@@ -65,7 +65,12 @@ function Invoke-LabCycle {
                     if($gaps.Count -or ($Evidence.Tweaks -join ',') -cne "$round,$round,$round,TweakHard=8040,AdminHard=8040,$cut,$cut" -or
                         @($Evidence.Activity30 -cmatch '^(User|Admin)(Fail|Left|Drift)').Count){ throw "Incomplete hard verification $($gaps -join ', ')" }
                 }
-                if (!$tweaksOnly -and !$bulkOnly -and !$hardOnly -and !$cutsOnly -and $Evidence.Contains('Activity30') -and (!$Evidence.Rebooted -or $Evidence.Before30 -ne 8030 -or
+                $setupOnly = $Evidence.Contains('Scope') -and $Evidence.Scope -ceq 'SetupOnly'
+                if ($setupOnly) {
+                    $gaps=@(Get-LabSetupGaps $Evidence)
+                    if ($gaps.Count) { throw "Incomplete installer verification $($gaps -join ', ')" }
+                }
+                if (!$setupOnly -and !$tweaksOnly -and !$bulkOnly -and !$hardOnly -and !$cutsOnly -and $Evidence.Contains('Activity30') -and (!$Evidence.Rebooted -or $Evidence.Before30 -ne 8030 -or
                     $Evidence.After30 -ne 8030 -or $Evidence.Activity30 -notcontains 'Persistence=1' -or
                     $Evidence.Activity30 -notcontains 'SettingsRestored=1' -or $Evidence.Activity30 -notcontains 'Cleared=1' -or
                     ($Evidence.Contains('Version') -and $Evidence.Version -in '0.39.0.0','0.40.0.0' -and

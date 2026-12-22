@@ -1,5 +1,20 @@
 # Windows 11 isolated validation
 
+## 0.40 public installer
+
+`-SetupOnly` tests the public installer on DaDebloater11-Disposable, offline, on the reused checkpoint. Build the pair with `Release/Build-Installer.ps1 -LabFixture`. It writes the public installer and an older copy, version 0.0.1, of the same files. The older copy is for this guest only and is never published. Pass the build folder as `-SetupFolder` and both digests as `-SetupSha256` and `-SetupOlderSha256`.
+
+1. Install the older copy and open the app from the Start menu.
+2. Recommended on Basic settings, a startup switch and the Restore page, each with Undo.
+3. The administrator part of Light, Medium and Heavy through the native starter. A planted .NET library path must reach the app and must not reach the starter.
+4. Analyze all with No and Yes. Every level on Home with its settings and tweaks, then Undo. Light and Medium get No for the administrator part, Heavy gets Yes. One administrator tweak stays on.
+5. Update while the app is open, then one restart. The files, the version and the saved Undo must be right.
+6. Install the same version again, refuse the older one, uninstall without leftovers.
+
+A person answers seven Windows permission questions. A script cannot answer them and must not weaken the prompt. A note in the guest says what to choose before each one. App removal is not part of this run.
+
+If a guest does not start, `Lab/BootEvidence.ps1` saves its screen, the crash codes that Hyper-V noted, the boot and driver logs, crash dumps, the boot configuration and the state of every registry file. The runs with power cuts turn on the Windows boot log first. All of this stays in the private artifacts folder.
+
 ## 0.40 second guest and bulk run
 
 The owner authorized a second offline guest on 22 December 2026, named exactly DaDebloater11-Second. It is a copy of the clean, verified checkpoint of DaDebloater11-Disposable with its own machine id, one private disk, no network adapter and no checkpoints. `-SecondGuest` selects it. Its first run needs no parent and takes its own checkpoint. Later runs use `-Reuse030` with that one checkpoint. It accepts one offline cycle at a time, `-BulkOnly`, `-HardOnly` or `-Verify030`, and no online switches.

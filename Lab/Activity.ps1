@@ -11,7 +11,7 @@ $metrics30 = {
     $key=Get-Item -LiteralPath "HKCU:\Software\DaDebloater11Lab-$tag\Activity" -ErrorAction SilentlyContinue
     if(!$key){return}
     foreach($name in $key.GetValueNames()){
-        if($name -cmatch '^((Before|Immediate|Reboot)(CpuTenths|MiB|Count)|Step|Action|Skipped[0-9]{1,2}|NoEffect[0-9]{1,2}|SettingsVerified|Checking|Unavailable|Light|Medium|Heavy|Eligible|Applied|Removed|RemovedCount|StayedRemoved|Power(RoundTrip|Switched|Persisted|Restored)|Ultimate(Eligible|Created)|Rules(Applied|Persisted|SignOut|Restored)|SettingsMatched|SignOutClean|Kill(Rounds|Pending|Partial|sClean)|Cut(Count|Pending|Partial|sClean)|Startup(Seeded|RoundTrip|Disabled|ControlRan|Blocked|Restored)|RemovalFailed|Persistence|Drift|AppRestored|RestoreUnavailable|SettingsRestored|Cleared|StartCleanup|HistoryPersisted|HistoryCleared|DeviceCount|DriverOffers|DriverRows|SearchComplete|ErrorCode|Cloudflare|Local|Google|LatestMinor|(User|Admin)(Total|Passed|Already|Applied|Shared|OnceDone|AfterOnce|AfterRestart|Held|Health|Restored|Clean|Empty|Features|AloneCount|AloneKept|Page|Error|Bulk(Twelve|Light|Medium|Heavy|All)(Count|On|Health|Page|Back|Empty)|Hold(Light|Medium|Heavy)(Count|On|Health|Kept|Back|Empty)|Shell(Base|Light|Medium|Heavy|End)|Kill(s|Pending|Partial)|Cut(s|Pending|Partial|Health)|(Missed|Skipped|Denied|Refused|Fail|Drift|Left|Again)[0-9]{1,3}))$' -and
+        if($name -cmatch '^((Before|Immediate|Reboot)(CpuTenths|MiB|Count)|Step|Action|Skipped[0-9]{1,2}|NoEffect[0-9]{1,2}|SettingsVerified|Checking|Unavailable|Light|Medium|Heavy|Eligible|Applied|Removed|RemovedCount|StayedRemoved|Power(RoundTrip|Switched|Persisted|Restored)|Ultimate(Eligible|Created)|Rules(Applied|Persisted|SignOut|Restored)|SettingsMatched|SignOutClean|Kill(Rounds|Pending|Partial|sClean)|Cut(Count|Pending|Partial|sClean)|Startup(Seeded|RoundTrip|Disabled|ControlRan|Blocked|Restored)|RemovalFailed|Persistence|Drift|AppRestored|RestoreUnavailable|SettingsRestored|Cleared|StartCleanup|HistoryPersisted|HistoryCleared|DeviceCount|DriverOffers|DriverRows|SearchComplete|ErrorCode|Cloudflare|Local|Google|LatestMinor|Setup(Opened|Unlocked|Recommended(Count|On|Back)|Startup(Off|Back)|RestoreBack|Closed|StarterRefuses|Plant(Control|Ignored)|Drive(No|Yes)|Home(Light|Medium|Heavy)(Answer|Count|On|Extra|Settings|Health|Back)|TweakYes|AskDone|LeftOpen|After(Unlocked|Kept|Closed|Back|Health)|Error)|(User|Admin)(Total|Passed|Already|Applied|Shared|OnceDone|AfterOnce|AfterRestart|Held|Health|Restored|Clean|Empty|Features|AloneCount|AloneKept|Page|Error|Bulk(Twelve|Light|Medium|Heavy|All)(Count|On|Health|Page|Back|Empty)|Hold(Light|Medium|Heavy)(Count|On|Health|Kept|Back|Empty)|Shell(Base|Light|Medium|Heavy|End)|Kill(s|Pending|Partial)|Cut(s|Pending|Partial|Health)|(Missed|Skipped|Denied|Refused|Fail|Drift|Left|Again)[0-9]{1,3}))$' -and
             $key.GetValueKind($name) -eq 'DWord'){ "$name=$($key.GetValue($name))" }
     }
 }
@@ -29,12 +29,12 @@ function Invoke-Activity30($Session30,$Stage30) {
 # Every compiled tweak: one by one, then all together across two restarts.
 function Invoke-TweakStage($Session,$Stage,$SignedOut) {
     if($Stage -cnotin 'TweakApply','AdminApply','TweakCheck','AdminCheck','TweakDone','AdminDone','TweakOnce','AdminOnce','TweakFinal','AdminFinal','TweakBulk','AdminBulk','AdminFeatures',
-        'TweakHold','AdminHold','TweakKeep','AdminKeep','TweakHard','AdminHard','TweakRecover','AdminRecover' -or (Get-VMNetworkAdapter -VM (Get-VM -Id $VMId))) {throw 'Expected offline test'}
+        'TweakHold','AdminHold','TweakKeep','AdminKeep','TweakHard','AdminHard','TweakRecover','AdminRecover','SetupPages','AdminSetup','SetupAsk','SetupLeave','SetupAfter','AdminSetupEnd' -or (Get-VMNetworkAdapter -VM (Get-VM -Id $VMId))) {throw 'Expected offline test'}
     Write-LabStage "Starting $Stage"
     $receipt=[int](Invoke-Command -Session $Session -ScriptBlock $guestSoftware -ArgumentList $tag,$Stage,'',$signer.Thumbprint,([bool]$SignedOut))
     $evidence.Activity30=@(Invoke-Command -Session $Session -ScriptBlock $metrics30 -ArgumentList $tag | ForEach-Object { [string]$_ })
     $evidence.Tweaks += "$Stage=$receipt"
-    Write-LabStage "$Stage receipt $receipt · $(@($evidence.Activity30 -cmatch '^(User|Admin)') -join ', ')"
+    Write-LabStage "$Stage receipt $receipt · $(@($evidence.Activity30 -cmatch '^(User|Admin|Setup)') -join ', ')"
     # Reasons go to the private run log only. Each is reported once.
     Invoke-Command -Session $Session -ArgumentList $tag -ScriptBlock {
         param($tag)
@@ -121,7 +121,7 @@ function Stop-LabPower($Session,$Mode) {
             try { $next = New-PSSession -VMId $VMId -Credential $GuestCredential -ErrorAction Stop }
             catch {
                 if([datetime]::UtcNow -gt $limit){ throw }
-                if([datetime]::UtcNow -gt $note){ $note=[datetime]::MaxValue; Write-LabStage '  no answer for three minutes. If the guest shows a repair screen, choose Continue.' }
+                if([datetime]::UtcNow -gt $note){ $note=[datetime]::MaxValue; Write-LabStage '  no answer for three minutes. If the guest shows a repair screen, choose Continue.'; Save-LabScreen "$report-$Mode-waiting.bmp" }
                 Start-Sleep -Seconds 5
             }
         }
@@ -139,6 +139,7 @@ function Stop-LabPower($Session,$Mode) {
 # Many short power cuts without a person. Half of them hit administrator changes, the other half hit an idle guest, so a start
 # problem that also happens without changes is not blamed on the app.
 function Invoke-RepeatedCuts($Session) {
+    Enable-LabBootLog $Session
     Invoke-TweakStage $Session 'AdminHard' $true
     $evidence.Repeats=@()
     foreach($turn in 1..24){
@@ -180,28 +181,4 @@ function Invoke-RepeatedCuts($Session) {
     }
     $evidence.Activity30=@(Invoke-Command -Session $Session -ScriptBlock $metrics30 -ArgumentList $tag | ForEach-Object { [string]$_ })
     $Session
-}
-# The guest did not start. Read its own logs from the switched off disk before the checkpoint replaces it.
-function Save-LabBootEvidence($Name='boot') {
-    $disk=$null
-    try {
-        $target = Get-VM -Id $VMId
-        if ($target.Name -cne $vmName) { throw 'Unexpected guest' }
-        if ($target.State -ne 'Off') { Stop-VM -VM $target -TurnOff -Force -Confirm:$false }
-        $disk=@(Get-VMHardDiskDrive -VM (Get-VM -Id $VMId))[0].Path
-        $folder=New-Item -ItemType Directory -Path "$report-$Name"
-        $number=(Mount-VHD -Path $disk -ReadOnly -NoDriveLetter -Passthru -ErrorAction Stop).DiskNumber
-        $part=Get-Partition -DiskNumber $number | Sort-Object Size -Descending | Select-Object -First 1
-        $root=@($part.AccessPaths | Where-Object { $_ -like '\\?\Volume*' })[0]
-        foreach($file in 'Windows\System32\LogFiles\Srt\SrtTrail.txt','Windows\System32\winevt\Logs\System.evtx'){
-            try { [IO.File]::Copy("$root$file",(Join-Path $folder (Split-Path $file -Leaf))) } catch { Write-LabStage "  boot · $(Split-Path $file -Leaf): $($_.Exception.Message)" }
-        }
-        # A complete registry file starts with regf and has two equal counters.
-        $head=[byte[]]::new(12)
-        $stream=[IO.File]::Open("$root`Windows\System32\config\SYSTEM",'Open','Read','ReadWrite')
-        try { $null=$stream.Read($head,0,12); $size=$stream.Length } finally { $stream.Dispose() }
-        Write-LabStage "  boot · SYSTEM registry $size bytes, $([Text.Encoding]::ASCII.GetString($head,0,4)), counters $([BitConverter]::ToUInt32($head,4)) and $([BitConverter]::ToUInt32($head,8))"
-        Write-LabStage '  boot · Saved the logs of the guest that did not start'
-    } catch { Write-LabStage "  boot · $($_.Exception.Message)" }
-    finally { if($disk){ Dismount-VHD -Path $disk -ErrorAction SilentlyContinue } }
 }

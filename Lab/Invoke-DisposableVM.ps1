@@ -24,6 +24,10 @@ param(
     [switch]$BulkOnly,
     [switch]$HardOnly,
     [switch]$CutsOnly,
+    [switch]$SetupOnly,
+    [string]$SetupFolder,
+    [string]$SetupSha256,
+    [string]$SetupOlderSha256,
     [guid[]]$ParentCheckpoint = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -32,6 +36,8 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/Checks.ps1"
 . "$PSScriptRoot/Software.ps1"
 . "$PSScriptRoot/Activity.ps1"
+. "$PSScriptRoot/BootEvidence.ps1"
+. "$PSScriptRoot/Installer.ps1"
 # Windows 11 Home uses its own VM: the first run starts without checkpoints, later runs restore that one checkpoint.
 if ($OnlineDrivers -and (!$Verify030 -or $HomeGuest -or $VerifyInstallers)) { throw "Expected isolated Windows 11 Pro driver stage" }
 if ($HomeGuest -and (!$Verify030 -or $OnlineCatalog -or $OnlineBatch -or (!$Reuse030 -and $ParentCheckpoint.Count))) {
@@ -41,12 +47,16 @@ if ($BatchOnly -and (!$Reuse030 -or !$ProbeSha256 -or $HomeGuest -or $Verify030 
     $VerifyExport -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Expected a dedicated install and uninstall run on the reused checkpoint' }
 if ($TweaksOnly -and (!$Reuse030 -or !$ProbeSha256 -or $BatchOnly -or $HomeGuest -or $Verify030 -or $VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or
     $VerifyExport -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Expected a dedicated offline tweak run on the reused checkpoint' }
+if ($SetupOnly -and (!$Reuse030 -or !$ProbeSha256 -or $SecondGuest -or $BulkOnly -or $HardOnly -or $CutsOnly -or $TweaksOnly -or $BatchOnly -or $HomeGuest -or $Verify030 -or $VerifyGaming -or $VerifyPreferences -or
+    $VerifyInstallers -or $VerifyExport -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Expected a dedicated offline installer run on the reused checkpoint' }
+if ($SetupOnly -ne [bool]($SetupFolder -or $SetupSha256 -or $SetupOlderSha256)) { throw 'SetupOnly needs the installer folder and both digests' }
+if ($SetupOnly) { $setup = Confirm-LabSetup $SetupFolder $SetupSha256 $SetupOlderSha256 }
 # The second VM is an offline copy of the clean Pro checkpoint. Like Home, its first run takes its own checkpoint.
 if ($SecondGuest -and ($HomeGuest -or $BatchOnly -or $TweaksOnly -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch -or (@($Verify030,$BulkOnly,$HardOnly,$CutsOnly) -eq $true).Count -ne 1 -or
     (!$Reuse030 -and $ParentCheckpoint.Count))) { throw 'The second guest runs one offline cycle at a time' }
 if (($BulkOnly -or $HardOnly -or $CutsOnly) -and (!$SecondGuest -or !$ProbeSha256 -or $VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or $VerifyExport)) { throw 'Expected a dedicated bulk run on the second guest' }
 $ownChain = $HomeGuest -or $SecondGuest
-if ($Reuse030 -and ((!$Verify030 -and !$BatchOnly -and !$TweaksOnly -and !$BulkOnly -and !$HardOnly -and !$CutsOnly) -or $ParentCheckpoint.Count -ne $(if ($ownChain) {1} else {13}))) {throw 'Expected verified 0.30 checkpoint for retry'}
+if ($Reuse030 -and ((!$Verify030 -and !$BatchOnly -and !$TweaksOnly -and !$BulkOnly -and !$HardOnly -and !$CutsOnly -and !$SetupOnly) -or $ParentCheckpoint.Count -ne $(if ($ownChain) {1} else {13}))) {throw 'Expected verified 0.30 checkpoint for retry'}
 if ($Verify030 -and ($VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or $VerifyExport -or
     !$ProbeSha256 -or (!$Reuse030 -and !$ownChain -and $ParentCheckpoint.Count -ne 12))) { throw 'Expected the approved twelve-parent 0.30 cycle' }
 if ($VerifyGaming -and (!$VerifyPreferences -or $VerifyInstallers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Gaming requires offline preference cycle' }
@@ -108,7 +118,7 @@ if ($child) {
             ($prior.Version -cne '0.30.0.0' -or $prior.Rollback -cne 'BaselineVerified' -or !$prior.Activity30)) {
             throw 'Not the restored 0.30 test checkpoint'
         }
-        if (!$ownChain -and ($Verify030 -or $BatchOnly -or $TweaksOnly) -and $approved -eq $ParentCheckpoint[[int]$Reuse030.IsPresent] -and
+        if (!$ownChain -and ($Verify030 -or $BatchOnly -or $TweaksOnly -or $SetupOnly) -and $approved -eq $ParentCheckpoint[[int]$Reuse030.IsPresent] -and
             ($prior.Version -cne '0.11.0.0' -or $prior.Gaming -cne 'ProfilesRestoredAndSamplesVerified' -or
              $prior.Outcome -cne 'DesktopCycleVerified')) { throw 'Expected verified Phase 11 parent' }
         if ($existing.Count -eq 11 -and $approved -eq $ParentCheckpoint[0] -and
@@ -165,6 +175,7 @@ if ($interactive) {
         if ($BulkOnly) { $evidence.Scope='BulkOnly'; $evidence.Tweaks=@(); $evidence.Activity30=@() }
         if ($HardOnly) { $evidence.Scope='HardOnly'; $evidence.Tweaks=@(); $evidence.Activity30=@(); $evidence.PowerCuts=0 }
         if ($CutsOnly) { $evidence.Scope='CutsOnly'; $evidence.Tweaks=@(); $evidence.Activity30=@(); $evidence.Repeats=@() }
+        if ($SetupOnly) { $evidence.Scope='SetupOnly'; $evidence.InstallerSHA256=$SetupSha256; $evidence.Setup=@(); $evidence.Tweaks=@(); $evidence.Activity30=@(); $evidence.UpdateCode=$null }
         if ($BatchOnly) { $evidence.Scope='BatchOnly'; $evidence.Batch='Pending'; $evidence.Disconnected=$false }
     }
 }
@@ -192,7 +203,7 @@ function Test-GuestBaseline {
 if($Verify030 -and $signer.Version -notin '0.31.0.0','0.32.0.0','0.33.0.0','0.34.0.0','0.39.0.0','0.40.0.0'){throw 'Unexpected lab package version'}
 if ($OnlineDrivers -and $signer.Version -notin '0.34.0.0','0.39.0.0','0.40.0.0') {throw 'Unexpected driver probe version'}
 if ($BatchOnly -and $signer.Version -notin '0.39.0.0','0.40.0.0') {throw 'Expected 0.39 batch probe'}
-if (($TweaksOnly -or $BulkOnly -or $HardOnly -or $CutsOnly) -and $signer.Version -cne '0.40.0.0') {throw 'Expected 0.40 tweak probe'}
+if (($TweaksOnly -or $BulkOnly -or $HardOnly -or $CutsOnly -or $SetupOnly) -and $signer.Version -cne '0.40.0.0') {throw 'Expected 0.40 tweak probe'}
 if ($OnlineCatalog -and $signer.Version -notin '0.39.0.0','0.40.0.0') {throw 'Expected 0.39 catalog probe'}
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
@@ -210,6 +221,7 @@ if ($TweaksOnly) { $steps += ', then EVERY compiled tweak including Defender, Sm
 if ($BulkOnly) { $steps += ', then twelve tweaks, each preset and every compatible tweak including Defender, updates, boot and service changes applied and undone in single steps inside this isolated guest, with one restart' }
 if ($CutsOnly) { $steps += ', then twenty-four power cuts, half during administrator changes and half while idle, inside this isolated guest' }
 if ($HardOnly) { $steps += ', then each preset kept through its own restart and undone in random order, the change killed eight times per side and two power cuts during it, inside this isolated guest' }
+if ($SetupOnly) { $steps += ', then the public installer: an older test copy, its buttons on Tools, Home, Basic settings, startup and Restore, every level through its administrator starter, an update while the app is open, one restart, a refused downgrade and uninstall. A PERSON answers seven Windows permission questions in the guest' }
 if ($BatchOnly) { $steps += ', then a live WinGet install and user-scope uninstall of VS Code and Telegram over a temporary Default Switch, then disconnect' }
 if (!$PSCmdlet.ShouldProcess("$vmName ($VMId)",
     "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
@@ -228,7 +240,7 @@ try {
         }
         try {
             if ($interactive) {
-                if($Verify030 -or $BatchOnly -or $TweaksOnly -or $BulkOnly -or $HardOnly -or $CutsOnly){
+                if($Verify030 -or $BatchOnly -or $TweaksOnly -or $BulkOnly -or $HardOnly -or $CutsOnly -or $SetupOnly){
                     $loginDeadline=[datetime]::UtcNow.AddMinutes(6)
                     while(!(Invoke-Command -Session $session -ScriptBlock $desktopReady30)){
                         if([datetime]::UtcNow -gt $loginDeadline){throw "Sign in to guest first"}
@@ -273,7 +285,7 @@ try {
             if ($automated) {
                 Copy-Item -LiteralPath $probePath -Destination "$folder\LabProbe.zip" -ToSession $session
             }
-            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences),([bool]$VerifyGaming),([bool]($Verify030 -or $BatchOnly -or $TweaksOnly -or $BulkOnly -or $CutsOnly -or $HardOnly)) |
+            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences),([bool]$VerifyGaming),([bool]($Verify030 -or $BatchOnly -or $TweaksOnly -or $BulkOnly -or $CutsOnly -or $HardOnly -or $SetupOnly)) |
                 ForEach-Object {
                     if ($automated -and $_ -cin 'Initial','Upgrade','Recovery') {
                         $evidence.VerifiedLaunches += [string]$_
@@ -376,8 +388,10 @@ try {
                 Invoke-TweakStage $session 'TweakFinal'
                 Invoke-TweakStage $session 'AdminFinal'
             }
+            if ($SetupOnly) { $session = Invoke-SetupRun $session $setup }
             if ($CutsOnly) { $session = Invoke-RepeatedCuts $session }
             if ($HardOnly) {
+                Enable-LabBootLog $session
                 foreach ($round in 1..3) {
                     Invoke-TweakStage $session 'TweakHold'
                     Invoke-TweakStage $session 'AdminHold'

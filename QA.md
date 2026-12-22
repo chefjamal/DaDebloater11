@@ -4,7 +4,7 @@
 
 The levels now hold 51, 132 and 231 tweaks. The guest runs below used earlier, smaller levels, so the current ones have simulated evidence only until the final guest test.
 
-**Installer:** every build checks that all 248 files unpack unchanged, that Windows resolves the right folder and that Windows older than 11 is refused. Built and checked on Windows 11 build 26300 and on a hosted Windows Server 2025 runner. A hosted Windows Server 2022 runner refused it as intended. The native starter refuses to run outside its folder. With a planted .NET profiler path the app tried to open it and the starter did not. A real install, update, refused downgrade and uninstall have not run.
+**Installer:** every build checks that all 248 files unpack unchanged, that Windows resolves the right folder and that Windows older than 11 is refused. Built and checked on Windows 11 build 26300 and on a hosted Windows Server 2025 runner. A hosted Windows Server 2022 runner refused it as intended. The native starter refuses to run outside its folder. With a planted .NET profiler path the app tried to open it and the starter did not. A real install, update, refused downgrade and uninstall have not run. Their guest run is written (SetupOnly). Only its evidence rules were tested, with thirteen synthetic cases.
 
 All tweaks: every option is applied, undone, refused at each write and interrupted at each write against an in-memory Windows. This is simulated evidence.
 

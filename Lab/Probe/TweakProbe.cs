@@ -30,14 +30,14 @@ internal static class TweakProbe
         using var key=(edit.Kind==EditKind.User ? Registry.CurrentUser : Registry.LocalMachine).OpenSubKey(edit.Path[..^2]);
         return key==null ? [] : [..key.GetSubKeyNames().Select(n=>edit.Path[..^1]+n)];
     }
-    static string Snapshot(Tweak tweak)=>JsonSerializer.Serialize(tweak.Edits.Where(Plain)
+    internal static string Snapshot(Tweak tweak)=>JsonSerializer.Serialize(tweak.Edits.Where(Plain)
         .SelectMany(e=>Paths(e).Select(p=>$"{p}|{e.Name}|{Raw(e,p)}")).ToArray());
 
     // Windows writes "hidden" for a tray icon as soon as our value is gone. That is how a new icon starts.
     static bool Tray(Tweak tweak)=>tweak.Edits.Any(e=>e.Path==TweakCatalog.TrayIcons);
-    static bool Same(Tweak tweak,string before,string now)=>before==now || Tray(tweak) && before.Replace("|DWord/0","|")==now.Replace("|DWord/0","|");
+    internal static bool Same(Tweak tweak,string before,string now)=>before==now || Tray(tweak) && before.Replace("|DWord/0","|")==now.Replace("|DWord/0","|");
     static bool Optional(Tweak tweak)=>tweak.Edits.Any(e=>e.Kind==EditKind.Feature);
-    static TweakPlan? Inspect(Tweak tweak)=>tweak.Admin ? AdminTweaks.Inspect(tweak) : PersonalSettings.InspectTweak(tweak);
+    internal static TweakPlan? Inspect(Tweak tweak)=>tweak.Admin ? AdminTweaks.Inspect(tweak) : PersonalSettings.InspectTweak(tweak);
     static void Commit(Tweak tweak,bool undo)
     {
         if(tweak.Admin)
@@ -53,7 +53,7 @@ internal static class TweakProbe
         }
     }
 
-    static AutomationElement? Find(int process,Condition condition)
+    internal static AutomationElement? Find(int process,Condition condition)
     {
         foreach(AutomationElement window in AutomationElement.RootElement.FindAll(TreeScope.Children,new PropertyCondition(AutomationElement.ProcessIdProperty,process)))
             try
@@ -63,13 +63,13 @@ internal static class TweakProbe
             catch(ElementNotAvailableException) { }
         return null;
     }
-    static AutomationElement Wait(Process app,Condition condition,int seconds)
+    internal static AutomationElement Wait(Process app,Condition condition,int seconds)
     {
         AutomationElement? found=null;
         if(!SpinWait.SpinUntil(()=>app.HasExited || (found=Find(app.Id,condition))?.Current.IsEnabled==true,seconds*1000) || found==null) throw new TimeoutException();
         return found;
     }
-    static Condition Id(string id)=>new PropertyCondition(AutomationElement.AutomationIdProperty,id);
+    internal static Condition Id(string id)=>new PropertyCondition(AutomationElement.AutomationIdProperty,id);
     static Process App(params string[] arguments)
     {
         var file=Path.Combine(AppContext.BaseDirectory,"Portable","DaDebloater11.exe");
@@ -124,7 +124,7 @@ internal static class TweakProbe
     }
 
     // The sets people really apply in one go. Only options this guest has and that are still off.
-    static IEnumerable<(string Name,Tweak[] Set)> Bulks(bool admin)
+    internal static IEnumerable<(string Name,Tweak[] Set)> Bulks(bool admin)
     {
         var free=new List<Tweak>();
         foreach(var tweak in TweakCatalog.Items)
@@ -138,7 +138,7 @@ internal static class TweakProbe
         foreach(var tweak in mine.Where(t=>!Optional(t))) if(!all.Any(tweak.Clashes)) all.Add(tweak);
         yield return ("All",[..all]);
     }
-    static bool On(Tweak tweak)
+    internal static bool On(Tweak tweak)
     {
         try { return Inspect(tweak)?.Undo==true; }
         catch(InvalidOperationException) { return false; } // Not on this PC, or a competing choice is on.
@@ -231,7 +231,7 @@ internal static class TweakProbe
         return $"GameDVR_Enabled {key?.GetValue("GameDVR_Enabled") ?? "none"}";
     }
 
-    static bool Healthy()
+    internal static bool Healthy()
     {
         foreach(var name in new[]{"RpcSs","EventLog","Winmgmt","Dhcp","mpssvc","BFE","ProfSvc","Schedule","Dnscache"})
         {
@@ -242,9 +242,9 @@ internal static class TweakProbe
         return Process.GetProcessesByName("explorer").Any(p=>p.SessionId==self.SessionId && p.Responding);
     }
 
-    static string Loose(string text)=>text.Replace("|no key\"","|\"");
+    internal static string Loose(string text)=>text.Replace("|no key\"","|\"");
     // Everything the set changed is back. An empty key left behind is harmless, but it is counted and explained.
-    static (int Back,int Empty) Returned(Tweak[] set,string[] before,Action<Tweak,string> left,Action<Tweak,string> hollow)
+    internal static (int Back,int Empty) Returned(Tweak[] set,string[] before,Action<Tweak,string> left,Action<Tweak,string> hollow)
     {
         int back=0,empty=0;
         for(int i=0;i<set.Length;i++)
@@ -260,7 +260,7 @@ internal static class TweakProbe
     [DllImport("user32.dll"),DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern void keybd_event(byte key,byte scan,uint flags,nuint extra);
     [DllImport("user32.dll"),DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern nint GetForegroundWindow();
     [DllImport("user32.dll"),DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern uint GetWindowThreadProcessId(nint window,out int process);
-    static void Tap(params byte[] keys)
+    internal static void Tap(params byte[] keys)
     {
         foreach(var key in keys) keybd_event(key,0,0,0);
         foreach(var key in keys.Reverse()) keybd_event(key,0,2,0);

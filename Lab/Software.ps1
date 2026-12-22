@@ -18,7 +18,7 @@ $guestSoftware = {
     $dir = "$env:ProgramFiles\$base"
     $pc = Get-CimInstance Win32_ComputerSystem
     if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Final30','Crash30','Loop30','Recover30','Network30','Drivers34','TweakApply','TweakCheck','TweakDone','AdminApply','AdminCheck','AdminDone','TweakOnce','AdminOnce','TweakFinal','AdminFinal','TweakBulk','AdminBulk','AdminFeatures',
-        'TweakHold','AdminHold','TweakKeep','AdminKeep','TweakHard','AdminHard','TweakLoop','AdminLoop','TweakRecover','AdminRecover' -or
+        'TweakHold','AdminHold','TweakKeep','AdminKeep','TweakHard','AdminHard','TweakLoop','AdminLoop','TweakRecover','AdminRecover','SetupPages','AdminSetup','SetupAsk','AdminHelp','SetupLeave','SetupAfter','AdminSetupEnd' -or
         $pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
         !(Test-Path "HKLM:\SOFTWARE\$base")) { throw 'Unexpected guest' }
     $probe = "$dir\LabProbe.exe"
@@ -44,9 +44,9 @@ $guestSoftware = {
     $task = "$base-$mode"
     $action = New-ScheduledTaskAction -Execute $probe -WorkingDirectory $dir -Argument "$mode $($id.User.Value) $token"
     $principal = New-ScheduledTaskPrincipal -UserId $id.Name -LogonType $(if ($signedOut) {'S4U'} else {'Interactive'}) -RunLevel $(if ($mode -clike 'Admin*') {'Highest'} else {'Limited'})
-    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {32} 'Before30' {14} 'After30' {10} 'Crash30' {10} {$_ -like 'Tweak*' -or $_ -like 'Admin*'} {90} default {6} }
+    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {32} 'Before30' {14} 'After30' {10} 'Crash30' {10} {$_ -like 'Tweak*' -or $_ -like 'Admin*' -or $_ -like 'Setup*'} {90} default {6} }
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries
-    if ($mode -in 'Loop30','TweakLoop','AdminLoop') {
+    if ($mode -in 'Loop30','TweakLoop','AdminLoop','AdminHelp') {
         # Left running on purpose. The host cuts power next, so a stale task from the previous cut may remain.
         Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
         $activity = "HKCU:\Software\$base\Activity"
@@ -85,7 +85,7 @@ $guestSoftware = {
                     }
                     return
                 }
-                if ($mode -in 'Before30','After30','Final30','Crash30','Recover30','Network30','Drivers34' -or $mode -clike 'Tweak*' -or $mode -clike 'Admin*') { return [int]$info.LastTaskResult }
+                if ($mode -in 'Before30','After30','Final30','Crash30','Recover30','Network30','Drivers34' -or $mode -clike 'Tweak*' -or $mode -clike 'Admin*' -or $mode -clike 'Setup*') { return [int]$info.LastTaskResult }
                 throw "$mode result $($info.LastTaskResult)"
             }
         } until ([datetime]::UtcNow -gt $deadline)

@@ -31,6 +31,9 @@ public sealed class MsiWriter : IDisposable
     static void Check(uint code,string what) { if(code!=0) throw new Win32Exception((int)code,what+": "+new Win32Exception((int)code).Message); }
 
     public MsiWriter(string path,bool create) => Check(MsiOpenDatabaseW(path,create ? (IntPtr)3 : IntPtr.Zero,out database),path);
+    // Opens an existing package for changes. Used for the test VM's older version only.
+    MsiWriter(string path) => Check(MsiOpenDatabaseW(path,(IntPtr)1,out database),path);
+    public static MsiWriter Edit(string path) => new(path);
 
     // Values travel as parameters, never inside the query text. A FileInfo is stored as a stream.
     public void Run(string query,params object[] values)

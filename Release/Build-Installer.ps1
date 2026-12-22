@@ -2,7 +2,7 @@
 # Builds the Windows Installer package. Windows does the elevated copying itself, so no project code runs as administrator during setup.
 # The only public package with administrator options. They work only from the protected folder it installs to.
 [CmdletBinding()]
-param()
+param([switch]$LabFixture) # Also writes an older version of the same files, for the update test in the test VM. Never published.
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -150,6 +150,21 @@ try {
     if ($unpacked.Count -ne $files.Count) { throw "Expected $($files.Count) files, found $($unpacked.Count)" }
     foreach ($file in $unpacked) {
         if ((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath (Join-Path $app $file.Name)).Hash) { throw "Changed file $($file.Name)" }
+    }
+    if ($LabFixture) {
+        $older=Join-Path $root 'DaDebloater11-0.0.1-x64-Setup-LabOnly.msi'
+        Copy-Item -LiteralPath $msi -Destination $older
+        $db=[MsiWriter]::Edit($older)
+        try {
+            $db.Run('UPDATE `Property` SET `Value`=? WHERE `Property`=?',[object[]]@('0.0.1','ProductVersion'))
+            $db.Run('UPDATE `Property` SET `Value`=? WHERE `Property`=?',[object[]]@([guid]::NewGuid().ToString('B').ToUpperInvariant(),'ProductCode'))
+            $db.Run('DELETE FROM `Upgrade`')
+            $db.Run('INSERT INTO `Upgrade` (`UpgradeCode`,`VersionMin`,`VersionMax`,`Attributes`,`ActionProperty`) VALUES (?,?,?,?,?)',[object[]]@($upgrade,'0.0.0','0.0.1',0x301,'OLDERFOUND'))
+            $db.Run('INSERT INTO `Upgrade` (`UpgradeCode`,`VersionMin`,`Attributes`,`ActionProperty`) VALUES (?,?,?,?)',[object[]]@($upgrade,'0.0.1',2,'NEWERFOUND'))
+            $db.Describe('Installation Database','DaDebloater11 0.0.1','DaDebloater11',[guid]::NewGuid().ToString('B').ToUpperInvariant())
+            $db.Commit()
+        } finally { $db.Dispose() }
+        Write-Output "Test VM only: $((Get-FileHash -LiteralPath $older).Hash)  $older"
     }
     $hash=(Get-FileHash -LiteralPath $msi).Hash
     "$hash  $label.msi" | Set-Content -LiteralPath "$msi.sha256" -Encoding ascii
