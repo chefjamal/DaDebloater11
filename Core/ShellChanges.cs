@@ -75,6 +75,18 @@ public static class StartupCatalog
         new("KDE Connect","KDE Connect"), new("LocalSend","LocalSend"), new("WallpaperEngine","Wallpaper Engine")
     ];
 
+    // One hundred history rows with names this long still fit the history size limit.
+    public const int LogLength = 60;
+    // For showing only. Windows marks "off" with the lowest bit, whatever the other bytes say.
+    public static bool Shown(byte[]? value) => value is not { Length:>0 } || (value[0] & 1)==0;
+    public static string Title(string name)
+    {
+        if (name.StartsWith("MicrosoftEdgeAutoLaunch_",StringComparison.OrdinalIgnoreCase)) return "Microsoft Edge";
+        if (name.Equals("SecurityHealth",StringComparison.OrdinalIgnoreCase)) return "Windows Security";
+        if (name.Equals("OneDriveSetup",StringComparison.OrdinalIgnoreCase)) return "OneDrive setup";
+        if (name.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase) && name.Length>4) name=name[..^4];
+        return Items.FirstOrDefault(i=>i.Key.Equals(name,StringComparison.OrdinalIgnoreCase))?.Name ?? name;
+    }
     public static bool Enabled(byte[]? value) => value == null ||
         value is { Length:12 } && value[0]==2 && value.Skip(1).All(b=>b==0);
     public static byte[] Disable(long timestamp)

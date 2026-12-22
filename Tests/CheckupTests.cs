@@ -127,11 +127,25 @@ internal static class CheckupTests
 
     internal static async Task Run(Action<string, bool> check, Snapshot pc, bool live)
     {
+        byte[] stamp=[234,7,12,0,2,0,22,0,17,0,45,0,52,0,155,0];
+        var evening=new DateTime(2026,12,22,18,0,0);
+        var ssd=new DriveCare("C:","Windows",1L<<40,1L<<39,false,DriveCare.Time(stamp),18);
+        check("Drive times come from Windows",ssd.LastRun==new DateTime(2026,12,22,17,45,52) && DriveCare.Time(new byte[16])==null && DriveCare.Time([1])==null && DriveCare.Time([234,7,13,0,2,0,40,0,17,0,45,0,52,0,0,0])==null);
+        check("Drive advice fits the drive",ssd.State(evening)=="OK" && !ssd.Detail(evening).Contains("fragmented") && (ssd with { Spinning=true }).State(evening)=="Needs optimizing" &&
+            (ssd with { LastRun=null }).State(evening)=="Not done yet" && ssd.State(evening.AddDays(40))=="Due");
+        check("Drive tool gets fixed arguments",DriveOptimizer.Arguments(true)=="/AllVolumes /Optimize /PrintProgress" && DriveOptimizer.Arguments(false)=="/AllVolumes /Analyze /PrintProgress");
         var scanner = new WindowsScanner();
         var controls = await scanner.PrivacyAsync(default);
         check("All privacy topics", controls.Select(x => x.Topic).Distinct().Count() == Enum.GetValues<PrivacyTopic>().Length);
         check("Only unique settings links", controls.All(x => x.Destination.StartsWith("ms-settings:") && !x.Destination.Contains('?')) && controls.Select(x => x.Destination).Distinct().Count() == 11);
         check("Policy lock", !(controls[0] with { Locked = true }).CanReview);
+        var day = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Local);
+        var uses = AppUse.Merge([new("Chat", false, day.AddDays(-9), false), new("Old", true, null, false), new("chat", true, day.AddDays(-1), false), new("Camera", true, day, true)]);
+        check("Apps that asked are merged, newest first", uses.Select(u => u.Name).SequenceEqual(["Camera", "Chat", "Old"]) && uses[1].Allowed == true && uses[1].Last == day.AddDays(-1));
+        check("App use reads as plain words", AppUse.Summary(uses, day) == "Last used by Camera (in use now) and Chat (yesterday)." && AppUse.Summary([], day) == "No app asked for this yet." && uses[2].When(day) == "");
+        check("Without dates the allowed apps are named", AppUse.Summary([new("A", true, null, false), new("B", false, null, false), new("C", true, null, false)], day) == "Allowed for A and C." &&
+            AppUse.Summary([new("B", false, null, false)], day) == "Blocked for every app that asked." && AppUse.Summary([new("B", null, null, false)], day) == "No app has access yet.");
+        check("Only four topics have an app list", controls.Where(x => x.Uses != null).All(x => x.Topic is PrivacyTopic.Camera or PrivacyTopic.Microphone or PrivacyTopic.Location or PrivacyTopic.Account));
         check("Unknown permission", WindowsScanner.Permission(null) == WindowsScanner.Permission("other"));
         check("Permission hints", WindowsScanner.Permission("Allow").Contains("allows") && WindowsScanner.Permission("Deny").Contains("denies"));
         check("Disk warning", WindowsScanner.DiskState("SSD · 1").Contains("Warning") && WindowsScanner.DiskState("SSD · 2").Contains("Unhealthy"));

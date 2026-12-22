@@ -10,45 +10,53 @@ public partial class MainWindow
 {
     void ShowOurApps(object sender,RoutedEventArgs e) => Nav.SelectedItem=OurAppsPage;
 
+    static (string Glyph,string Tone) OurAppLook(string id) => id switch
+    {
+        "ClearScan"=>(Icons.Shield,"Info"), "UsageWidget"=>(Icons.Speed,"Orange"), "FocusDimmer"=>(Icons.Display,"Violet"), _=>(Icons.Apps,"Rose")
+    };
+
     void BuildOurApps()
     {
         foreach(var app in OurApps.Items)
         {
-            TextBlock Line(string text,bool muted,double top)
-            {
-                var line=new TextBlock { Text=text, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,top,0,0) };
-                return muted ? Theme.Muted(line) : line;
-            }
-            var open=new Button { Content=app.Button, Margin=new Thickness(0,0,8,6), Style=(Style)Resources["Primary"], Padding=new Thickness(16,8,16,8),
-                ToolTip="Opens in your browser" };
+            var open=new Button { Content=app.Button.Replace("↗","").TrimEnd(), Margin=new Thickness(0,0,8,8), Style=(Style)FindResource("Primary"),
+                ToolTip="Opens in your browser" }.With(app.Version.Length>0 ? Icons.Download : Icons.Document);
             AutomationProperties.SetAutomationId(open,"Get"+app.Id);
             AutomationProperties.SetName(open,$"{app.Name}: {app.Button}");
             open.Click += (_,_) => OpenOurApp(app.Url);
-            var page=new Button { Content="Project page ↗", Margin=new Thickness(0,0,0,6), VerticalAlignment=VerticalAlignment.Center, ToolTip=app.Page };
+            var page=new Button { Content="Project page", Margin=new Thickness(0,0,0,8), MinHeight=40, ToolTip=app.Page }.With(Icons.Open);
             AutomationProperties.SetAutomationId(page,"Page"+app.Id);
             AutomationProperties.SetName(page,$"{app.Name}: project page");
             page.Click += (_,_) => OpenOurApp(app.Page);
 
-            var details=new StackPanel { Margin=new Thickness(8,2,8,6) };
-            details.Children.Add(Line(app.Summary,false,0));
-            details.Children.Add(Line(app.BeforeYouStart,true,8));
-            details.Children.Add(new WrapPanel { Margin=new Thickness(0,12,0,0), Children={ open,page } });
-            if(app.Version.Length>0)
+            var note=Look.Glyph(Icons.Info,16,"InfoInk");
+            note.Margin=new Thickness(0,0,12,0);
+            var before=new Border { Style=(Style)FindResource("Banner"), Margin=new Thickness(0,12,0,0), Child=new DockPanel { Children={ note,Words(app.BeforeYouStart) } } };
+            before.SetResourceReference(BackgroundProperty,"InfoSoft");
+            var details=new StackPanel { Margin=new Thickness(10,4,10,8) };
+            details.Children.Add(Words(app.Summary,"Body"));
+            details.Children.Add(before);
+            details.Children.Add(new WrapPanel { Margin=new Thickness(0,16,0,0), Children={ open,page } });
+            details.Children.Add(Words((app.Version.Length>0 ? $"Version {app.Version}  ·  {app.Size}  ·  " : "")+$"Published by {app.Publisher} on GitHub","Small",4));
+            if(app.Digest.Length>0)
             {
-                details.Children.Add(Line($"Version {app.Version}  ·  {app.Size}  ·  Published by {app.Publisher} on GitHub",true,4));
-                var digest=Line("SHA-256  "+app.Digest,true,2);
-                digest.FontSize=12;
+                var digest=Words("SHA-256  "+app.Digest,"Small",2);
+                digest.ToolTip="Compare this with the downloaded file to be sure it is the same one.";
                 details.Children.Add(digest);
             }
-            else details.Children.Add(Line($"Published by {app.Publisher} on GitHub",true,4));
 
-            var heading=new StackPanel { Margin=new Thickness(2,4,0,4) };
-            heading.Children.Add(new TextBlock { Text=app.Name, FontWeight=FontWeights.SemiBold, FontSize=15 });
-            heading.Children.Add(Line(app.Tagline,true,1));
+            var (glyph,tone)=OurAppLook(app.Id);
+            var heading=Heading(app.Name,app.Tagline,glyph,tone,44);
+            heading.Margin=new Thickness(2,6,0,6);
             var row=new Expander { Header=heading, Content=details, Background=Brushes.Transparent, BorderBrush=Brushes.Transparent };
             AutomationProperties.SetAutomationId(row,app.Id);
             AutomationProperties.SetName(row,$"{app.Name}, {app.Tagline}");
-            OurAppRows.Children.Add(new Border { Style=(Style)Resources["Card"], Padding=new Thickness(6,2,6,2), Child=row });
+            // One open card at a time keeps one main button on the page.
+            row.Expanded += (_,_) =>
+            {
+                foreach(var other in OurAppRows.Children.OfType<Border>().Select(b=>b.Child).OfType<Expander>()) if(other!=row) other.IsExpanded=false;
+            };
+            OurAppRows.Children.Add(new Border { Style=(Style)FindResource("Card"), Padding=new Thickness(6,2,6,2), Child=row });
         }
     }
 

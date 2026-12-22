@@ -67,13 +67,13 @@ internal static class RemovalTests
         var host = pc with { Apps = new(entries,true,[]) };
         var heavy = GameProfile.Heavy;
         var items = ProfileApps.Candidates(host,heavy,date);
-        check("Tier boundaries", ProfileApps.Candidates(host,GameProfile.Light,date).Length==16 &&
-            ProfileApps.Candidates(host,GameProfile.Medium,date).Length==32 && items.Length==50 &&
+        check("Tier boundaries", ProfileApps.Candidates(host,GameProfile.Light,date).Length==34 &&
+            ProfileApps.Candidates(host,GameProfile.Medium,date).Length==67 && items.Length==97 &&
             ProfileApps.Candidates(host,GameProfile.Focus,date).IsEmpty);
         check("Fresh Windows optional apps", new[] { "MicrosoftTeams_8wekyb3d8bbwe", "MSTeams_8wekyb3d8bbwe",
             "Microsoft.Getstarted_8wekyb3d8bbwe", "BytedancePte.Ltd.TikTok_6yccndn6064se" }
             .All(f=>items.Any(i=>i.Family==f)));
-        check("Product recovery coverage", catalog.Count(x=>x.Product != null)==48);
+        check("Product recovery coverage", catalog.Count(x=>x.Product != null)==87);
         var item = items[0];
         void Remove(Fake f) => ProfileApps.Remove(f,heavy,item,date);
         void Restore(Fake f) => ProfileApps.Restore(f,item,date);

@@ -19,16 +19,24 @@ public sealed partial class WindowsScanner : ICheckup
         return key?.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames)?.ToString();
     });
 
+    // Only whether the history file is there. It is never opened.
+    static bool? ActivityStored() => Try<bool?>(() =>
+    {
+        var folder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ConnectedDevicesPlatform");
+        return System.IO.Directory.Exists(folder) && System.IO.Directory.EnumerateDirectories(folder).Any(d => System.IO.File.Exists(System.IO.Path.Combine(d, "ActivitiesCache.db")));
+    });
+
     public Task<ImmutableArray<PrivacyControl>> PrivacyAsync(CancellationToken stop) => Task.Run(() =>
     {
         const string policies = @"SOFTWARE\Policies\Microsoft\Windows\";
         const string preferences = @"SOFTWARE\Microsoft\Windows\CurrentVersion\";
+        static string? Preference(bool? on) => on switch { true => "Preference on", false => "Preference off", _ => null };
         var controls = ImmutableArray.CreateBuilder<PrivacyControl>();
-        void Add(PrivacyTopic topic, string title, string hint, string? state = null, string? policy = null)
+        void Add(PrivacyTopic topic, string title, string hint, string? state = null, string? policy = null, ImmutableArray<AppUse>? uses = null)
         {
             stop.ThrowIfCancellationRequested();
             bool locked = policy != null;
-            controls.Add(new(topic, title, locked ? "Policy detected · review with your administrator" : state ?? "Check in Windows Settings", hint, locked));
+            controls.Add(new(topic, title, locked ? "Policy detected · review with your administrator" : state ?? "Check in Windows Settings", hint, locked) { Uses = uses });
         }
         Add(PrivacyTopic.Advertising, "Advertising ID and suggestions",
             "Review ad personalization and suggested content. Turning off app ad personalization does not remove ads.",
@@ -36,19 +44,34 @@ public sealed partial class WindowsScanner : ICheckup
             Value(policies + "AdvertisingInfo", "DisabledByGroupPolicy"));
         Add(PrivacyTopic.Diagnostics, "Diagnostics and personalized experiences",
             "Review optional diagnostic data and personalized offers. Leave required data and security features intact.",
-            policy: Value(policies + "DataCollection", "AllowTelemetry") ?? UserValue(policies + "DataCollection", "AllowTelemetry"));
-        Add(PrivacyTopic.Suggestions, "Start recommendations", "Review tips and app promotions separately from recent files and frequently used apps.");
-        Add(PrivacyTopic.Notifications, "Tips and notifications", "Review suggestions and individual senders. Keep security alerts and reminders you rely on.");
-        Add(PrivacyTopic.Activity, "Activity history", "Review local history where supported. Clearing it can permanently remove past activity.");
+            // 3 sends optional data too, 1 only what Windows requires.
+            Preference(Value(preferences + @"Policies\DataCollection", "AllowTelemetry") switch { "3" => true, "0" or "1" => false, _ => null }),
+            Value(policies + "DataCollection", "AllowTelemetry") ?? UserValue(policies + "DataCollection", "AllowTelemetry"));
+        Add(PrivacyTopic.Suggestions, "Start recommendations", "Review tips and app promotions separately from recent files and frequently used apps.",
+            Preference(UserValue(preferences + @"Explorer\Advanced", "Start_IrisRecommendations") != "0"),
+            Value(policies + "Explorer", "HideRecommendedSection") == "1" ? "1" : null);
+        Add(PrivacyTopic.Notifications, "Tips and notifications", "Review suggestions and individual senders. Keep security alerts and reminders you rely on.",
+            Preference(UserValue(preferences + "PushNotifications", "ToastEnabled") != "0"),
+            Value(policies + @"CurrentVersion\PushNotifications", "NoToastApplicationNotification") ?? UserValue(policies + @"CurrentVersion\PushNotifications", "NoToastApplicationNotification"));
+        Add(PrivacyTopic.Activity, "Activity history", "Review local history where supported. Clearing it can permanently remove past activity.",
+            ActivityStored() switch { true => "Stored on this PC", false => "Nothing stored", _ => null },
+            Value(policies + "System", "PublishUserActivities"));
+        var names = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         void Capability(PrivacyTopic topic, string title, string capability, string policy, string hint) =>
-            Add(topic, title, hint, Permission(UserValue(preferences + @"CapabilityAccessManager\ConsentStore\" + capability, "Value")),
-                Value(policies + "AppPrivacy", policy));
+            Add(topic, title, hint, // Off for the whole PC wins over the choice of this account.
+                Permission(Value(preferences + @"CapabilityAccessManager\ConsentStore\" + capability, "Value") == "Deny" ? "Deny" : UserValue(preferences + @"CapabilityAccessManager\ConsentStore\" + capability, "Value")),
+                Value(policies + "AppPrivacy", policy), AppUses(capability, names, stop));
         Capability(PrivacyTopic.Camera, "Camera", "webcam", "LetAppsAccessCamera", "Keep access for video calls and camera apps you use.");
         Capability(PrivacyTopic.Microphone, "Microphone", "microphone", "LetAppsAccessMicrophone", "Check voice chat and conferencing before restricting access.");
         Capability(PrivacyTopic.Location, "Location", "location", "LetAppsAccessLocation", "Review access for maps, weather and device location.");
         Capability(PrivacyTopic.Account, "Account information", "userAccountInformation", "LetAppsAccessAccountInfo", "Review apps allowed to use account details.");
-        Add(PrivacyTopic.Speech, "Online speech recognition", "Review cloud speech processing. Disabling it can affect dictation.");
-        Add(PrivacyTopic.Typing, "Typing personalization", "Review the personal dictionary. Clearing learned words is irreversible.");
+        Add(PrivacyTopic.Speech, "Online speech recognition", "Review cloud speech processing. Disabling it can affect dictation.",
+            // Windows keeps this off until the account agrees to it.
+            Preference(UserValue(@"SOFTWARE\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy", "HasAccepted") == "1"),
+            Value(@"SOFTWARE\Policies\Microsoft\InputPersonalization", "AllowInputPersonalization"));
+        Add(PrivacyTopic.Typing, "Typing personalization", "Review the personal dictionary. Clearing learned words is irreversible.",
+            Preference((UserValue(@"SOFTWARE\Microsoft\InputPersonalization", "RestrictImplicitInkCollection"), UserValue(@"SOFTWARE\Microsoft\InputPersonalization", "RestrictImplicitTextCollection")) switch
+            { ("1", "1") => false, ("0", _) or (_, "0") => true, _ => null }));
         return controls.ToImmutable();
     }, stop);
 

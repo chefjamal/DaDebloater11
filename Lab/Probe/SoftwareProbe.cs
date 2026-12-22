@@ -21,6 +21,7 @@ internal static class SoftwareProbe
                 StringComparison.OrdinalIgnoreCase) ||
             Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\"+tag,"Digest",null) is not string { Length:64 }) return 202;
         if(mode is "Before30" or "After30" or "Final30" or "Crash30" or "Loop30" or "Recover30" or "Network30" or "Drivers34") return token==tag ? ReleaseProbe.Run(mode,tag) : 203;
+        if (mode.StartsWith("Tweak",StringComparison.Ordinal) || mode.StartsWith("Admin",StringComparison.Ordinal)) return token==tag ? TweakProbe.Run(mode,tag) : 203;
         if (mode is "Catalog" or "Batch") return Query(token,tag,mode == "Batch");
         if (token != tag) return 203;
         bool code = mode == "Code";

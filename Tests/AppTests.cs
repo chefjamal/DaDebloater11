@@ -10,22 +10,12 @@ static class AppTests
     internal static void Run(Action<string, bool> check, Snapshot host)
     {
         var date = new DateOnly(2026, 12, 19);
-        check("All cleanup targets have one guide", Cleanup.Steps.Select(s => s.Target).Order().SequenceEqual(Enum.GetValues<CleanupTarget>()));
+        check("Cleanup states follow the count",Cleanup.Targets.All(t => new CleanupPoint(t,0).Done && !new CleanupPoint(t,null).Done && new CleanupPoint(t,null).Found.Contains("not be checked",StringComparison.Ordinal)
+            && !new CleanupPoint(t,CleanupPoint.EnoughSpace).Done) && new CleanupPoint(CleanupTarget.Space,CleanupPoint.EnoughSpace-1).Done && !new CleanupPoint(CleanupTarget.Apps,1).Done
+            && new CleanupPoint(CleanupTarget.Startup,1).Found.StartsWith("1 app starts",StringComparison.Ordinal) && Cleanup.Targets.Select(t => new CleanupPoint(t,3).Title).Distinct().Count() == Cleanup.Targets.Length);
         check("Cleanup management gate", Cleanup.Available(host,date) && !Cleanup.Available(null,date)
             && !Cleanup.Available(host with { Managed = true }, date) && !Cleanup.Available(host with { Managed = null },date));
-        check("Unknown and internal routes cannot start external handlers", Cleanup.Destination((CleanupTarget)999) is null
-            && Cleanup.Destination(CleanupTarget.Optional) is null && Cleanup.Destination(CleanupTarget.Privacy) is null);
-        check("Only fixed cleanup destinations", Cleanup.Steps.Select(s => Cleanup.Destination(s.Target)).OfType<string>()
-            .ToHashSet().SetEquals(["ms-settings:appsfeatures","ms-settings:startupapps","ms-settings:personalization-start",
-                "ms-settings:notifications","ms-settings:taskbar","ms-settings:lockscreen","ms-settings:delivery-optimization"]));
-        var guide = new AppReview(host);
-        var first = guide.Guide.First();
-        first.Reviewed = true;
-        check("Review progress cannot create a removal plan", guide.Progress == "1 of 10 reviewed" && guide.Plan.IsEmpty);
-        guide.Section = "Suggestions";
-        check("Hidden steps cannot open", guide.Guide.Count() == 4 && !guide.CanReview(first));
-        check("Scan drops guide selections and old actions", new AppReview(host) is { } fresh &&
-            fresh.Progress == "0 of 10 reviewed" && !fresh.CanReview(first));
+        check("The app list is alphabetical",new AppReview(host).Visible.Select(r => r.Result.App.Name).ToArray() is var names && names.SequenceEqual(names.Order(StringComparer.CurrentCultureIgnoreCase)));
         RemovalTests.Run(check, host, date);
         var news = Package("Microsoft.BingNews");
         var clip = Package("Clipchamp.Clipchamp", "yxz26nhyzhsrt");
@@ -36,6 +26,16 @@ static class AppTests
             try { Debloat.Preview(system, ids, date); return false; }
             catch (SecurityException) { return true; }
         }
+        Entry Classic(Source source,string name) => new(source,name,"Publisher",$"{source} {name}","1","Current user");
+        var joined = new AppReview(With(Classic(Source.Desktop,"Discord"),Classic(Source.Startup,"Discord"),Classic(Source.Startup,"Lonely")));
+        check("An app with a startup entry is listed once",joined.Visible.Select(r => (r.Result.App.Name,r.Result.App.Source,r.Starts)).SequenceEqual([("Discord",Source.Desktop,true),("Lonely",Source.Startup,false)]));
+        joined.Group = "Startup";
+        check("The startup filter still finds it",joined.Visible.Count() == 2 && joined.Summary.Contains("2 startup entries",StringComparison.Ordinal));
+        Findable[] things = [new("Taskbar search","Icon","All tweaks · Taskbar"),new("Search","Page","Page"),new("Privacy","Look at search history","Privacy"),new("Edge","Browser","Install apps")];
+        check("Search ranks titles first",Finder.Find(things,"search").Shown.Select(x => x.Title).SequenceEqual(["Search","Taskbar search","Privacy"]) && Finder.Find(things,"s").Total == 0 &&
+            Finder.Find(things,"search taskbar").Total == 1 && Finder.Find(things,"zzz").Total == 0);
+        var many = Enumerable.Range(0,50).Select(i => new Findable($"Edge {i}","","All tweaks · A")).Append(new Findable("Remove Edge","","Install apps")).ToArray();
+        check("One place never fills the search",Finder.Find(many,"edge") is { Total:51,Shown.Length:12 } mixed && mixed.Shown.Any(x => x.Place == "Install apps"));
         check("Absent inventory", Debloat.Analyze(host, date).IsEmpty && Denied(host, news.Identity));
         check("Empty review", Debloat.Preview(With(news), [], date).IsEmpty);
         foreach (var item in new[] { news,clip,Package("Microsoft.MicrosoftSolitaireCollection"),

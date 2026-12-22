@@ -89,6 +89,13 @@ internal static class ShellTests
             startSettings.All(s=>!s.Key.Contains("Policies",StringComparison.OrdinalIgnoreCase) && s.Key.StartsWith(@"Software\Microsoft\Windows\CurrentVersion\",StringComparison.Ordinal) &&
                 s.Page.StartsWith("ms-settings:",StringComparison.Ordinal) && s.SettingsId.StartsWith("SystemSettings_",StringComparison.Ordinal)));
         check("Startup catalog unique",StartupCatalog.Items.DistinctBy(x=>x.Key,StringComparer.OrdinalIgnoreCase).Count()==StartupCatalog.Items.Length);
+        check("Startup names and states for showing",StartupCatalog.Title("MicrosoftEdgeAutoLaunch_ABC")=="Microsoft Edge" && StartupCatalog.Title("My tool.lnk")=="My tool" &&
+            StartupCatalog.Title("GalaxyClient")=="GOG Galaxy" && StartupCatalog.Title("OpenHeadset")=="OpenHeadset" &&
+            StartupCatalog.Shown(null) && StartupCatalog.Shown([6,0]) && !StartupCatalog.Shown([3,0]) && !StartupCatalog.Shown([7]));
+        LoggedChange Startup(string key)=>new(DateTimeOffset.UtcNow,ChangeArea.Startup,key,false);
+        bool Kept(string key) { try { return LoggedChange.Decode(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new[]{ Startup(key) })).Single().Label()==StartupCatalog.Title(key); } catch(InvalidDataException) { return false; } }
+        check("History keeps any startup name within its limit",Kept("Steam") && Kept("My own tool") && !Kept(new string('a',61)) && !Kept("a\nb") &&
+            LoggedChange.Decode(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(Enumerable.Repeat(Startup(new string('\u00e9',60)),100))).Length==100);
         check("Startup approval flags", StartupCatalog.Enabled(null) && StartupCatalog.Enabled([2,0,0,0,0,0,0,0,0,0,0,0]) &&
             !StartupCatalog.Enabled(StartupCatalog.Disable(100)) && !StartupCatalog.Enabled([2]));
         foreach (var option in MachineTweaks.Options)

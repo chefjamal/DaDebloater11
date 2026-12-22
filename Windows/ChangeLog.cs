@@ -28,7 +28,7 @@ public static partial class PersonalSettings
         _=LoggedChange.Decode(data);
         using var key=Registry.CurrentUser.CreateSubKey(LogPath);
         key.SetValue(LogName,ProtectedData.Protect(data,LogEntropy,DataProtectionScope.CurrentUser),RegistryValueKind.Binary);
-        key.Flush();
+        key.Save();
         if(ReadChanges()?.SequenceEqual(rows)!=true) throw new IOException();
     }
 

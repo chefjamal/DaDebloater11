@@ -1,5 +1,11 @@
 # Delivery gates
 
+## 0.40 · local preview
+
+All tweaks (583 options) and Removal and cleanup (37 actions) are implemented locally and match the public lists of the five compared tools, except for deleting all restore points and turning off System Restore, which the owner took out. The bulk guest run passed. Open: the TweaksOnly and HardOnly guest runs, a protected installation for the administrator step, owner approval before any public build unlocks it.
+
+Adds 18 per-user settings and 20 optional apps after a [comparison with five other tools](docs/debloat-comparison.md). Each setting and app shows its risk. Simulated checks cover every setting. A round trip on the disposable Windows 11 Pro guest is required before release.
+
 ## 0.39 · published preview
 
 The desktop now selects a fixed machine preference and Apply or Undo for independent review in Maintenance. The unsigned edition remains review-only. Uninstall covers a separate list of current-user IDs. All catalog entries have local artwork. Final-stage work includes the trust and protected installation review, signing and authorized Windows 11 runs covering elevation, rollback and package matching.
@@ -41,7 +47,7 @@ The compact OLED layout is implemented. Review localized device labels and recov
 
 1. Read-only desktop, local inventory, evidence catalog, compatibility, preview, log and tests. Ship a framework-dependent portable preview.
 2. Simulation implemented for verified backup, journal, drift checks and crash recovery. Broker design documented. Before real writes, review broker isolation, production storage, restore points, reboot handling and authorized snapshot VM tests.
-3. Implemented current-user package inventory, dependency-aware review, desktop and startup registrations. Guided cleanup now covers ten manual workflows including startup load, background permissions and promotions. Direct execution and profile selection remain gated. Safe, Gaming, Maximum Performance and granular Expert plans require review. Keep irreversible removals manual.
+3. Implemented current-user package inventory, dependency-aware review, desktop and startup registrations. Cleanup check now counts six kinds of leftovers instead of the ten manual workflows including startup load, background permissions and promotions. Direct execution and profile selection remain gated. Safe, Gaming, Maximum Performance and granular Expert plans require review. Keep irreversible removals manual.
    - Phase 3.5 implements an unenrolled maintenance executable and non-destructive tests. Remaining gates include independent security review, trusted installer provisioning, signing, protected lab deployment and disposable Windows 11 validation. See MAINTENANCE.md and QA.md.
 4. Implemented gaming review, driver and display checks, CPU efficiency classes, power, cache and boot diagnostics, timed samples, frame imports and reports. Remaining work includes hardware matrix validation, reliable thermal telemetry and synchronized game and system traces. Any real tuning stays behind the execution gates.
 5. Implemented Settings-based privacy review, opt-in echo tests, adapter and DNS inventory, local health checks and gated SFC/DISM workflows. Pending authorized external path trials, Windows edition and policy checks, isolated servicing and recovery validation.

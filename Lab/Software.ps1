@@ -11,12 +11,14 @@ function Confirm-InstallerFixture($Path,$Digest) {
 }
 
 $guestSoftware = {
-    param($tag,$mode,$digest,$thumb)
+    param($tag,$mode,$digest,$thumb,$signedOut)
     $ErrorActionPreference='Stop'
+    if ($signedOut -and $mode -cnotin 'AdminHard','AdminLoop','AdminRecover') { throw 'Expected a signed-in desktop' }
     $base = "DaDebloater11Lab-$tag"
     $dir = "$env:ProgramFiles\$base"
     $pc = Get-CimInstance Win32_ComputerSystem
-    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Final30','Crash30','Loop30','Recover30','Network30','Drivers34' -or
+    if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Final30','Crash30','Loop30','Recover30','Network30','Drivers34','TweakApply','TweakCheck','TweakDone','AdminApply','AdminCheck','AdminDone','TweakOnce','AdminOnce','TweakFinal','AdminFinal','TweakBulk','AdminBulk','AdminFeatures',
+        'TweakHold','AdminHold','TweakKeep','AdminKeep','TweakHard','AdminHard','TweakLoop','AdminLoop','TweakRecover','AdminRecover' -or
         $pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
         !(Test-Path "HKLM:\SOFTWARE\$base")) { throw 'Unexpected guest' }
     $probe = "$dir\LabProbe.exe"
@@ -41,10 +43,10 @@ $guestSoftware = {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
     $task = "$base-$mode"
     $action = New-ScheduledTaskAction -Execute $probe -WorkingDirectory $dir -Argument "$mode $($id.User.Value) $token"
-    $principal = New-ScheduledTaskPrincipal -UserId $id.Name -LogonType Interactive -RunLevel Limited
-    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {32} 'Before30' {14} 'After30' {10} 'Crash30' {10} default {6} }
+    $principal = New-ScheduledTaskPrincipal -UserId $id.Name -LogonType $(if ($signedOut) {'S4U'} else {'Interactive'}) -RunLevel $(if ($mode -clike 'Admin*') {'Highest'} else {'Limited'})
+    $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {32} 'Before30' {14} 'After30' {10} 'Crash30' {10} {$_ -like 'Tweak*' -or $_ -like 'Admin*'} {90} default {6} }
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries
-    if ($mode -eq 'Loop30') {
+    if ($mode -in 'Loop30','TweakLoop','AdminLoop') {
         # Left running on purpose. The host cuts power next, so a stale task from the previous cut may remain.
         Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
         $activity = "HKCU:\Software\$base\Activity"
@@ -53,12 +55,12 @@ $guestSoftware = {
         Start-ScheduledTask -TaskName $task
         $deadline = [datetime]::UtcNow.AddSeconds(45)
         while ((Get-ItemPropertyValue -LiteralPath $activity -Name LoopRounds) -lt 1) {
-            if ([datetime]::UtcNow -gt $deadline) { throw 'Loop30 did not start' }
+            if ([datetime]::UtcNow -gt $deadline) { throw "$mode did not start" }
             Start-Sleep -Milliseconds 200
         }
         return 'Looping'
     }
-    if ($mode -eq 'Recover30') {
+    if ($mode -in 'Recover30','TweakRecover','AdminRecover') {
         # The power cut follows seconds after the previous recovery check, so its removed task can come back.
         Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
     }
@@ -83,7 +85,7 @@ $guestSoftware = {
                     }
                     return
                 }
-                if ($mode -in 'Before30','After30','Final30','Crash30','Recover30','Network30','Drivers34') { return [int]$info.LastTaskResult }
+                if ($mode -in 'Before30','After30','Final30','Crash30','Recover30','Network30','Drivers34' -or $mode -clike 'Tweak*' -or $mode -clike 'Admin*') { return [int]$info.LastTaskResult }
                 throw "$mode result $($info.LastTaskResult)"
             }
         } until ([datetime]::UtcNow -gt $deadline)

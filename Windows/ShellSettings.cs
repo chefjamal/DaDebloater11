@@ -5,7 +5,12 @@ using System.Text;
 
 namespace DaDebloater11;
 
-public sealed record StartupReview(StartupItem Item, bool Undo, bool Available, string State);
+public sealed record StartupReview(StartupItem Item, bool Undo, bool Available, string State, bool On, bool Folder);
+// Family and Task are set for app packages of this account. Undo means this app turned it off.
+public sealed record StartupEntry(string Name, string Where, bool On, string? Family=null, string? Task=null, bool Undo=false)
+{
+    public bool CanSwitch => Family!=null && (Undo || On);
+}
 
 public static partial class PersonalSettings
 {
@@ -27,40 +32,125 @@ public static partial class PersonalSettings
         if (value==null) key.DeleteValue(name);
         else key.SetValue(name,ProtectedData.Protect(value,Encoding.UTF8.GetBytes("Shell1/"+name),
             DataProtectionScope.CurrentUser),RegistryValueKind.Binary);
-        key.Flush();
+        key.Save();
         if (value==null ? ShellReceipt(name)!=null : ShellReceipt(name)?.SequenceEqual(value)!=true)
             throw new IOException("Recovery record verification failed.");
     }
 
-    static byte[]? Approval(string name)
+    const string FolderApproval = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
+    static string ApprovalKey(bool folder) => folder ? FolderApproval : ApprovalPath;
+    static byte[]? Approval(string name,bool folder)
     {
-        using var key = Registry.CurrentUser.OpenSubKey(ApprovalPath);
-        return key?.GetValue(name) switch { null => null, byte[] { Length:12 } b=>b, _=>throw new InvalidDataException() };
+        using var key = Registry.CurrentUser.OpenSubKey(ApprovalKey(folder));
+        return key?.GetValue(name) switch { null => null, byte[] b=>b, _=>throw new InvalidDataException() };
     }
+    // Names of known apps keep the record name of earlier versions. Others ignore case, as Windows does.
+    static string StartupId(string name,bool folder) => folder ? "Folder."+name.ToLowerInvariant() :
+        "Run."+(StartupCatalog.Items.Any(i=>i.Key==name) ? name : name.ToLowerInvariant());
+    static IEnumerable<string> StartupFiles(Environment.SpecialFolder folder)
+    {
+        var path = Environment.GetFolderPath(folder);
+        return path.Length==0 || !Directory.Exists(path) ? [] : Directory.GetFiles(path).Select(f=>Path.GetFileName(f))
+            .Where(n=>!n.Equals("desktop.ini",StringComparison.OrdinalIgnoreCase));
+    }
+    // Everything that starts for this account alone. Only the on/off mark is changed, never the entry or its command.
     public static IEnumerable<StartupReview> StartupList()
     {
         using var run = Registry.CurrentUser.OpenSubKey(RunPath);
-        var names = run?.GetValueNames() ?? [];
-        foreach (var item in StartupCatalog.Items)
+        var names = (run?.GetValueNames() ?? []).Where(n=>n.Length>0)
+            .Select(n=>(Name:StartupCatalog.Items.FirstOrDefault(i=>i.Key.Equals(n,StringComparison.OrdinalIgnoreCase))?.Key ?? n,Folder:false))
+            .Concat(StartupFiles(Environment.SpecialFolder.Startup).Select(n=>(Name:n,Folder:true)));
+        foreach (var (name,folder) in names)
         {
-            if (!names.Contains(item.Key,StringComparer.OrdinalIgnoreCase)) continue;
-            var bytes = Approval(item.Key);
-            var receipt = ShellReceipt("Run."+item.Key);
+            var bytes = Approval(name,folder);
+            var receipt = ShellReceipt(StartupId(name,folder));
             bool enabled = StartupCatalog.Enabled(bytes);
             bool own = receipt is { Length:13 } && bytes!=null && bytes.SequenceEqual(receipt.Skip(1));
             bool canUndo = own || receipt is { Length:13 } && enabled && (bytes==null)==(receipt[0]==0);
-            yield return new(item,receipt!=null,receipt==null ? enabled : canUndo,
+            yield return new(new(name,AppInventory.Clean(StartupCatalog.Title(name))),receipt!=null,receipt==null ? enabled : canUndo,
                 receipt!=null ? (own ? "Disabled here" : canUndo ? "Pending recovery" : "Changed outside this app") :
-                enabled ? "Enabled at sign-in" : "Already disabled or managed externally");
+                enabled ? "Enabled at sign-in" : "Already disabled or managed externally",StartupCatalog.Shown(bytes),folder);
         }
     }
+
+    const string AppStartup = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData";
+    static string TaskReceipt(string family,string task) => "AppTask."+(family+"!"+task).ToLowerInvariant();
+    // What the switch of Windows Settings stores for a startup task of an app package.
+    const int TaskOff = 1, TaskOn = 2;
+
+    // Startup apps of the whole PC and of app packages: names and on/off, never commands. Only the packages of this account can be switched.
+    public static (StartupEntry[] Entries,bool Complete) OtherStartup()
+    {
+        const string approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+        var found = new List<StartupEntry>();
+        bool complete = true;
+        void Try(Action read)
+        {
+            try { read(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { complete=false; }
+        }
+        void Add(RegistryKey root,string list,IEnumerable<string> names,string where)
+        {
+            using var states = root.OpenSubKey(approved+list);
+            foreach (var name in names)
+                found.Add(new(AppInventory.Clean(StartupCatalog.Title(name)),where,StartupCatalog.Shown(states?.GetValue(name) as byte[])));
+        }
+        foreach (var (path,list) in new[] { (RunPath,"Run"),(@"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run","Run32") })
+            Try(() =>
+            {
+                using var run = Registry.LocalMachine.OpenSubKey(path);
+                Add(Registry.LocalMachine,list,(run?.GetValueNames() ?? []).Where(n=>n.Length>0),"Everyone on this PC");
+            });
+        Try(() => Add(Registry.LocalMachine,"StartupFolder",StartupFiles(Environment.SpecialFolder.CommonStartup),"Startup folder for everyone"));
+        Try(() =>
+        {
+            using var data = Registry.CurrentUser.OpenSubKey(AppStartup);
+            var manager = new global::Windows.Management.Deployment.PackageManager();
+            foreach (var family in data?.GetSubKeyNames() ?? [])
+                Try(() =>
+                {
+                    using var app = data!.OpenSubKey(family);
+                    foreach (var task in app?.GetSubKeyNames() ?? [])
+                    {
+                        using var key = app!.OpenSubKey(task);
+                        if (key?.GetValue("State") is not int state) continue;
+                        // Left-over records of removed apps are skipped.
+                        if (manager.FindPackagesForUser("",family).FirstOrDefault() is not { } package) break;
+                        // 2 is on and 4 is on by policy. The others are off.
+                        bool saved = ShellReceipt(TaskReceipt(family,task))!=null;
+                        // A policy decides the other states, so those stay with Windows.
+                        bool own = state is TaskOff or TaskOn && (state==TaskOn || saved);
+                        found.Add(new(AppInventory.Clean(package.DisplayName),"App package",state is 2 or 4,own ? family : null,own ? task : null,own && saved && state==TaskOff));
+                    }
+                });
+        });
+        return ([..found.Distinct().OrderByDescending(e=>e.On).ThenBy(e=>e.Name,StringComparer.CurrentCultureIgnoreCase)],complete);
+    }
+
+    // Changes the same on/off mark as Windows Settings. The entry must still be in the list that was just read.
+    public static void ToggleAppStartup(StartupEntry entry) => Locked(_ =>
+    {
+        if (!entry.CanSwitch || !OtherStartup().Entries.Contains(entry)) throw new InvalidOperationException();
+        var id = TaskReceipt(entry.Family!,entry.Task!);
+        using var tasks = Registry.CurrentUser.OpenSubKey(AppStartup);
+        using var app = tasks?.OpenSubKey(entry.Family!);
+        using var key = app?.OpenSubKey(entry.Task!,true) ?? throw new InvalidOperationException();
+        int from = entry.Undo ? TaskOff : TaskOn, to = entry.Undo ? TaskOn : TaskOff;
+        if (key.GetValue("State") is not int now || now!=from) throw new InvalidOperationException();
+        if (!entry.Undo) SaveShell(id,[TaskOn]);
+        key.SetValue("State",to,RegistryValueKind.DWord);
+        key.Save();
+        if (key.GetValue("State") is not int after || after!=to) throw new IOException();
+        if (entry.Undo) SaveShell(id,null);
+        RecordChanges([new(DateTimeOffset.UtcNow,ChangeArea.Startup,entry.Name[..Math.Min(entry.Name.Length,StartupCatalog.LogLength)],entry.Undo)]);
+    });
 
     public static void ToggleStartup(StartupReview review) => Locked(_ =>
     {
         if (!review.Available || !StartupList().Contains(review)) throw new InvalidOperationException();
         var name = review.Item.Key;
-        var id = "Run."+name;
-        var before = Approval(name);
+        var id = StartupId(name,review.Folder);
+        var before = Approval(name,review.Folder);
         byte[]? target;
         if (!review.Undo)
         {
@@ -76,13 +166,14 @@ public static partial class PersonalSettings
             if (Same(before,target)) { SaveShell(id,null); return; }
             if (!Same(before,saved[1..])) throw new InvalidOperationException();
         }
-        using var key = Registry.CurrentUser.CreateSubKey(ApprovalPath);
-        if (!Same(Approval(name),before)) throw new InvalidOperationException();
+        using var key = Registry.CurrentUser.CreateSubKey(ApprovalKey(review.Folder));
+        if (!Same(Approval(name,review.Folder),before)) throw new InvalidOperationException();
         if (target==null) key.DeleteValue(name); else key.SetValue(name,target,RegistryValueKind.Binary);
-        key.Flush();
-        if (!Same(Approval(name),target)) throw new IOException();
+        key.Save();
+        if (!Same(Approval(name,review.Folder),target)) throw new IOException();
         if (review.Undo) SaveShell(id,null);
-        RecordChanges([new(DateTimeOffset.UtcNow,ChangeArea.Startup,name,review.Undo)]);
+        RecordChanges([new(DateTimeOffset.UtcNow,ChangeArea.Startup,LogName(name),review.Undo)]);
+        static string LogName(string name) { var shown=StartupCatalog.Items.Any(i=>i.Key==name) ? name : AppInventory.Clean(StartupCatalog.Title(name)); return shown[..Math.Min(shown.Length,StartupCatalog.LogLength)]; }
         static bool Same(byte[]? a,byte[]? b) => a==null ? b==null : b!=null && a.SequenceEqual(b);
     });
 
@@ -145,7 +236,7 @@ public static partial class PersonalSettings
             if (action==StartAction.Disable) key.SetValue(setting.Name,0,RegistryValueKind.DWord);
             else if (original.HasValue) key.SetValue(setting.Name,original.Value,RegistryValueKind.DWord);
             else key.DeleteValue(setting.Name);
-            key.Flush();
+            key.Save();
         }
         Verify(action==StartAction.Disable ? 0 : original);
         if (action!=StartAction.Disable) SaveShell(id,null);

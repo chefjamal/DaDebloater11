@@ -26,6 +26,8 @@ public static class PcDisplay
         var data=facts.ToArray();
         foreach (var fact in data)
         {
+            // Already checked for a real product name by Core/Peripherals.cs.
+            if (Enum.GetValues<PeripheralKind>().Any(k=>Peripherals.Label(k)==fact.Label)) { yield return fact; continue; }
             string? label = fact.Label switch
             {
                 "Processor · cores · threads" => "CPU · cores / threads",
@@ -36,7 +38,8 @@ public static class PcDisplay
                 "Windows" or "Graphics · driver" or "Device" or "Motherboard" or "BIOS" or "Audio" or "Drive" => fact.Label,
                 _ => null
             };
-            if (label==null) continue;
+            // The speakers and microphones themselves say more than the chip behind them.
+            if (label==null || label=="Audio" && data.Any(f=>f.Label==Peripherals.Label(PeripheralKind.Speaker))) continue;
             var rows=new List<string>();
             foreach (var line in fact.Value.Split('\n'))
             {

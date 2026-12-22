@@ -6,16 +6,19 @@ namespace DaDebloater11;
 
 public sealed class StateDot : Border
 {
-    static readonly Brush Active = new SolidColorBrush(Color.FromRgb(32,196,108));
-    static readonly Brush Inactive = new SolidColorBrush(Color.FromRgb(244,68,82));
     public static readonly DependencyProperty StateProperty = DependencyProperty.Register(
-        nameof(State), typeof(string), typeof(StateDot), new PropertyMetadata(null,
-            (sender,args) => ((StateDot)sender).Background = args.NewValue switch
+        nameof(State), typeof(string), typeof(StateDot), new PropertyMetadata(null, (sender,args) =>
+        {
+            var dot=(StateDot)sender;
+            var token=args.NewValue switch
             {
-                "On" or "Preference on" or "User preference allows access" or "Enabled at sign-in" => Active,
-                "Disabled here" or "Off" or "Preference off" or "User preference denies access" => Inactive,
-                _ => Brushes.Gray
-            }));
+                "On" or "Preference on" or "User preference allows access" or "Enabled at sign-in" => "GoodInk",
+                "Disabled here" or "Off" or "Preference off" or "User preference denies access" => "ErrorInk",
+                _ => null
+            };
+            if (token==null) dot.Background=Brushes.Gray;
+            else dot.SetResourceReference(BackgroundProperty,token);
+        }));
 
     public string? State { get => (string?)GetValue(StateProperty); set => SetValue(StateProperty,value); }
 

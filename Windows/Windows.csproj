@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test VM only. Package.ps1 refuses to ship a build that carries this marker. -->
+  <PropertyGroup Condition="'$(LabAdmin)'=='true'"><DefineConstants>$(DefineConstants);LAB_ADMIN</DefineConstants></PropertyGroup>
+  <ItemGroup Condition="'$(LabAdmin)'=='true'"><AssemblyMetadata Include="DaDebloater11LabAdmin" Value="enabled"/></ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF"/>
     <ProjectReference Include="../Core/Core.csproj"/>

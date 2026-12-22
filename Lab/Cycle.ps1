@@ -22,10 +22,53 @@ function Invoke-LabCycle {
         if ($result -isnot [string] -or $result -cne $expected) { throw 'Guest verification did not complete' }
         if ($interactive) {
             if ($Evidence.Contains('ProbeSHA256')) {
-                if ($Evidence.Contains('Activity30') -and (!$Evidence.Rebooted -or $Evidence.Before30 -ne 8030 -or
+                $tweaksOnly = $Evidence.Contains('Scope') -and $Evidence.Scope -ceq 'TweaksOnly'
+                if ($tweaksOnly -and (($Evidence.Tweaks -join ',') -cne 'TweakApply=8040,AdminApply=8040,TweakCheck=8040,AdminCheck=8040,TweakDone=8040,AdminDone=8040,AdminFeatures=8040,AdminCheck=8040,TweakOnce=8040,AdminOnce=8040,TweakFinal=8040,AdminFinal=8040' -or
+                    @('UserPage=1','AdminPage=1','UserHealth=1','AdminHealth=1','UserClean=1','AdminClean=1','UserAfterRestart=1','AdminAfterRestart=1' | Where-Object { $Evidence.Activity30 -cnotcontains $_ }).Count -or
+                    @($Evidence.Activity30 -cmatch '^(User|Admin)(Fail|Drift|Left|Again)').Count)) { throw 'Incomplete tweak verification' }
+                $bulkOnly = $Evidence.Contains('Scope') -and $Evidence.Scope -ceq 'BulkOnly'
+                if ($bulkOnly) {
+                    $seen=@{}; foreach($line in $Evidence.Activity30){ $part=$line -split '='; $seen[$part[0]]=[int]$part[1] }
+                    # Windows may refuse protected options when everything is on, but every preset must apply fully and every set must come back exactly.
+                    $gaps=@(foreach($side in 'User','Admin'){
+                        if($seen["${side}AfterRestart"] -ne 1){ "$side restart" }
+                        if([int]$seen["${side}AloneKept"] -ne [int]$seen["${side}AloneCount"]){ "$side alone through restart" }
+                        foreach($set in 'Twelve','Light','Medium','Heavy','All'){
+                            $count=$seen["${side}Bulk${set}Count"]
+                            if($count -lt 1 -or $seen["${side}Bulk${set}Back"] -ne $count -or $seen["${side}Bulk${set}Health"] -ne 1 -or $seen["${side}Bulk${set}Page"] -ne 1 -or
+                                $seen["${side}Bulk${set}On"] -lt 1 -or ($set -ne 'All' -and $seen["${side}Bulk${set}On"] -ne $count)){ "$side $set" }
+                        } })
+                    if($gaps.Count -or ($Evidence.Tweaks -join ',') -cne 'TweakBulk=8040,AdminBulk=8040,TweakFinal=8040,AdminFinal=8040' -or
+                        @($Evidence.Activity30 -cmatch '^(User|Admin)(Fail|Left)').Count){ throw "Incomplete bulk verification $($gaps -join ', ')" }
+                }
+                $cutsOnly = $Evidence.Contains('Scope') -and $Evidence.Scope -ceq 'CutsOnly'
+                if ($cutsOnly -and (($Evidence.Tweaks -join ',') -cne 'AdminHard=8040' -or @($Evidence.Repeats).Count -ne 24 -or
+                    @($Evidence.Repeats -cmatch '^\d+;Settings;\d+;1;Ok$').Count -ne 12 -or @($Evidence.Repeats -cmatch '^\d+;Idle;\d+;1;Ok$').Count -ne 12)) { throw 'Incomplete power cut verification' }
+                $hardOnly = $Evidence.Contains('Scope') -and $Evidence.Scope -ceq 'HardOnly'
+                if ($hardOnly) {
+                    $seen=@{}; foreach($line in $Evidence.Activity30){ $part=$line -split '='; $seen[$part[0]]=[int]$part[1] }
+                    $base=[int]$seen['UserShellBase']
+                    # Explorer and Settings must be testable at all. Whatever opened before the presets must still open with them on.
+                    $gaps=@(if(($base -band 3) -ne 3){ 'desktop baseline' }
+                        foreach($name in 'Light','Medium','Heavy','End'){ if(([int]$seen["UserShell$name"] -band $base) -ne $base){ "desktop $name" } }
+                        foreach($side in 'User','Admin'){
+                            foreach($set in 'Light','Medium','Heavy'){
+                                $count=$seen["${side}Hold${set}Count"]
+                                if($count -lt 1 -or $seen["${side}Hold${set}Health"] -ne 1 -or @('On','Kept','Back' | Where-Object { $seen["${side}Hold${set}$_"] -ne $count }).Count){ "$side $set" }
+                            }
+                            if($seen["${side}Kills"] -ne 8 -or $seen["${side}KillPending"] -lt 1){ "$side kills" }
+                            if($seen["${side}Cuts"] -ne 2 -or $seen["${side}CutHealth"] -ne 1){ "$side power cuts" }
+                        }
+                        if($Evidence.PowerCuts -ne 2 -or [int]$seen['UserCutPending']+[int]$seen['AdminCutPending'] -lt 1){ 'no change was cut off' })
+                    $round='TweakHold=8040,AdminHold=8040,TweakKeep=8040,AdminKeep=8040'
+                    $cut='TweakRecover=8040,AdminRecover=8040'
+                    if($gaps.Count -or ($Evidence.Tweaks -join ',') -cne "$round,$round,$round,TweakHard=8040,AdminHard=8040,$cut,$cut" -or
+                        @($Evidence.Activity30 -cmatch '^(User|Admin)(Fail|Left|Drift)').Count){ throw "Incomplete hard verification $($gaps -join ', ')" }
+                }
+                if (!$tweaksOnly -and !$bulkOnly -and !$hardOnly -and !$cutsOnly -and $Evidence.Contains('Activity30') -and (!$Evidence.Rebooted -or $Evidence.Before30 -ne 8030 -or
                     $Evidence.After30 -ne 8030 -or $Evidence.Activity30 -notcontains 'Persistence=1' -or
                     $Evidence.Activity30 -notcontains 'SettingsRestored=1' -or $Evidence.Activity30 -notcontains 'Cleared=1' -or
-                    ($Evidence.Contains('Version') -and $Evidence.Version -eq '0.39.0.0' -and
+                    ($Evidence.Contains('Version') -and $Evidence.Version -in '0.39.0.0','0.40.0.0' -and
                         ($Evidence.Activity30 -notcontains 'HistoryPersisted=1' -or $Evidence.Activity30 -notcontains 'HistoryCleared=1')) -or
                     $Evidence.Activity30 -notcontains 'Drift=0' -or
                     $Evidence.Activity30 -notcontains 'Applied=1' -or

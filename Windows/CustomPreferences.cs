@@ -89,7 +89,7 @@ public static partial class PersonalSettings
                 if (plan.Target==null) key.DeleteValue(name);
                 else if (id==PersonalFeature.NumLock) key.SetValue(name,plan.Target.Value.ToString(),RegistryValueKind.String);
                 else key.SetValue(name,checked((int)plan.Target.Value),RegistryValueKind.DWord);
-                key.Flush();
+                key.Save();
             }
         }
         if (ReadFeature(id)!=plan.Target) throw new IOException();

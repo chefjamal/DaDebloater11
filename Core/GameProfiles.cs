@@ -72,7 +72,7 @@ public static class GameProfiles
         for (int i = 0; i < keys.Length; i++)
         {
             var key = keys[i];
-            if (store.Backup(key) != null) throw new InvalidOperationException("Undo overlapping changes on Optimize first.");
+            if (store.Backup(key) != null) throw new InvalidOperationException("Undo your own changes in Basic settings first.");
             var current = store.Read(key);
             var original = saved?.Originals[i] ?? current;
             Validate(key, current);

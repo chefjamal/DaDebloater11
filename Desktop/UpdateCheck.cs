@@ -9,10 +9,12 @@ public partial class MainWindow
 {
     async void CheckRelease(object sender,RoutedEventArgs args)
     {
-        if(Nav.SelectedItem!=ToolkitPage || !ReviewChanges("Check DaDebloater11 for updates",
-            "Contact api.github.com once for public release information? GitHub receives your IP address and the app name. Windows may contact certificate status services.",
+        if(!ReviewChanges("Look for a new version",
+            "Ask api.github.com once which version is the newest? GitHub sees your IP address and the name of this app. Windows may also contact certificate status services.",
             ["No scan data is sent. No update is installed automatically."],"Check now")) return;
         UpdateButton.IsEnabled=false;
+        UpdateNote.Visibility=Visibility.Visible;
+        UpdateGet.Visibility=Visibility.Collapsed;
         UpdateStatus.Text="Checking GitHub…";
         try
         {
@@ -27,15 +29,15 @@ public partial class MainWindow
             var latest=ReleaseCheck.Parse(buffer[..count]);
             var local=typeof(MainWindow).Assembly.GetName().Version!;
             var installed=new Version(local.Major,local.Minor,local.Build);
-            UpdateStatus.Text=latest>installed ? $"Version {latest} available" : $"No newer build · GitHub {latest}";
+            UpdateGet.Visibility=latest>installed ? Visibility.Visible : Visibility.Collapsed;
+            UpdateStatus.Text=latest>installed ? $"Version {latest} is out." : "You have the newest version.";
         }
-        catch(Exception ex) when(ex is not OutOfMemoryException) { UpdateStatus.Text="Could not verify the latest release."; }
+        catch(Exception ex) when(ex is not OutOfMemoryException) { UpdateStatus.Text="Could not check. Try again later."; }
         finally { UpdateButton.IsEnabled=true; }
     }
 
     void ViewRelease(object sender,RoutedEventArgs args)
     {
-        if(Nav.SelectedItem!=ToolkitPage) return;
         try { Process.Start(new ProcessStartInfo(ReleaseCheck.Releases){UseShellExecute=true}); }
         catch(Exception ex) when(ex is not OutOfMemoryException) { UpdateStatus.Text="Could not open the browser."; }
     }

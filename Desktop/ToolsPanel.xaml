@@ -1,124 +1,349 @@
-<UserControl x:Class="DaDebloater11.ToolsPanel"
+<UserControl x:Class="DaDebloater11.ToolsPanel" x:Name="Root"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:ui="clr-namespace:DaDebloater11" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <UserControl.Resources>
   <BooleanToVisibilityConverter x:Key="Show"/>
-  <Style TargetType="TextBlock">
-   <Setter Property="TextWrapping" Value="Wrap"/>
-   <Setter Property="VerticalAlignment" Value="Center"/>
-  </Style>
-  <Style x:Key="Title" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="17"/>
-   <Setter Property="Margin" Value="0,6,0,6"/>
-  </Style>
-  <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-   <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/>
-   <Setter Property="Margin" Value="0,5,0,6"/>
-  </Style>
-  <Style x:Key="Row" TargetType="Border">
-   <Setter Property="CornerRadius" Value="12"/><Setter Property="Background" Value="{DynamicResource Panel}"/>
-   <Setter Property="BorderBrush" Value="{DynamicResource Edge}"/><Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="Padding" Value="14,9"/><Setter Property="Margin" Value="0,6,0,0"/>
-  </Style>
-  <DataTemplate x:Key="Reading">
-   <Border Style="{StaticResource Row}">
-    <Grid>
-     <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <TextBlock TextWrapping="Wrap" Text="{Binding Label}" Margin="0,0,8,0" FontWeight="SemiBold"/>
-     <TextBlock TextWrapping="Wrap" Grid.Column="1" Text="{Binding Value}"/>
-    </Grid>
-   </Border>
-  </DataTemplate>
+  <!-- Group names set the order. Empty groups stay hidden. -->
+  <CollectionViewSource x:Key="PrivacyGroups" Source="{Binding Controls}">
+   <CollectionViewSource.GroupDescriptions><PropertyGroupDescription Converter="{x:Static ui:ToolRow.Group}"><PropertyGroupDescription.GroupNames>
+    <x:Static Member="ui:ToolRow.AppAccess"/><x:Static Member="ui:ToolRow.Offers"/><x:Static Member="ui:ToolRow.Collected"/>
+   </PropertyGroupDescription.GroupNames></PropertyGroupDescription></CollectionViewSource.GroupDescriptions>
+  </CollectionViewSource>
+  <CollectionViewSource x:Key="HealthGroups" Source="{Binding Findings}">
+   <CollectionViewSource.GroupDescriptions><PropertyGroupDescription Converter="{x:Static ui:ToolRow.Group}"><PropertyGroupDescription.GroupNames>
+    <x:Static Member="ui:ToolRow.Attention"/><x:Static Member="ui:ToolRow.Fine"/><x:Static Member="ui:ToolRow.Other"/><x:Static Member="ui:ToolRow.Gone"/>
+   </PropertyGroupDescription.GroupNames></PropertyGroupDescription></CollectionViewSource.GroupDescriptions>
+  </CollectionViewSource>
+  <CollectionViewSource x:Key="AdapterGroups" Source="{Binding Adapters}">
+   <CollectionViewSource.GroupDescriptions><PropertyGroupDescription Converter="{x:Static ui:ToolRow.Group}"><PropertyGroupDescription.GroupNames>
+    <x:Static Member="ui:ToolRow.InUse"/><x:Static Member="ui:ToolRow.Idle"/>
+   </PropertyGroupDescription.GroupNames></PropertyGroupDescription></CollectionViewSource.GroupDescriptions>
+  </CollectionViewSource>
+  <GroupStyle x:Key="Section" HidesIfEmpty="True">
+   <GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle>
+   <GroupStyle.HeaderTemplate><DataTemplate>
+    <StackPanel Orientation="Horizontal" Margin="0,16,0,8">
+     <TextBlock Text="{Binding Name}" Style="{StaticResource Title}"/>
+     <TextBlock Text="{Binding ItemCount}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="8,2,0,0"/>
+    </StackPanel>
+   </DataTemplate></GroupStyle.HeaderTemplate>
+  </GroupStyle>
+  <!-- One card for each topic, with thin rows inside. -->
+  <GroupStyle x:Key="CompactSection" HidesIfEmpty="True">
+   <GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem">
+    <StackPanel>
+     <TextBlock Text="{Binding Name}" Style="{StaticResource CardTitle}" Margin="4,8,0,6"/>
+     <Border Style="{StaticResource Card}" Padding="16,0"><Border ClipToBounds="True"><ItemsPresenter Margin="0,-1,0,0"/></Border></Border>
+    </StackPanel>
+   </ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle>
+   <GroupStyle.HeaderTemplate><DataTemplate/></GroupStyle.HeaderTemplate>
+  </GroupStyle>
+  <!-- Adapters that are not in use start closed. -->
+  <GroupStyle x:Key="AdapterSection" HidesIfEmpty="True">
+   <GroupStyle.ContainerStyle><Style TargetType="GroupItem">
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><ItemsPresenter/></ControlTemplate></Setter.Value></Setter>
+    <Style.Triggers><DataTrigger Binding="{Binding Name}" Value="{x:Static ui:ToolRow.Idle}">
+     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem">
+      <Expander Margin="0,4,0,0" ui:Look.Icon="{x:Static ui:Icons.Hide}">
+       <Expander.Header><TextBlock Text="{Binding ItemCount,StringFormat={}{0} not in use}"/></Expander.Header>
+       <ItemsPresenter Margin="0,8,0,0"/>
+      </Expander>
+     </ControlTemplate></Setter.Value></Setter>
+    </DataTrigger></Style.Triggers>
+   </Style></GroupStyle.ContainerStyle>
+  </GroupStyle>
  </UserControl.Resources>
  <DockPanel>
   <StackPanel DockPanel.Dock="Top">
-   <Border Background="{DynamicResource AccentSoft}" Margin="0,0,8,10" Padding="14,10" CornerRadius="12">
-    <DockPanel>
-     <Button Content="Stop" Click="Stop" DockPanel.Dock="Right" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
-     <Button x:Name="RefreshButton" Content="Refresh" Click="Refresh" DockPanel.Dock="Right" Margin="8,0,0,0" Visibility="{Binding Ready,Converter={StaticResource Show}}"/>
-     <TextBlock Text="{Binding Status}"/>
+   <Border Style="{StaticResource Banner}" Margin="0,0,8,12" Padding="16,8">
+    <DockPanel MinHeight="34">
+     <Button Content="Stop" ui:Look.Icon="{x:Static ui:Icons.Stop}" Click="Stop" DockPanel.Dock="Right" Margin="16,0,0,0" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
+     <Button x:Name="RefreshButton" Content="Refresh" ui:Look.Icon="{x:Static ui:Icons.Refresh}" Click="Refresh" DockPanel.Dock="Right" Margin="16,0,0,0" Visibility="{Binding Ready,Converter={StaticResource Show}}"/>
+     <ui:IconText FontSize="17" Margin="0,0,12,0" Foreground="{DynamicResource Accent}" Text="{Binding StatusGlyph}"/>
+     <TextBlock Text="{Binding Status}" Style="{StaticResource Body}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
     </DockPanel>
    </Border>
-   <ProgressBar Height="3" IsIndeterminate="{Binding Busy}" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
+   <ProgressBar Height="3" Margin="0,0,8,8" IsIndeterminate="{Binding Busy}" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
   </StackPanel>
   <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
-   <StackPanel Margin="0,0,8,15" IsEnabled="{Binding Ready}">
+   <StackPanel Margin="0,0,8,16" IsEnabled="{Binding Ready}">
     <StackPanel x:Name="Privacy" Visibility="Collapsed">
-     <DockPanel>
-      <Button DockPanel.Dock="Right" Content="Review 4 changes…" Click="QuickPrivacy" IsEnabled="{Binding Personal}" Margin="16,0,0,0" VerticalAlignment="Center"/>
-      <StackPanel>
-       <TextBlock Text="{Binding PrivacyNotice}" Style="{StaticResource Hint}" Margin="0"/>
-       <TextBlock Text="Review replaces unsaved preset choices. After editing in Windows Settings, refresh here." Style="{StaticResource Hint}" Margin="0,2,0,0"/>
-      </StackPanel>
-     </DockPanel>
-     <ItemsControl x:Name="Preferences" ItemsSource="{Binding Controls}" Margin="0,10,-6,0">
-      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+     <Border Style="{StaticResource Banner}" Background="{DynamicResource WarningSoft}" Margin="0,0,0,8" Visibility="{Binding Limited,Converter={StaticResource Show}}">
+      <DockPanel>
+       <ui:IconText FontSize="17" Margin="0,0,12,0" Foreground="{DynamicResource WarningInk}" Text="{x:Static ui:Icons.Lock}"/>
+       <TextBlock Text="{Binding PrivacyNotice}" Style="{StaticResource Body}"/>
+      </DockPanel>
+     </Border>
+     <Border Style="{StaticResource Card}">
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Content="Share less" ui:Look.Icon="{x:Static ui:Icons.CheckList}" Style="{StaticResource Primary}" Click="QuickPrivacy" IsEnabled="{Binding Personal}" Margin="16,0,0,0" VerticalAlignment="Center"
+        ToolTip="Opens Home with four settings ticked: advertising ID, offers based on diagnostics, app launch tracking and recent documents. Nothing changes until you apply them there."/>
+       <ui:IconTile Glyph="{x:Static ui:Icons.View}" Tone="Info" Margin="0,0,14,0"/>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="{Binding PrivacyTitle}" Style="{StaticResource Title}"/>
+        <TextBlock Text="{Binding PrivacySummary}" Style="{StaticResource Hint}"/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
+     <ItemsControl x:Name="Preferences" ItemsSource="{Binding Source={StaticResource PrivacyGroups}}" Focusable="False">
+      <ItemsControl.GroupStyle><StaticResource ResourceKey="CompactSection"/></ItemsControl.GroupStyle>
       <ItemsControl.ItemTemplate><DataTemplate>
-       <Border Style="{StaticResource Row}" Padding="14,8" Margin="0,0,6,6" ToolTip="{Binding Advice}">
-        <DockPanel>
-         <Grid DockPanel.Dock="Right" IsEnabled="{Binding DataContext.Personal,RelativeSource={RelativeSource AncestorType=UserControl}}">
-          <Button Content="Open ↗" AutomationProperties.Name="{Binding Name}" IsEnabled="{Binding CanReview}" Margin="6,0,0,0" Padding="6,3" Click="OpenPreference" VerticalAlignment="Center"/>
+       <Border Style="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,8" DataContext="{Binding Converter={x:Static ui:ToolRow.From}}">
+        <StackPanel>
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="128"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <ui:IconTile Size="32" Glyph="{Binding Glyph}" Tone="{Binding Tone}" Margin="0,0,12,0"/>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+           <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" ToolTip="{Binding Tip}"/>
+           <TextBlock Text="{Binding Who}" Style="{StaticResource Hint}" Foreground="{DynamicResource Ink}"/>
+           <TextBlock Text="{Binding Text}" Style="{StaticResource Small}"/>
+          </StackPanel>
+          <ToggleButton x:Name="More" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Cursor="Hand" Visibility="{Binding HasApps,Converter={StaticResource Show}}" ToolTip="Show or hide the apps that asked for this" AutomationProperties.Name="{Binding Title,StringFormat=Apps that asked for {0}}">
+           <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Surface" Background="Transparent" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="10" Padding="10,5">
+             <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding AppCount}" Style="{StaticResource Hint}" Foreground="{DynamicResource Ink}"/><ui:IconText x:Name="Arrow" Text="{x:Static ui:Icons.Down}" FontSize="11" Margin="8,0,0,0" Foreground="{DynamicResource Muted}"/></StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+             <Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="Text" Value="{x:Static ui:Icons.Up}"/></Trigger>
+             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource Raised}"/></Trigger>
+             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+           </ControlTemplate></ToggleButton.Template>
+          </ToggleButton>
+          <ui:Pill Grid.Column="3" Text="{Binding State}" Glyph="{Binding Mark}" Tone="{Binding StateTone}" Margin="12,0,0,0"/>
+          <Grid Grid.Column="4" IsEnabled="{Binding DataContext.Personal,RelativeSource={RelativeSource AncestorType=UserControl}}">
+           <Button DataContext="{Binding Item}" Content="Change" ui:Look.Icon="{x:Static ui:Icons.Open}" AutomationProperties.Name="{Binding Name}" ToolTip="Opens this page in Windows Settings"
+            IsEnabled="{Binding CanReview}" Padding="10,6" Margin="12,0,0,0" Click="OpenPreference" VerticalAlignment="Center"/>
+          </Grid>
          </Grid>
-         <StackPanel VerticalAlignment="Center">
-          <TextBlock TextWrapping="Wrap" Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"/>
-          <DockPanel><ui:StateDot State="{Binding State}"/><TextBlock TextWrapping="Wrap" Text="{Binding State}" FontSize="12" Foreground="{DynamicResource Muted}"/></DockPanel>
-         </StackPanel>
-        </DockPanel>
+         <Border Background="{DynamicResource Canvas}" CornerRadius="12" Padding="14,6" Margin="44,8,0,4" Visibility="{Binding IsChecked,ElementName=More,Converter={StaticResource Show}}">
+          <ItemsControl ItemsSource="{Binding Apps}" Focusable="False">
+           <ItemsControl.ItemTemplate><DataTemplate>
+            <Grid Margin="0,3">
+             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="150"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+             <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontSize="13.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+             <TextBlock Grid.Column="1" Text="{Binding When}" Style="{StaticResource Hint}"/>
+             <TextBlock x:Name="Word" Grid.Column="2" Text="{Binding State}" Style="{StaticResource Hint}" TextAlignment="Right"/>
+            </Grid>
+           </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+         </Border>
+        </StackPanel>
        </Border>
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
     </StackPanel>
     <StackPanel x:Name="Network" Visibility="Collapsed">
-     <TextBlock Text="Round-trip test" Style="{StaticResource Title}"/>
-     <TextBlock Text="One test sends ten 16-byte ICMP echoes, each with a 1.5 second timeout. No DNS lookup or connection to a game is needed."/>
-     <DockPanel Margin="0,10,0,4">
-      <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Review test…" Click="TestClick"/>
-      <ComboBox x:Name="Targets" ItemsSource="{Binding Targets}" DisplayMemberPath="Label" SelectedItem="{Binding Target}" AutomationProperties.Name="Test destination"/>
-     </DockPanel>
-     <TextBlock Text="{Binding Target.Disclosure}" Style="{StaticResource Hint}"/>
-     <ProgressBar Value="{Binding Completed,Mode=OneWay}" Maximum="10" Height="5" Visibility="{Binding Busy,Converter={StaticResource Show}}"/>
-     <StackPanel Visibility="{Binding HasReport,Converter={StaticResource Show}}">
-      <TextBlock Text="{Binding ResultTitle}" Style="{StaticResource Title}"/>
-      <TextBlock Text="{Binding EchoSeries}"/>
-      <ItemsControl ItemsSource="{Binding Metrics}" ItemTemplate="{StaticResource Reading}"/>
-      <TextBlock Style="{StaticResource Hint}" Text="Jitter is the mean absolute difference between consecutive successful round trips. Missing replies break the sequence."/>
-     </StackPanel>
-     <TextBlock Text="Adapters and DNS" Style="{StaticResource Title}"/>
-     <TextBlock Text="{Binding AdapterSummary}"/>
-     <TextBlock Style="{StaticResource Hint}" Text="Addresses stay on this screen. DNS affects name resolution. It does not generally reduce latency in an established session."/>
-     <ItemsControl x:Name="Interfaces" ItemsSource="{Binding Adapters}">
+     <Border Style="{StaticResource Card}" Padding="18,16">
+      <StackPanel>
+       <TextBlock Text="Test your connection" Style="{StaticResource Title}"/>
+       <TextBlock Text="Sends ten small messages and times the replies. Choose where to send them." Style="{StaticResource Hint}" Margin="0,2,0,12"/>
+       <ListBox x:Name="Targets" ItemsSource="{Binding Targets,Mode=OneTime}" SelectedItem="{Binding Target}" AutomationProperties.Name="Test destination"
+        Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,-8,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+        <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+         <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+          <Border x:Name="Tile" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Edge}" BorderThickness="1.5" CornerRadius="12" Padding="12,10" Margin="0,0,8,0">
+           <DockPanel DataContext="{Binding Converter={x:Static ui:ToolRow.From}}">
+            <ui:IconText x:Name="Mark" DockPanel.Dock="Right" Text="{x:Static ui:Icons.Check}" FontSize="14" Foreground="{DynamicResource Accent}" Visibility="Hidden"/>
+            <ui:IconText Text="{Binding Glyph}" Foreground="{DynamicResource CyanInk}" Margin="0,0,10,0"/>
+            <StackPanel>
+             <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"/>
+             <TextBlock Text="{Binding State}" Style="{StaticResource Small}"/>
+            </StackPanel>
+           </DockPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+           <Trigger Property="IsSelected" Value="True">
+            <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="Tile" Property="Background" Value="{DynamicResource AccentSoft}"/>
+            <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+           </Trigger>
+           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate></Setter.Value></Setter>
+        </Style></ListBox.ItemContainerStyle>
+       </ListBox>
+       <DockPanel Margin="0,12,0,0">
+        <Button DockPanel.Dock="Right" Margin="16,0,0,0" Content="Start test…" ui:Look.Icon="{x:Static ui:Icons.Play}" Style="{StaticResource Primary}" Click="TestClick" VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="{Binding Target,Converter={x:Static ui:ToolRow.Note}}" Style="{StaticResource Hint}"/>
+         <TextBlock Text="You confirm once more before anything is sent." Style="{StaticResource Hint}"/>
+        </StackPanel>
+       </DockPanel>
+       <StackPanel Visibility="{Binding Testing,Converter={StaticResource Show}}" Margin="0,12,0,0">
+        <TextBlock Text="{Binding Completed,StringFormat='{}{0} of 10 messages done'}" Style="{StaticResource Small}" Margin="0,0,0,6"/>
+        <ProgressBar Value="{Binding Completed,Mode=OneWay}" Maximum="10" Height="5"/>
+       </StackPanel>
+      </StackPanel>
+     </Border>
+     <Border Style="{StaticResource Card}" Padding="18,16" Visibility="{Binding HasReport,Converter={StaticResource Show}}">
+      <StackPanel>
+       <DockPanel DataContext="{Binding Verdict}">
+        <ui:IconTile Glyph="{Binding Glyph}" Tone="{Binding Tone}" Margin="0,0,14,0"/>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="{Binding Title}" Style="{StaticResource Title}"/>
+         <TextBlock Text="{Binding Text}" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+        </StackPanel>
+       </DockPanel>
+       <ItemsControl ItemsSource="{Binding Metrics}" Margin="0,14,-8,0" Focusable="False">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate>
+         <Border Background="{DynamicResource Raised}" CornerRadius="12" Padding="14,10" Margin="0,0,8,0">
+          <StackPanel>
+           <TextBlock Text="{Binding Value}" Style="{StaticResource Title}" FontSize="21"/>
+           <TextBlock Text="{Binding Label}" Style="{StaticResource Small}"/>
+          </StackPanel>
+         </Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+       </ItemsControl>
+       <TextBlock Text="Each message in milliseconds. A dash means no reply." Style="{StaticResource Small}" Margin="0,14,0,6"/>
+       <ItemsControl ItemsSource="{Binding Replies}" Margin="0,0,-4,0" Focusable="False" AutomationProperties.Name="{Binding EchoSeries}" ToolTip="{Binding EchoSeries}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate>
+         <Border Background="{DynamicResource Raised}" CornerRadius="8" Padding="2,6" Margin="0,0,4,0"><TextBlock Text="{Binding}" Style="{StaticResource Small}" TextAlignment="Center" Foreground="{DynamicResource Ink}"/></Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+       </ItemsControl>
+      </StackPanel>
+     </Border>
+     <Expander Header="How this test works" ui:Look.Icon="{x:Static ui:Icons.Info}">
+      <StackPanel Margin="0,8">
+       <TextBlock Style="{StaticResource Hint}" Text="One test sends ten 16-byte ICMP echoes, one after the other, and waits up to 1.5 seconds for each reply. It needs no DNS lookup and no game server."/>
+       <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Typical reply is the median of all replies. Variation, also called jitter, is the average difference between two replies in a row. A missing reply breaks the row."/>
+       <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="DNS turns website names into addresses. Another DNS server usually does not make an open connection faster."/>
+      </StackPanel>
+     </Expander>
+     <TextBlock Text="Your network adapters" Style="{StaticResource Title}" Margin="0,24,0,0"/>
+     <TextBlock Text="{Binding AdapterSummary}" Style="{StaticResource Hint}" Margin="0,2,0,12"/>
+     <Border Style="{StaticResource Card}" Padding="18,24" Visibility="{Binding NoAdapters,Converter={StaticResource Show}}">
+      <StackPanel>
+       <ui:IconTile Glyph="{x:Static ui:Icons.Network}" Tone="Cyan" HorizontalAlignment="Center"/>
+       <TextBlock Text="No network adapters found" Style="{StaticResource CardTitle}" TextAlignment="Center" Margin="0,12,0,0"/>
+       <TextBlock Text="Check that Wi-Fi is on or a cable is connected, then press Refresh." Style="{StaticResource Hint}" TextAlignment="Center"/>
+      </StackPanel>
+     </Border>
+     <ItemsControl x:Name="Interfaces" ItemsSource="{Binding Source={StaticResource AdapterGroups}}" Focusable="False">
+      <ItemsControl.GroupStyle><StaticResource ResourceKey="AdapterSection"/></ItemsControl.GroupStyle>
       <ItemsControl.ItemTemplate><DataTemplate>
-       <Border Style="{StaticResource Row}"><StackPanel>
-        <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding Name}"/>
-        <TextBlock Text="{Binding Link}" Style="{StaticResource Hint}"/>
-        <TextBlock TextWrapping="Wrap" Text="{Binding GatewayText,StringFormat='Gateway  ·  {0}'}"/>
-        <TextBlock TextWrapping="Wrap" Text="{Binding DnsText,StringFormat='DNS  ·  {0}'}"/>
-        <TextBlock Text="{Binding Hint}" Style="{StaticResource Hint}"/>
-       </StackPanel></Border>
+       <Border Style="{StaticResource Card}" DataContext="{Binding Converter={x:Static ui:ToolRow.From}}">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+         <ui:IconTile Glyph="{Binding Glyph}" Tone="{Binding Tone}" Margin="0,0,14,0"/>
+         <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"/>
+          <TextBlock Text="{Binding Text}" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+         </StackPanel>
+         <ui:Pill Grid.Column="2" Text="{Binding State}" Glyph="{Binding Mark}" Tone="{Binding StateTone}" Margin="16,0,0,0"/>
+         <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Visibility="{Binding HasItem,Converter={StaticResource Show}}" DataContext="{Binding Item}">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+          <TextBlock Text="Router" ToolTip="Also called the gateway" Style="{StaticResource Hint}"/>
+          <TextBlock Grid.Column="1" Text="{Binding GatewayText}" Style="{StaticResource Body}" FontSize="13.5"/>
+          <TextBlock Grid.Row="1" Text="DNS servers" ToolTip="They turn website names into addresses" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+          <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DnsText}" Style="{StaticResource Body}" FontSize="13.5" Margin="0,4,0,0"/>
+         </Grid>
+        </Grid>
+       </Border>
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
     </StackPanel>
     <StackPanel x:Name="Health" Visibility="Collapsed">
-     <TextBlock Text="{Binding CheckTime}" Style="{StaticResource Title}"/>
-     <TextBlock Text="Local checks only. Historical errors can persist after a problem is resolved. Review storage warnings and back up your files before servicing."/>
-     <ItemsControl x:Name="Findings" ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource Reading}"/>
-     <TextBlock Text="Windows Update" Style="{StaticResource Title}"/>
-     <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Hint}"/>
-     <Button Content="Check local update catalog" Click="Updates" HorizontalAlignment="Left"/>
-     <TextBlock Style="{StaticResource Hint}" Text="Reads cached Windows Update metadata without requesting an online search. No downloads or installations."/>
+     <Border Style="{StaticResource Card}" DataContext="{Binding HealthSummary}">
+      <DockPanel>
+       <ui:IconTile Glyph="{Binding Glyph}" Tone="{Binding Tone}" Margin="0,0,14,0"/>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="{Binding Title}" Style="{StaticResource Title}"/>
+        <TextBlock Text="{Binding Tip}" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+        <TextBlock Text="{Binding Text}" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
+     <ItemsControl x:Name="Findings" ItemsSource="{Binding Source={StaticResource HealthGroups}}" Focusable="False">
+      <ItemsControl.GroupStyle><StaticResource ResourceKey="Section"/></ItemsControl.GroupStyle>
+      <ItemsControl.ItemTemplate><DataTemplate>
+       <Border Padding="18,12" DataContext="{Binding Converter={x:Static ui:ToolRow.From}}" MouseLeftButtonUp="FixClick">
+        <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}"><Style.Triggers>
+         <DataTrigger Binding="{Binding Fixable}" Value="True"><Setter Property="Cursor" Value="Hand"/></DataTrigger>
+        </Style.Triggers></Style></Border.Style>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <ui:IconTile Glyph="{Binding Glyph}" Tone="{Binding Tone}" Margin="0,0,14,0"/>
+         <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"/>
+          <TextBlock Text="{Binding Text}" ToolTip="{Binding Tip}" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+         </StackPanel>
+         <Border Grid.Column="3" VerticalAlignment="Center">
+          <Border.Style><Style TargetType="Border"><Setter Property="Width" Value="136"/><Setter Property="Margin" Value="16,0,0,0"/><Style.Triggers>
+           <!-- The group name already says it when there is little room. -->
+           <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Narrow,ElementName=Root}" Value="True"/><Condition Binding="{Binding Fixable}" Value="True"/></MultiDataTrigger.Conditions>
+            <Setter Property="Visibility" Value="Collapsed"/></MultiDataTrigger>
+          </Style.Triggers></Style></Border.Style>
+          <ui:Pill Text="{Binding State}" Glyph="{Binding Mark}" Tone="{Binding StateTone}"/>
+         </Border>
+         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="How to fix" ui:Look.Icon="{x:Static ui:Icons.Tools}" Click="FixClick" Margin="12,0,0,0"
+           Visibility="{Binding Fixable,Converter={StaticResource Show}}" AutomationProperties.HelpText="{Binding Title}"/>
+          <Button Content="Dismiss" ui:Look.Icon="{x:Static ui:Icons.Hide}" Click="DismissClick" Margin="8,0,0,0" ToolTip="Moves this to the bottom until something new happens"
+           Visibility="{Binding CanDismiss,Converter={StaticResource Show}}" AutomationProperties.HelpText="{Binding Title}"/>
+          <Button Content="Show again" ui:Look.Icon="{x:Static ui:Icons.View}" Click="DismissClick" Margin="12,0,0,0"
+           Visibility="{Binding Away,Converter={StaticResource Show}}" AutomationProperties.HelpText="{Binding Title}"/>
+         </StackPanel>
+        </Grid>
+       </Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+     <TextBlock Text="Windows Update" Style="{StaticResource Title}" Margin="0,16,0,8"/>
+     <Border Style="{StaticResource Card}">
+      <DockPanel>
+       <ui:IconTile Glyph="{x:Static ui:Icons.Sync}" Tone="Info" Margin="0,0,14,0"/>
+       <Button DockPanel.Dock="Right" Content="Check saved list" ui:Look.Icon="{x:Static ui:Icons.Search}" Click="Updates" VerticalAlignment="Center" Margin="16,0,0,0"/>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource CardTitle}"/>
+        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Reads the update list Windows already saved on this PC. It does not go online, download or install anything."/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
     </StackPanel>
     <StackPanel x:Name="Repairs" Visibility="Collapsed">
-     <TextBlock Text="Repair review" Style="{StaticResource Title}"/>
-     <TextBlock Text="{Binding RepairState}"/>
-     <TextBlock Text="This build provides previews only. No repair or elevation can start here. DISM checks the Windows component store. SFC checks protected files." Style="{StaticResource Hint}"/>
-     <ItemsControl x:Name="Plans" ItemsSource="{Binding Guides}">
+     <Border Style="{StaticResource Banner}" Background="{DynamicResource InfoSoft}" Margin="0,0,0,8">
+      <DockPanel>
+       <ui:IconText FontSize="17" Margin="0,0,12,0" Foreground="{DynamicResource InfoInk}" Text="{x:Static ui:Icons.View}"/>
+       <TextBlock Text="This version only shows previews. It explains each repair but cannot start one, so nothing here changes Windows." Style="{StaticResource Body}"/>
+      </DockPanel>
+     </Border>
+     <Border Style="{StaticResource Card}" DataContext="{Binding Readiness}">
+      <DockPanel>
+       <ui:IconTile Glyph="{Binding Glyph}" Tone="{Binding Tone}" Margin="0,0,14,0"/>
+       <ui:Pill DockPanel.Dock="Right" Text="{Binding State}" Glyph="{Binding Mark}" Tone="{Binding StateTone}" Margin="16,0,0,0"/>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"/>
+        <TextBlock Text="{Binding Text}" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
+     <TextBlock Text="What each repair does" Style="{StaticResource Title}" Margin="0,16,0,8"/>
+     <ItemsControl x:Name="Plans" ItemsSource="{Binding Guides}" Focusable="False">
       <ItemsControl.ItemTemplate><DataTemplate>
-       <Border Style="{StaticResource Row}">
-        <StackPanel>
-         <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding Title}"/>
-         <TextBlock TextWrapping="Wrap" Text="{Binding Purpose}" Margin="0,5"/>
-         <TextBlock Text="{Binding Limits}" Style="{StaticResource Hint}"/>
-        </StackPanel>
+       <Border Style="{StaticResource Card}" DataContext="{Binding Converter={x:Static ui:ToolRow.From}}">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <ui:IconTile Glyph="{Binding Glyph}" Tone="{Binding Tone}" Margin="0,2,14,0" VerticalAlignment="Top"/>
+         <StackPanel Grid.Column="1">
+          <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"/>
+          <TextBlock Text="{Binding Item.Title}" Style="{StaticResource Small}"/>
+          <TextBlock Text="{Binding Text}" Style="{StaticResource Body}" Margin="0,8,0,0"/>
+          <DockPanel Margin="0,8,0,0">
+           <ui:IconText Text="{x:Static ui:Icons.Info}" FontSize="14" Foreground="{DynamicResource Muted}" VerticalAlignment="Top" Margin="0,3,8,0"/>
+           <TextBlock Text="{Binding Tip}" Style="{StaticResource Hint}"/>
+          </DockPanel>
+         </StackPanel>
+         <StackPanel Grid.Column="2" Margin="16,2,0,0" Width="158">
+          <ui:Pill Text="{Binding State}" Glyph="{Binding Mark}" Tone="{Binding StateTone}"/>
+          <Border Visibility="{Binding Item.ChangesFiles,Converter={StaticResource Show}}" Margin="0,6,0,0"><ui:Pill Text="No Undo" Glyph="{x:Static ui:Icons.Warning}" Tone="Error"/></Border>
+         </StackPanel>
+        </Grid>
        </Border>
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>

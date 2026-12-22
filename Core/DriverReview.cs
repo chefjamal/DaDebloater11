@@ -156,14 +156,19 @@ public static class DriverReview
                 _ when offer!=null => (DriverState.UpdateOffered,$"Windows Update offers {offer.Title}."),
                 _ when Generic(d) => (DriverState.Generic,"Using a basic Microsoft display driver. Install the GPU maker's driver."),
                 { Part: HardwarePart.Firmware } => (DriverState.Aging,"BIOS updates come from the board or PC maker. Update only to fix a known issue and never interrupt one."),
-                { Part: HardwarePart.Processor } => (checkedAll ? DriverState.Current : DriverState.NotChecked,"CPUs use the Windows driver. Microcode arrives through Windows Update and BIOS updates."),
+                { Part: HardwarePart.Processor } => (checkedAll ? DriverState.Current : DriverState.NotChecked,source?.Vendor switch
+                {
+                    "AMD" => "Windows only brings a basic processor driver. AMD's Auto-Detect tool finds the Ryzen chipset drivers too, next to the graphics driver. Fixes for the processor itself come with BIOS updates.",
+                    "Intel" => "Windows only brings a basic processor driver. Intel's assistant also finds newer chipset and graphics drivers. Fixes for the processor itself come with BIOS updates.",
+                    _ => "Windows brings a basic processor driver. The PC maker may have newer chipset drivers."
+                }),
                 { Part: HardwarePart.Storage } when d.Firmware.Length>0 && source!=null =>
                     (checkedAll ? DriverState.Current : DriverState.NotChecked,$"SSD firmware updates come from {source.Tool}."),
                 { Part: HardwarePart.Graphics } when age>365 => (DriverState.Aging,"This GPU driver is over a year old. The maker's app usually has newer drivers."),
                 _ when age>3*365 => (DriverState.Aging,"This driver is over three years old. The maker may have a newer one."),
                 _ when partial => (DriverState.NotChecked,"Hardware scan incomplete. Rescan to verify this device."),
                 _ when offers==null => (DriverState.NotChecked,"Check Windows Update to compare."),
-                _ => (DriverState.Current,"No matching offer in this Windows Update search.")
+                _ => (DriverState.Current,"Windows Update has nothing newer.")
             };
             rows.Add(new(d.Part,d.Name,Version(d),state,advice,source));
         }

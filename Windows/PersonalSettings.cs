@@ -15,6 +15,10 @@ public sealed partial class WindowsScanner
     {
         using var identity = WindowsIdentity.GetCurrent();
         if (!Environment.UserInteractive || new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)) return null;
+        return MachineSnapshot();
+    }
+    internal static Snapshot MachineSnapshot()
+    {
         const string key = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
         return new Snapshot(Environment.OSVersion.Version.Build, Value(key,"DisplayVersion") ?? "",
             Value(key,"EditionID") ?? "", Value(key,"InstallationType") == "Client", RuntimeInformation.OSArchitecture.ToString(),
@@ -46,9 +50,10 @@ public static partial class PersonalSettings
     {
         if (!IsPortable) throw new InvalidOperationException("Use the portable build for settings.");
         var store=new LocalStore();
-        if (store.LoadProfile()==null) mask=PresetSelection.Readable(profile,mask,store.Read);
+        if (store.LoadProfile()==null) mask=PresetSelection.Readable(profile,mask & ~PresetSelection.ChangedAlone(store),store.Read);
         return GameProfiles.Preview(store,profile,mask);
     }
+    public static ulong ChangedAlone() => PresetSelection.ChangedAlone(new LocalStore());
     public static void Apply(Change plan) => Locked(store =>
     {
         Single(store, plan.Id);
@@ -91,7 +96,7 @@ public static partial class PersonalSettings
             if (backup == null) key.DeleteValue(ProfileRecord);
             else key.SetValue(ProfileRecord, ProtectedData.Protect(PresetSelection.Encode(backup),
                 ProfileEntropy, DataProtectionScope.CurrentUser), RegistryValueKind.Binary);
-            key.Flush();
+            key.Save();
         }
         const string ContentDelivery = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
         static string PathFor(Preference id) => id switch
@@ -107,12 +112,41 @@ public static partial class PersonalSettings
             Preference.AdvertisingId => @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo",
             Preference.TailoredOffers => @"Software\Microsoft\Windows\CurrentVersion\Privacy",
             Preference.RecentFiles or Preference.FrequentFolders => @"Software\Microsoft\Windows\CurrentVersion\Explorer",
-            Preference.GameMode => GameBar,
+            Preference.LockScreenFacts or Preference.SettingsTips => ContentDelivery,
+            Preference.SettingsAccountNotices => @"Software\Microsoft\Windows\CurrentVersion\SystemSettings\AccountNotifications",
+            Preference.FinishSetup => @"Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement",
+            Preference.SuggestedToasts => @"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.Suggested",
+            Preference.BackupReminders => @"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.BackupReminder",
+            Preference.ShareSuggestions => @"Software\Microsoft\Windows\CurrentVersion\CDP",
+            Preference.PhoneSuggestions => @"Software\Microsoft\Windows\CurrentVersion\Mobility",
+            Preference.SearchHighlights => @"Software\Microsoft\Windows\CurrentVersion\SearchSettings",
+            Preference.CloudFiles => @"Software\Microsoft\Windows\CurrentVersion\Explorer",
+            Preference.PhoneInStart => @"Software\Microsoft\Windows\CurrentVersion\Start\Companions\Microsoft.YourPhone_8wekyb3d8bbwe",
+            Preference.SpotlightIcon => @"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel",
+            Preference.GameMode or Preference.GameBarController => GameBar,
             _ => Explorer
         };
+        internal static IEnumerable<(string Path,string Name)> Owned => Enum.GetValues<Preference>().Where(p=>ValueName(p)!=null).Select(p=>(PathFor(p),ValueName(p)!));
         static string? ValueName(Preference id) => id switch
         {
             Preference.AdvertisingId => "Enabled",
+            Preference.LockScreenFacts => "SubscribedContent-338387Enabled",
+            Preference.SettingsTips => "SubscribedContent-353696Enabled",
+            Preference.StartAccountNotices => "Start_AccountNotifications",
+            Preference.SettingsAccountNotices => "EnableAccountNotifications",
+            Preference.FinishSetup => "ScoobeSystemSettingEnabled",
+            Preference.SuggestedToasts or Preference.BackupReminders => "Enabled",
+            Preference.ShareSuggestions => "EnablePromotionalAppsForShare",
+            Preference.PhoneSuggestions => "OptedIn",
+            Preference.SearchHighlights => "IsDynamicSearchBoxEnabled",
+            Preference.CloudFiles => "ShowCloudFilesInQuickAccess",
+            Preference.SnapSuggestions => "SnapAssist",
+            Preference.AskCopilot => "TaskbarCompanion",
+            Preference.PhoneInStart => "IsEnabled",
+            Preference.ExplorerPreload => "ShouldPrelaunchFileExplorer",
+            Preference.GameBarController => "UseNexusForGameBarEnabled",
+            Preference.TaskbarAnimations => "TaskbarAnimations",
+            Preference.SpotlightIcon => "{2cc5ca98-6485-489a-920e-b3e88a6ccce3}",
             Preference.TailoredOffers => "TailoredExperiencesWithDiagnosticDataEnabled",
             Preference.TrackLaunches => "Start_TrackProgs",
             Preference.TrackDocuments => "Start_TrackDocs",
@@ -169,7 +203,11 @@ public static partial class PersonalSettings
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
         static bool OptionalPath(Preference id) => id is Preference.GameMode or Preference.ReplayCapture or Preference.StorageAutomation or Preference.HideEndTask
-            or Preference.AdvertisingId or Preference.TailoredOffers;
+            or Preference.AdvertisingId or Preference.TailoredOffers or Preference.SettingsAccountNotices or Preference.FinishSetup
+            or Preference.SuggestedToasts or Preference.BackupReminders or Preference.ShareSuggestions or Preference.PhoneSuggestions
+            or Preference.SearchHighlights or Preference.PhoneInStart or Preference.SpotlightIcon or Preference.GameBarController;
+        // These values hide something, so 1 means the feature is off.
+        static bool Hides(Preference id) => id is Preference.HideEndTask or Preference.SpotlightIcon;
         public Choice Read(Preference id)
         {
             if (ValueName(id) is string name)
@@ -189,6 +227,11 @@ public static partial class PersonalSettings
                             if (managed?.GetValue(nameOfPolicy) != null) throw new InvalidOperationException("Privacy preferences are managed.");
                         }
                     }
+                    if (id == Preference.SearchHighlights)
+                    {
+                        using var search = hive.OpenSubKey(@"Software\Policies\Microsoft\Windows\Windows Search");
+                        if (search?.GetValue("EnableDynamicContentInWSB") != null) throw new InvalidOperationException("Search highlights are managed.");
+                    }
                     using var policy = hive.OpenSubKey(@"Software\Policies\Microsoft\Windows\Explorer");
                     if (policy?.GetValue("HideTaskViewButton") != null) throw new InvalidOperationException("Task View is managed.");
                 }
@@ -197,7 +240,7 @@ public static partial class PersonalSettings
                 if (key == null) throw new IOException();
                 if (!key.GetValueNames().Contains(name,StringComparer.OrdinalIgnoreCase)) return Choice.Default;
                 if (key.GetValueKind(name) != RegistryValueKind.DWord) throw new InvalidDataException();
-                if (id == Preference.HideEndTask)
+                if (Hides(id))
                     return key.GetValue(name) switch { 1 => Choice.Off, 0 => Choice.On, _ => throw new InvalidDataException() };
                 if (id == Preference.HideHiddenFiles)
                     return key.GetValue(name) switch { 1 => Choice.Off, 2 => Choice.On, _ => throw new InvalidDataException() };
@@ -214,9 +257,9 @@ public static partial class PersonalSettings
                 using var key = OptionalPath(id) ? Registry.CurrentUser.CreateSubKey(PathFor(id))
                     : Registry.CurrentUser.OpenSubKey(PathFor(id),true) ?? throw new IOException();
                 if (value == Choice.Default) key.DeleteValue(name);
-                else if (id == Preference.HideEndTask) key.SetValue(name,1-(int)value,RegistryValueKind.DWord);
+                else if (Hides(id)) key.SetValue(name,1-(int)value,RegistryValueKind.DWord);
                 else key.SetValue(name,(int)value + (id == Preference.HideHiddenFiles ? 1 : 0),RegistryValueKind.DWord);
-                key.Flush();
+                key.Save();
             }
             else if (id == Preference.PointerAcceleration)
             {
@@ -252,7 +295,7 @@ public static partial class PersonalSettings
             if (value == null) key.DeleteValue(id.ToString());
             else key.SetValue(id.ToString(),ProtectedData.Protect([(byte)value.Original,(byte)value.Applied],
                 Entropy(id),DataProtectionScope.CurrentUser),RegistryValueKind.Binary);
-            key.Flush();
+            key.Save();
         }
     }
 }

@@ -25,6 +25,7 @@ public sealed partial class WindowsScanner
             long tick=Stopwatch.GetTimestamp();
             double capacity=Stopwatch.GetElapsedTime(stamp,tick).TotalSeconds*Environment.ProcessorCount;
             var groups=new Dictionary<string,(int Count,long Bytes,double? Cpu)>(StringComparer.OrdinalIgnoreCase);
+            var samples=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
             foreach(var p in Process.GetProcesses())
             {
                 using(p)
@@ -47,6 +48,7 @@ public sealed partial class WindowsScanner
                         }
                     }
                     catch(Exception ex) when(ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) {}
+                    samples.TryAdd(name,p.Id);
                     var old=groups.GetValueOrDefault(name);
                     groups[name]=(old.Count+1,old.Bytes+bytes,old.Count==0 ? load : old.Cpu+load);
                 }
@@ -56,7 +58,7 @@ public sealed partial class WindowsScanner
             if(groups.Count==0) throw new InvalidOperationException();
             return new(cpu,(long)(mem.Total-mem.Available),(long)mem.Total,
                 groups.Select(g=>new ProcessGroup(g.Key,g.Value.Count,g.Value.Bytes,g.Value.Cpu))
-                    .OrderByDescending(g=>g.WorkingBytes).ToArray());
+                    .OrderByDescending(g=>g.WorkingBytes).ToArray()) { Samples=samples };
         }
     }
 }

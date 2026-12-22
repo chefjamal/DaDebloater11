@@ -31,8 +31,12 @@ internal static class Program
         {
             using var user = WindowsIdentity.GetCurrent();
             using var self = Process.GetCurrentProcess();
-            if (args.Length is not (2 or 3) || user.User?.Value != args[1] || self.SessionId == 0 ||
-                new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)) return step;
+            if (args.Length is not (2 or 3) || user.User?.Value != args[1] || self.SessionId == 0 && args[0] is not ("AdminHard" or "AdminLoop" or "AdminRecover") || // Repeated power cuts run without a signed-in desktop.
+
+                new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)!=args[0].StartsWith("Admin",StringComparison.Ordinal)) return step;
+            if (args.Length == 3 && args[0] is "TweakApply" or "TweakCheck" or "TweakDone" or "AdminApply" or "AdminCheck" or "AdminDone" or "TweakOnce" or "AdminOnce" or "TweakFinal" or "AdminFinal" or "TweakBulk" or "AdminBulk" or "AdminFeatures" or
+                "TweakHold" or "AdminHold" or "TweakKeep" or "AdminKeep" or "TweakHard" or "AdminHard" or "TweakLoop" or "AdminLoop" or "TweakRecover" or "AdminRecover")
+                return SoftwareProbe.Run(args[0],args[2]);
             if (args.Length == 3 && args[0] is "Code" or "Telegram" or "Catalog" or "Batch" or "Before30" or "After30" or "Final30" or "Crash30" or "Loop30" or "Recover30" or "Network30" or "Drivers34")
                 return SoftwareProbe.Run(args[0],args[2]);
             bool gaming = args.Length == 3 && args[2] == "gaming";

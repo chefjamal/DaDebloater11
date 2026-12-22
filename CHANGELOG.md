@@ -1,3 +1,57 @@
+# 0.40.0 preview · local and unreleased
+
+- Redesigned every page: a menu with icons in plain groups, a sentence under each page name that says what it is for, colored risk labels, larger text and calmer cards in the dark and light theme. Overview is now **Home**, Apps is **Apps & startup** and Settings is **Basic settings**.
+- Home shows one plan card with three parts: settings, tweaks and apps. The choices are open under it as soon as you pick a level. Each tweak and each app has its own tick.
+- **Restore** is a new page. It undoes the level, single settings, tweaks, startup apps and Start choices, brings back removed apps and links to the Windows pages for the rest.
+- **Cleanup check** replaces Guided cleanup. It counts what is left to clean on this PC by itself and shows Clean or To do, with one button to the right place. The ticks that did nothing are gone.
+- Startup apps all use the same switch now. App packages of your account can be turned off here with Undo. Entries for everyone open the Windows page.
+- The app list is alphabetical, and this list and Install apps are more compact.
+- Look & feel shows a small picture of the current state beside every choice, in two columns.
+- Privacy reads the real state of diagnostics, suggestions, notifications, speech, typing and activity history instead of saying Open to check.
+- PC info also lists monitors, mouse, keyboard, speakers, headsets, microphones, webcams, controllers, printers and connected Bluetooth devices. Only real product names are shown. Mice and keyboards on a Logitech receiver are asked for their name.
+- Driver updates has a yellow mark in the menu when a driver has a problem, an update or is old. It never goes online for this.
+- **System activity** is the new name of Running now. Live tracking moved there from Home and has larger bordered charts with the lowest and highest value, and a longer program list.
+- On and Off switches replace the Turn off and Undo buttons in Basic settings and in Startup and Start menu. On is green. A switch still asks first and only moves after the change is confirmed. Turning a changed setting back restores the saved original.
+- Basic settings can show one topic at a time and says how many settings of a topic are on. Every description says what Off does, and only medium and high risk carry a label.
+- Privacy is one compact list. Camera, microphone, location and account information show which apps asked for access and what you answered, with the last use where Windows shares it. The other topics say who uses the data.
+- Windows shortcuts on Tools are all visible in two columns. Press a name to open the page.
+- Looking for a new app version moved from Tools to the version number in the bottom left corner. It still asks before it goes online.
+- Home is shorter. Guided setup, saved choices and changes for all users are on Tools under Set up. The empty Custom start is gone, because every level can be changed before it is applied.
+- Driver updates: Only problems and updates now also shows older drivers, which it used to hide. Processors point to AMD or Intel, whose tools bring the chipset drivers, instead of saying that Windows does this.
+- System activity sorts by name, copies, CPU or memory. Press a column name, and press it again to turn the order around.
+- Startup and Start menu lists every startup app Windows records for your account, for everyone, in the Startup folders and in app packages. It used to show only well-known apps. Every app in your own account can be turned off with Undo, not only well-known ones. Entries for everyone and app packages open Windows Settings.
+- Driver updates says what to press to look for newer drivers, offers Check if latest on each part, and remembers the Windows Update answer for a week while the drivers stay the same.
+- PC info shows one card of the same size for each part.
+- Windows health warnings have How to fix, with steps in plain words and a button to the right Windows page. Dismiss moves a warning to the bottom until something new happens. A failing drive cannot be dismissed.
+- Drivers that Windows Update has nothing newer for say Latest.
+- A preset now leaves out settings you already changed in Basic settings and says so. Before, one such setting blocked every preset.
+- Basic settings has a **Recommended** category: 37 ads, offers, setup messages and small interruptions, turned off or undone together, in one list. The new Interruptions topic covers the Sticky Keys question, web results in Start, Copilot prompts, the panel that drops down while dragging files, the pop-up after copying a date and more.
+- **Theme** replaces the Light switch: seven dark and six light palettes. The choice is remembered.
+- Running programs shows the icon and full name of each program, with bars for processor and memory.
+- Tools has **Your drives** with Analyze all and Optimize all. Each drive shows its type, free space and when Windows last worked on it. Windows' own tool does the work: it trims SSDs and defragments hard drives.
+- **Search everything** at the top of the menu finds settings, tweaks, tools, privacy topics and apps on every page and opens the right place. Ctrl+F jumps to it.
+- Home and All tweaks show the same number of tweaks for each level and say how many are already on.
+- An app with a startup entry of the same name is one row in the app list, not two. The startup filter still shows it.
+- Every level card on Home has its own Change look switch.
+- Added six options: no share panel while dragging files, no pop-up after copying a date or number, no notice about new apps, no Store search for unknown files, no automatic sign-in after updates and a full right-click menu for up to 100 files.
+- Heavy now includes the power, network, update delay and graphics options with a clear gain. Two high-risk speed options, memory integrity and virtualization-based security, are listed next to Heavy but never ticked, and ask again.
+- Fixed: a power cut right after Undo could bring an undone setting back without its saved original. Windows now saves removed values to disk before the app forgets the original. It was seen with two All tweaks options in guest testing.
+- Added 18 settings: lock screen facts, Settings tips, setup reminders, suggested notifications, share and phone suggestions, search highlights, Ask Copilot, Office files, Snap suggestions, the Phone Link panel, Explorer preloading, taskbar animations, the Spotlight icon, account notices, backup reminders and the controller button for Game Bar.
+- Added **All tweaks**, a page with 583 more options for performance, power plans, graphics cards, visual effects, the taskbar, Explorer, Start, right-click menus, region, notifications, privacy, app permissions, telemetry, AI, browsers, DNS, network, services, optional features, sign-in, updates and protection. Each shows its risk, saves the original and has Undo. Search them or start from Light, Medium or Heavy.
+- Added **Removal and cleanup** on the same page: 37 actions such as removing Edge, OneDrive, AI components, Xbox parts and PC maker apps, or clearing temporary files. These have no Undo, ask one by one and are never in a preset.
+- Options that set the same value, such as two DNS providers, replace each other in one step.
+- On this page Light, Medium and Heavy select 51, 131 and 215 options.
+- Light, Medium and Heavy on Home now include their tweaks too, such as the telemetry, tracking, advertising and AI options. Home lists them before anything changes, can leave them out, opens them one by one with Choose and undoes them together. Options that need administrator rights stay locked in this preview.
+- Game recording is only turned off by Heavy. Added an option for PowerShell 7 usage data, and long file paths joined Medium.
+- Graphics options follow the card in the PC. NVIDIA options are hidden without an NVIDIA card and the six new AMD Radeon options without an AMD card. An option you already turned on stays visible so you can undo it.
+- 327 options and 31 actions change the whole PC. They stay locked in this preview. No preset ticks a high-risk option.
+- Windows Sandbox and Hyper-V are only offered when virtualization is on. Without it, Windows waited about six minutes at the next restart and then dropped every feature that was being added.
+- Fixed during guest testing: options that store values in the same place are no longer skipped when applied together, Undo removes the registry keys the app created in any order.
+- Added 47 optional apps for removal, including Paint 3D, Dev Home, Microsoft Family, Cortana, Skype, Windows Maps, more MSN apps, Mail and Calendar, Widgets and common sponsored apps.
+- Light, Medium and Heavy now select 11, 24 and 50 settings and review up to 34, 67 and 97 apps. Presets already applied keep their original Undo.
+- Every setting and optional app states its risk next to its name.
+- Added a [comparison](docs/debloat-comparison.md) with Win11Debloat, WinUtil, Winhance, O&O ShutUp10++ and Sparkle, including the methods left out and why.
+
 # [Release 12 · 0.39.0 Preview](https://github.com/chefjamal/DaDebloater11/releases/tag/v0.39.0-preview)
 
 - Added all-users preference review from Tools and Customize, with separately gated Apply and Undo requests. Unsigned builds stay review-only.

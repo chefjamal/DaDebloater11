@@ -1,5 +1,17 @@
 # Windows 11 isolated validation
 
+## 0.40 second guest and bulk run
+
+The owner authorized a second offline guest on 22 December 2026, named exactly DaDebloater11-Second. It is a copy of the clean, verified checkpoint of DaDebloater11-Disposable with its own machine id, one private disk, no network adapter and no checkpoints. `-SecondGuest` selects it. Its first run needs no parent and takes its own checkpoint. Later runs use `-Reuse030` with that one checkpoint. It accepts one offline cycle at a time, `-BulkOnly`, `-HardOnly` or `-Verify030`, and no online switches.
+
+`-BulkOnly` applies and undoes twelve options, Light, Medium, Heavy and every compatible option, each set in one step. Current-user options go through the real page. Administrator options go through the app's elevated step without the UAC prompt, which a script cannot approve. Every preset must apply fully, every original must return exactly and Windows must stay healthy, also after a restart.
+
+`-CutsOnly` cuts the power 24 times without a signed-in desktop. Half of the cuts hit administrator changes of the Heavy preset, the other half hit an idle guest for comparison. If the guest does not answer within four minutes, the script turns it off, reads the startup repair log and the system event log from its disk, read-only, and starts it again.
+
+`-HardOnly` keeps each preset on through its own restart and undoes it in random order. It then kills the change eight times per side at random moments and cuts the power once during the standard change and once during the administrator change. Only the app's own Undo may repair the result. File Explorer, Settings, Start and Search must open whenever they did before. The desktop must be signed in and unlocked. Expect five sign-ins.
+
+A restart is recognized by a volatile registry key, not by the guest clock. Windows may restart a second time by itself while it finishes optional features. The controller reconnects and keeps waiting.
+
 ## 0.39 combined guest validation
 
 Use the 0.39 signed lab revision pair and its matching probe. The 0.39 restart gate requires encrypted change history and optional app counts to survive reboot. The guest verifies a package restoration event before clearing history. Checkpoint rollback remains mandatory. The product Maintenance broker stays unenrolled.

@@ -2,14 +2,15 @@ using System.Text.Json;
 
 namespace DaDebloater11;
 
-public enum ChangeArea { Preference, Startup, Package, Start }
+public enum ChangeArea { Preference, Startup, Package, Start, Tweak }
 public sealed record LoggedChange(DateTimeOffset At,ChangeArea Area,string Key,bool Undo)
 {
     public string Label()=>Area switch
     {
         ChangeArea.Preference=>GameProfiles.Label(Enum.GetValues<Preference>().Single(x=>x.ToString()==Key)),
-        ChangeArea.Startup=>StartupCatalog.Items.Single(x=>x.Key==Key).Name,
+        ChangeArea.Startup=>Key.Length<=StartupCatalog.LogLength && !Key.Any(char.IsControl) ? StartupCatalog.Title(Key) : throw new InvalidDataException(),
         ChangeArea.Package=>ProfileApps.Catalog.Single(x=>x.Family==Key).Name,
+        ChangeArea.Tweak=>TweakCatalog.Items.Single(x=>x.Key==Key).Title,
         ChangeArea.Start=>Enum.GetValues<StartRule>().Single(x=>x.ToString()==Key).ToString(),
         _=>throw new InvalidDataException()
     };

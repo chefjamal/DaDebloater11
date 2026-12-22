@@ -5,6 +5,7 @@ namespace DaDebloater11;
 
 public sealed record ProfileApp(string Family, string Name, string? Product, GameProfile Minimum, string Impact)
 {
+    public string Risk => Minimum switch { GameProfile.Light=>"Low risk", GameProfile.Medium=>"Moderate risk", _=>"Higher risk" };
     public string StoreUri => Product == null ? $"ms-windows-store://pdp/?PFN={Family}" :
         $"ms-windows-store://pdp/?ProductId={Product}";
 }
@@ -74,7 +75,54 @@ public static class ProfileApps
         new("AdobeSystemsIncorporated.AdobePhotoshopExpress_ynb6jyjzte8ga", "Adobe Photoshop Express", "9WZDNCRFJ27N", GameProfile.Medium, "Export photos and edits first."),
         new("Microsoft.Whiteboard_8wekyb3d8bbwe", "Microsoft Whiteboard", "9MSPC6MP8FM4", GameProfile.Medium, "Sync all boards before removal."),
         new("Microsoft.Messaging_8wekyb3d8bbwe", "Microsoft Messaging", "9WZDNCRFJBQ6", GameProfile.Medium, "Save local messages. Older app versions may be unavailable."),
-        new("Microsoft.WindowsScan_8wekyb3d8bbwe", "Windows Scan", "9WZDNCRFJ3PV", GameProfile.Heavy, "Export scans and choose a scanning tool.")
+        new("Microsoft.WindowsScan_8wekyb3d8bbwe", "Windows Scan", "9WZDNCRFJ3PV", GameProfile.Heavy, "Export scans and choose a scanning tool."),
+        new("Microsoft.3DBuilder_8wekyb3d8bbwe", "3D Builder", "9WZDNCRFJ3T6", GameProfile.Light, "Export 3D models first."),
+        new("Microsoft.549981C3F5F10_8wekyb3d8bbwe", "Cortana", "9NFFX4SZZ23L", GameProfile.Light, "Discontinued by Microsoft. You may not be able to reinstall it."),
+        new("Microsoft.BingFoodAndDrink_8wekyb3d8bbwe", "MSN Food & Drink", "9WZDNCRFHV61", GameProfile.Light, "Discontinued. Save recipes and lists first."),
+        new("Microsoft.BingHealthAndFitness_8wekyb3d8bbwe", "MSN Health & Fitness", "9WZDNCRFJ3Q5", GameProfile.Light, "Discontinued. Save tracked data first."),
+        new("Microsoft.BingSports_8wekyb3d8bbwe", "MSN Sports", "9WZDNCRFHVH4", GameProfile.Light, "Favorite teams and score alerts."),
+        new("Microsoft.BingTravel_8wekyb3d8bbwe", "MSN Travel", "9WZDNCRFJ3FT", GameProfile.Light, "Discontinued. Save trips first."),
+        new("Microsoft.MixedReality.Portal_8wekyb3d8bbwe", "Mixed Reality Portal", "9NG1H8B3ZC7M", GameProfile.Light, "Keep for a Windows Mixed Reality headset."),
+        new("king.com.BubbleWitch3Saga_kgqvnymyfvs32", "Bubble Witch 3 Saga", "9PHNB71MKR4J", GameProfile.Light, "Sync progress and purchases first."),
+        new("Microsoft.BingTranslator_8wekyb3d8bbwe", "Translator", "9WZDNCRFJ3PG", GameProfile.Medium, "Offline languages and saved phrases may be deleted."),
+        new("Microsoft.MicrosoftPCManager_8wekyb3d8bbwe", "Microsoft PC Manager", "9PM860492SZD", GameProfile.Medium, "Cleanup and startup tools. Windows Security stays installed."),
+        new("Microsoft.Office.Sway_8wekyb3d8bbwe", "Sway", "9WZDNCRD2G0J", GameProfile.Medium, "Sync presentations first."),
+        new("Microsoft.SkypeApp_kzf8qxf38zg5c", "Skype", "9WZDNCRFJ364", GameProfile.Medium, "Discontinued. Export chats and contacts first."),
+        new("Microsoft.WindowsMaps_8wekyb3d8bbwe", "Windows Maps", "9WZDNCRDTBVB", GameProfile.Medium, "Offline maps and saved places may be deleted. You may not be able to reinstall it."),
+        new("Microsoft.NetworkSpeedTest_8wekyb3d8bbwe", "Network Speed Test", "9WZDNCRFHX52", GameProfile.Medium, "Past results may be deleted."),
+        new("Microsoft.OneConnect_8wekyb3d8bbwe", "Mobile Plans", "9NBLGGH5PNB1", GameProfile.Medium, "Keep for buying mobile data on a cellular laptop."),
+        new("Microsoft.Print3D_8wekyb3d8bbwe", "Print 3D", "9PBPCH085S3S", GameProfile.Medium, "Choose another 3D printing app first."),
+        new("Microsoft.MicrosoftPowerBIForWindows_8wekyb3d8bbwe", "Power BI", "9NBLGGGZLXN1", GameProfile.Heavy, "Keep for work reports. Power BI Desktop is separate."),
+        new("microsoft.windowscommunicationsapps_8wekyb3d8bbwe", "Mail and Calendar", "9WZDNCRFHVQM", GameProfile.Heavy, "Sync mail and export local folders first. You may not be able to reinstall it."),
+        new("Microsoft.BingSearch_8wekyb3d8bbwe", "Microsoft Bing search", "9NZBF4GT040C", GameProfile.Heavy, "Web results in Windows Search may stop working."),
+        new("Microsoft.XboxApp_8wekyb3d8bbwe", "Xbox Console Companion", "9WZDNCRFJBD8", GameProfile.Heavy, "Replaced by the Xbox app. You may not be able to reinstall it."),
+        new("D5EA27B7.Duolingo-LearnLanguagesforFree_yx6k7tf7xvsea", "Duolingo", "9WZDNCRCV5XN", GameProfile.Light, "Progress stays in your Duolingo account."),
+        new("Flipboard.Flipboard_3f5azkryzdbc4", "Flipboard", "9WZDNCRFJ32Q", GameProfile.Light, "Saved stories stay in your account."),
+        new("HULULLC.HULUPLUS_fphbd361v8tya", "Hulu", "9WZDNCRFJ3L1", GameProfile.Light, "Sign in again if you reinstall."),
+        new("A278AB0D.MarchofEmpires_h6adky7gbf63m", "March of Empires", "9NBLGGH33ZDV", GameProfile.Light, "Link your progress to an account first."),
+        new("A278AB0D.DisneyMagicKingdoms_h6adky7gbf63m", "Disney Magic Kingdoms", "9NBLGGH6BNG3", GameProfile.Light, "Link your progress to an account first."),
+        new("2FE3CB00.PicsArt-PhotoStudio_crhqpqs3x1ygc", "Picsart", "9WZDNCRFJ10M", GameProfile.Light, "Export photos and edits first."),
+        new("PandoraMediaInc.29680B314EFC2_n619g4d5j0fnw", "Pandora", "9WZDNCRFJ46V", GameProfile.Light, "Stations stay in your account."),
+        new("Amazon.com.Amazon_343d40qqvtj1t", "Amazon shopping", "9WZDNCRFJ13V", GameProfile.Light, "The website keeps working."),
+        new("ClearChannelRadioDigital.iHeartRadio_a76a11dkgb644", "iHeartRadio", "9WZDNCRFJ223", GameProfile.Light, "Saved stations stay in your account."),
+        new("6Wunderkinder.Wunderlist_b4cwydgxqx59r", "Wunderlist", "9WZDNCRDFXZS", GameProfile.Light, "Discontinued. You may not be able to reinstall it."),
+        new("Drawboard.DrawboardPDF_gqbn7fs4pywxm", "Drawboard PDF", "9WZDNCRFHWQT", GameProfile.Medium, "Save marked-up documents first."),
+        new("WinZipComputing.WinZipUniversal_3ykzqggjzj4z0", "WinZip Universal", "9NBLGGH5Q1ZL", GameProfile.Medium, "Windows can still open ZIP files."),
+        new("89006A2E.AutodeskSketchBook_tf1gferkr813w", "Autodesk SketchBook", "9NBLGGH4VZW5", GameProfile.Medium, "Export every drawing first."),
+        new("Microsoft.M365Companions_8wekyb3d8bbwe", "Microsoft 365 companions", null, GameProfile.Medium, "Taskbar People, Files and Calendar. Office apps stay installed."),
+        new("Microsoft.RemoteDesktop_8wekyb3d8bbwe", "Microsoft Remote Desktop", "9WZDNCRFJ3PS", GameProfile.Heavy, "Saved connections may be deleted. The built-in Remote Desktop Connection stays."),
+        new("MicrosoftCorporationII.Windows365_8wekyb3d8bbwe", "Windows App", "9N1F85V9T8BN", GameProfile.Heavy, "Keep for Cloud PCs and remote work desktops."),
+        new("5A894077.McAfeeSecurity_wafk5atnkzcwy", "McAfee Personal Security", "9N1SQW2NKPDS", GameProfile.Heavy, "Check that Microsoft Defender is on afterward. The full McAfee program is separate."),
+        new("MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy", "Widgets", "9MSSGKG348SP", GameProfile.Heavy, "Removes the Widgets panel. Windows updates can bring it back."),
+        new("Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe", "Widgets runtime", "9N3RK8ZV2ZR8", GameProfile.Heavy, "Widgets from other apps stop working."),
+        new("Microsoft.StartExperiencesApp_8wekyb3d8bbwe", "Start Experiences", "9PC1H9VN18CM", GameProfile.Heavy, "News and feeds in Widgets stop working."),
+        new("Microsoft.Office.Lens_8wekyb3d8bbwe", "Microsoft Lens", null, GameProfile.Medium, "Discontinued. Save scans that are only on this PC first. You may not be able to reinstall it."),
+        new("Microsoft.Wallet_8wekyb3d8bbwe", "Microsoft Wallet", null, GameProfile.Medium, "Discontinued. You may not be able to reinstall it."),
+        new("Microsoft.MSPaint_8wekyb3d8bbwe", "Paint 3D", null, GameProfile.Medium, "Discontinued. Export 3D projects first. Paint stays installed."),
+        new("Microsoft.Windows.DevHome_8wekyb3d8bbwe", "Dev Home", null, GameProfile.Medium, "Discontinued tool for developers. You may not be able to reinstall it."),
+        new("Microsoft.Edge.GameAssist_8wekyb3d8bbwe", "Edge Game Assist", null, GameProfile.Medium, "The browser inside Game Bar. Edge can bring it back."),
+        new("Microsoft.CommsPhone_8wekyb3d8bbwe", "Phone (old version)", null, GameProfile.Heavy, "For older Windows versions. Phone Link is separate."),
+        new("MicrosoftCorporationII.MicrosoftFamily_8wekyb3d8bbwe", "Microsoft Family", null, GameProfile.Heavy, "Keep this if you use Family Safety. Limits for children can stop working.")
     ];
 
     public static ProfileApp Lookup(string family) =>

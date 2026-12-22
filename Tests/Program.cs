@@ -25,6 +25,15 @@ Check("Named models survive placeholder manufacturers",
         new("Audio","(Generic USB Audio) · USB Audio Device"),new("Physical memory","33% used"),new("CPU · 750 ms sample","50% busy"),new("Memory capacity","32 GiB")])
         .Select(x=>x.Value).SequenceEqual(["Model A","32 GiB"]));
 
+Check("Plugged-in things need a product name",
+    new[]{"USB Receiver","HID-compliant mouse","2.4G Wireless Receiver","Generic PnP Monitor","USB Optical Mouse","Microsoft Print to PDF","OneNote (Desktop)","046D:C539","","USB Audio Device","HD Webcam"}.All(n=>!Peripherals.Named(n)) &&
+    new[]{"Contoso G5 Mouse","Contoso Ultra 27","Realtek(R) Audio","Xbox 360 Controller for Windows"}.All(Peripherals.Named));
+Check("Plugged-in things are listed once, under what they are",
+    Peripherals.Shown([new(PeripheralKind.Bluetooth,"Contoso Buds"),new(PeripheralKind.Speaker,"Contoso Buds"),new(PeripheralKind.Mouse,"Contoso M1"),new(PeripheralKind.Mouse,"CONTOSO M1"),new(PeripheralKind.Keyboard,"USB Keyboard"),
+        new(PeripheralKind.Monitor,"Contoso Ultra"),new(PeripheralKind.Speaker,"2 - Contoso Ultra")])
+        .Select(p=>p.Kind).SequenceEqual([PeripheralKind.Monitor,PeripheralKind.Mouse,PeripheralKind.Speaker]) && Peripherals.Decide("Contoso Keyboard K2",PeripheralKind.Mouse)==PeripheralKind.Keyboard &&
+    PcDisplay.Specs([new("Monitor","Contoso Ultra 27")]).Single().Label=="Monitor");
+
 void Reject(string name, string json)
 {
     try { Planner.Parse(json); }
@@ -154,6 +163,7 @@ if(args.Contains("--presentmon-fixtures"))
     }
 }
 await CheckupTests.Run(Check,host,args.Contains("--scan"));
+TweakTests.Run(Check);
 await MaintenanceTests.Run(Check,host);
 TransactionTests.Run(Check);
 if (args.Contains("--ui")) Check("WPF navigation and review",Smoke.Run());

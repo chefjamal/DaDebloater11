@@ -77,7 +77,7 @@ public static partial class PersonalSettings
             if (identity == null) key.DeleteValue(family);
             else key.SetValue(family, ProtectedData.Protect(Encoding.UTF8.GetBytes(identity),
                 Entropy(family),DataProtectionScope.CurrentUser),RegistryValueKind.Binary);
-            key.Flush();
+            key.Save();
         }
 
         public Snapshot Inspect()

@@ -30,13 +30,16 @@ internal static class ReleaseProbe
         "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe", "Microsoft.ZuneVideo_8wekyb3d8bbwe"];
     const string RunPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
     const string ApprovedPath=@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-    // Both names are StartupCatalog keys. The seeded commands only create an empty marker file.
-    const string Blocked="Everything", Control="ZoomIt";
+    const string ApprovedFolder=@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
+    // The first two are StartupCatalog keys, the others are names the app has never seen. The seeded commands only create an empty marker file.
+    const string Blocked="Everything", Control="ZoomIt", Unknown="DaDebloater11 Lab Tool", Filed="DaDebloater11 Lab Off.cmd", FiledControl="DaDebloater11 Lab On.cmd";
+    static readonly string[] Off=[Blocked,Unknown,Filed];
+    static string StartupFile(string name)=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),name);
     static string Markers(string tag)=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),tag,"Startup");
     static string Marker(string tag,string name)=>Path.Combine(Markers(tag),name+".ran");
     static byte[]? Approval(string name)
     {
-        using var key=Registry.CurrentUser.OpenSubKey(ApprovedPath);
+        using var key=Registry.CurrentUser.OpenSubKey(name.EndsWith(".cmd",StringComparison.Ordinal) ? ApprovedFolder : ApprovedPath);
         return key?.GetValue(name) switch { null=>null, byte[] b=>b, _=>throw new InvalidDataException() };
     }
     // High performance, Balanced, Power saver: built-in schemes, in fixed order.
@@ -284,23 +287,28 @@ internal static class ReleaseProbe
                 if(Directory.Exists(Markers(tag))) return 818;
                 using(var run=Registry.CurrentUser.CreateSubKey(RunPath))
                 {
-                    if(run.GetValue(Blocked)!=null || run.GetValue(Control)!=null || Approval(Blocked)!=null || Approval(Control)!=null) return 818;
+                    if(new[]{Blocked,Control,Unknown}.Any(n=>run.GetValue(n)!=null || Approval(n)!=null) || new[]{Filed,FiledControl}.Any(n=>File.Exists(StartupFile(n)) || Approval(n)!=null)) return 818;
                     Directory.CreateDirectory(Markers(tag));
-                    foreach(var name in new[]{Control,Blocked})
+                    foreach(var name in new[]{Control,Blocked,Unknown})
                         run.SetValue(name,$"\"{Path.Combine(Environment.SystemDirectory,"cmd.exe")}\" /d /c type nul > \"{Marker(tag,name)}\"",RegistryValueKind.String);
+                    Directory.CreateDirectory(Path.GetDirectoryName(StartupFile(Filed))!);
+                    foreach(var name in new[]{Filed,FiledControl}) File.WriteAllText(StartupFile(name),$"@type nul > \"{Marker(tag,name)}\"\r\n");
                 }
                 Record("StartupSeeded",1);
-                var first=Startup(Blocked);
-                if(first.Undo || !first.Available || first.State!="Enabled at sign-in") return 819;
-                PersonalSettings.ToggleStartup(first);
-                var off=Startup(Blocked);
-                if(!off.Undo || off.State!="Disabled here" || Approval(Blocked) is not [3,..]) return 820;
-                PersonalSettings.ToggleStartup(off);
-                if(Startup(Blocked)!=first || Approval(Blocked)!=null) return 821;
+                foreach(var name in Off)
+                {
+                    var first=Startup(name);
+                    if(first.Undo || !first.Available || first.State!="Enabled at sign-in") return 819;
+                    PersonalSettings.ToggleStartup(first);
+                    var off=Startup(name);
+                    if(!off.Undo || off.State!="Disabled here" || Approval(name) is not [3,..]) return 820;
+                    PersonalSettings.ToggleStartup(off);
+                    if(Startup(name)!=first || Approval(name)!=null) return 821;
+                    PersonalSettings.ToggleStartup(first);
+                    if(!Startup(name).Undo) return 822;
+                }
                 Record("StartupRoundTrip",1);
-                PersonalSettings.ToggleStartup(first);
-                var control=Startup(Control);
-                if(!Startup(Blocked).Undo || control.Undo || !control.Available || Approval(Control)!=null) return 822;
+                foreach(var name in new[]{Control,FiledControl}) if(Startup(name) is not { Undo:false,Available:true } || Approval(name)!=null) return 822;
                 Record("StartupDisabled",1);
                 Record("Step",6);
                 // Power plans apply to every user. Round trip once, then leave the target active across the restart.
@@ -388,16 +396,20 @@ internal static class ReleaseProbe
             history.Record(rebooted,true);
             Metric("Reboot",rebooted);
             // The control entry proves Explorer processed Run at this sign-in. The disabled one must not have run.
-            if(!SpinWait.SpinUntil(()=>File.Exists(Marker(tag,Control)),120000)) return 823;
+            if(!SpinWait.SpinUntil(()=>File.Exists(Marker(tag,Control)) && File.Exists(Marker(tag,FiledControl)),120000)) return 823;
             Record("StartupControlRan",1);
             Thread.Sleep(10000);
-            if(File.Exists(Marker(tag,Blocked))) return 824;
+            if(Off.Any(n=>File.Exists(Marker(tag,n)))) return 824;
             Record("StartupBlocked",1);
-            var kept=Startup(Blocked);
-            if(!kept.Undo || kept.State!="Disabled here") return 825;
-            PersonalSettings.ToggleStartup(kept);
-            if(Approval(Blocked)!=null || Startup(Blocked).Undo) return 826;
-            using(var run=Registry.CurrentUser.CreateSubKey(RunPath)) { run.DeleteValue(Blocked); run.DeleteValue(Control); }
+            foreach(var name in Off)
+            {
+                var kept=Startup(name);
+                if(!kept.Undo || kept.State!="Disabled here") return 825;
+                PersonalSettings.ToggleStartup(kept);
+                if(Approval(name)!=null || Startup(name).Undo) return 826;
+            }
+            using(var run=Registry.CurrentUser.CreateSubKey(RunPath)) { foreach(var name in new[]{Blocked,Control,Unknown}) run.DeleteValue(name); }
+            foreach(var name in new[]{Filed,FiledControl}) File.Delete(StartupFile(name));
             Directory.Delete(Markers(tag),true);
             Record("StartupRestored",1);
             var removed=PersonalSettings.RecoveryList();

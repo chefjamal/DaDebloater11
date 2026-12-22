@@ -33,6 +33,12 @@ internal static class PreferenceTests
         var requested = PresetSelection.Defaults(GameProfile.Medium);
         var available = PresetSelection.Readable(GameProfile.Medium,requested,
             id => id==Preference.TrackLaunches ? throw new InvalidDataException() : Choice.Default);
+        check("Recommended settings are low risk and only turn things off",PresetSelection.Recommended.Distinct().Count()==19 &&
+            PresetSelection.Recommended.All(id=>Preferences.Risk(id)=="Low risk" && !Preferences.Personalization(id) && Preferences.Options.Any(o=>o.Id==id)));
+        var alone=new Fake(Choice.Default);
+        bool noneAlone=PresetSelection.ChangedAlone(alone)==0;
+        Preferences.Commit(alone,Preferences.Preview(alone,Preference.Welcome));
+        check("Presets know which settings have their own Undo",noneAlone && (PresetSelection.ChangedAlone(alone) & PresetSelection.Bit(Preference.Welcome))!=0);
         check("Exclude only unsupported preview values", available==(requested & ~PresetSelection.Bit(Preference.TrackLaunches)));
         check("Do not skip managed settings", Blocked(()=>PresetSelection.Readable(GameProfile.Medium,requested,
             _=>throw new InvalidOperationException())));
@@ -42,6 +48,22 @@ internal static class PreferenceTests
         check("Exactly one row per preference", Preferences.Options.Select(o=>o.Id).Order().SequenceEqual(Enum.GetValues<Preference>().Where(id => id != Preference.GameMode)));
         check("Unique WinGet identities", SoftwareCatalog.Items.Select(i=>i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count()==SoftwareCatalog.Items.Length);
         GameTests.Run(check);
+        foreach(var palette in Palette.All)
+        {
+            var colors=palette.Colors().ToDictionary(c=>c.Key,c=>c.Color);
+            var weak=(from back in new[]{"Canvas","Rail","Panel","Raised"} from text in colors.Keys.Where(k=>k is "Ink" or "Muted" or "Accent" || k.EndsWith("Ink",StringComparison.Ordinal) && k!="AccentInk")
+                where Palette.Contrast(colors[text],colors[back])<4.5 select $"{text} on {back} {Palette.Contrast(colors[text],colors[back]):F1}").ToArray();
+            check($"Readable colors in {palette.Name}: {string.Join(", ",weak)}",weak.Length==0 && Palette.Contrast(palette.AccentInk,palette.Accent)>=4.5);
+        }
+        check("Palettes for dark and light",Palette.All.Select(p=>p.Name).Distinct().Count()==Palette.All.Length && Palette.All.Count(p=>p.Light)>=5 && Palette.All.Count(p=>!p.Light)>=5 && !Palette.All[0].Light);
+        check("Every setting states its risk",Preferences.Options.All(o=>Preferences.Risk(o.Id) is "Low risk" or "Moderate risk"));
+        check("Reminders with a downside stay out of Light and Medium",new[]{Preference.StartAccountNotices,Preference.SettingsAccountNotices,Preference.BackupReminders}
+            .All(id=>Preferences.Risk(id)=="Moderate risk" && ((PresetSelection.Defaults(GameProfile.Light)|PresetSelection.Defaults(GameProfile.Medium)) & PresetSelection.Bit(id))==0));
+        check("Backup and account settings are never preselected",((PresetSelection.Defaults(GameProfile.Heavy) | PresetSelection.Promotions) &
+            (PresetSelection.Bit(Preference.BackupReminders) | PresetSelection.Bit(Preference.SettingsAccountNotices)))==0);
+        check("Preset levels only add settings",(PresetSelection.Defaults(GameProfile.Light) & ~PresetSelection.Defaults(GameProfile.Medium))==0 &&
+            (PresetSelection.Defaults(GameProfile.Medium) & ~PresetSelection.Defaults(GameProfile.Heavy))==0);
+        check("Saved preference numbers are unchanged",(int)Preference.FrequentFolders==40 && (int)Preference.LockScreenFacts==41 && (int)Preference.SpotlightIcon==58);
         foreach (var id in Preferences.Options.Select(x => x.Id))
         {
             foreach (var original in Enum.GetValues<Choice>())

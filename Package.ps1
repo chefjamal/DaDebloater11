@@ -34,6 +34,9 @@ try {
     $signTool = Join-Path $bin signtool.exe
     $makeAppx = Join-Path $bin makeappx.exe
     $label = "DaDebloater11-$version-x64-$Mode"
+    # Machine changes exist only in test VM builds. A public package with that marker must never leave this script.
+    $marked = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes("$PWD/Windows/bin/Release/net10.0-windows10.0.19041.0/Windows.dll")).Contains('DaDebloater11LabAdmin')
+    if ($marked -ne ($Mode -eq 'Lab')) { throw $(if ($marked) { 'This build carries test VM administrator access' } else { 'Build Release with -p:LabAdmin=true for the lab package' }) }
     $root = (New-Item -ItemType Directory -Path (Join-Path $artifacts ($label+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)))).FullName
     $out = Join-Path $root 'Desktop'
     $stage = Join-Path $root 'Layout'
@@ -102,7 +105,7 @@ try {
         # Keep the publisher and dependencies fixed, but build distinct versioned binaries.
         $manifest.Package.Identity.Version = Get-LabRevision $lab.Version
         $revision = $manifest.Package.Identity.Version
-        $buildArgs = @("-p:ArtifactsPath=$root/RevisionBuild","-p:FileVersion=$revision")
+        $buildArgs = @("-p:ArtifactsPath=$root/RevisionBuild","-p:FileVersion=$revision",'-p:LabAdmin=true')
         dotnet restore Desktop --locked-mode @buildArgs
         if ($LASTEXITCODE) { throw 'Upgrade restore failed' }
         dotnet publish Desktop -m:1 -c Release --no-restore @buildArgs -o "$root/RevisionPublish"

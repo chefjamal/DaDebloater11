@@ -2,10 +2,22 @@ using System.Text.Json;
 
 namespace DaDebloater11;
 
-public sealed record ProcessGroup(string Name,int Count,long WorkingBytes,double? Cpu=null);
+public sealed record ProcessGroup(string Name,int Count,long WorkingBytes,double? Cpu=null)
+{
+    // Unknown numbers stay at the end in both directions.
+    public static IEnumerable<ProcessGroup> Sorted(IEnumerable<ProcessGroup> groups,string by,bool down)
+    {
+        if(by=="Name") return down ? groups.OrderByDescending(g=>g.Name,StringComparer.OrdinalIgnoreCase) : groups.OrderBy(g=>g.Name,StringComparer.OrdinalIgnoreCase);
+        double? Number(ProcessGroup g)=>by switch { "Cpu"=>g.Cpu,"Count"=>g.Count,_=>g.WorkingBytes>0 ? g.WorkingBytes : null };
+        var known=groups.OrderBy(g=>Number(g)==null);
+        return (down ? known.ThenByDescending(Number) : known.ThenBy(Number)).ThenBy(g=>g.Name,StringComparer.OrdinalIgnoreCase);
+    }
+}
 public sealed record LiveReading(double? Cpu,long Used,long Total,ProcessGroup[] Groups)
 {
     public int Processes => Groups.Sum(g=>g.Count);
+    // One process number for each name, so the page can look up the icon.
+    public IReadOnlyDictionary<string,int> Samples { get; init; }=new Dictionary<string,int>();
 }
 
 public sealed record ActivitySnapshot(DateTimeOffset At,double? Cpu,long Used,long Total,Dictionary<string,int> Names)

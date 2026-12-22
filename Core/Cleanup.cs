@@ -2,66 +2,51 @@ using System.Collections.Immutable;
 
 namespace DaDebloater11;
 
-public enum CleanupTarget { Optional, Installed, Startup, Background, Start, Notifications, Widgets, LockScreen, Privacy, Delivery }
+public enum CleanupTarget { Apps, Startup, Offers, Tracking, Leftovers, Space }
 
-public sealed record CleanupStep(CleanupTarget Target, string Group, string Title, string Instructions, string Tradeoff)
+// One checked point of the cleanup page. Amount is what the check counted, or null when Windows did not answer.
+public sealed record CleanupPoint(CleanupTarget Target, long? Amount)
 {
+    // Less than this is not worth a trip to the Storage page.
+    public const long EnoughSpace = 500L * 1024 * 1024;
+    public bool Done => Amount is { } n && (Target == CleanupTarget.Space ? n < EnoughSpace : n == 0);
+    static string Count(long n, string one, string many) => n == 1 ? "1 " + one : $"{n} {many}";
+    public string Title => Target switch
+    {
+        CleanupTarget.Apps => "Apps you may not need",
+        CleanupTarget.Startup => "Apps that start with Windows",
+        CleanupTarget.Offers => "Ads, tips and suggestions",
+        CleanupTarget.Tracking => "Tracking of what you do",
+        CleanupTarget.Leftovers => "Leftovers and extras",
+        _ => "Temporary files and Recycle Bin"
+    };
+    public string Found => (Target, Amount) switch
+    {
+        (_, null) => "This could not be checked.",
+        (CleanupTarget.Apps, 0) => "None of the extra apps is installed.",
+        (CleanupTarget.Apps, { } n) => Count(n, "app that came with Windows can", "apps that came with Windows can") + " be removed.",
+        (CleanupTarget.Startup, 0) => "Nothing starts when you sign in.",
+        (CleanupTarget.Startup, { } n) => Count(n, "app starts", "apps start") + " when you sign in. Fewer means a faster start.",
+        (CleanupTarget.Offers, 0) => "Windows shows no ads or tips that this app knows.",
+        (CleanupTarget.Offers, { } n) => Count(n, "place", "places") + " where Windows still shows them.",
+        (CleanupTarget.Tracking, 0) => "The advertising ID and activity tracking are off.",
+        (CleanupTarget.Tracking, { } n) => Count(n, "setting still lets", "settings still let") + " Windows or apps follow what you do.",
+        (CleanupTarget.Leftovers, 0) => "No trials, returned apps or old folders were found.",
+        (CleanupTarget.Leftovers, { } n) => Count(n, "trial, returned app or old folder", "trials, returned apps or old folders") + " to look at.",
+        (_, < EnoughSpace) => "Almost nothing to free up.",
+        (_, { } n) => $"About {n / 1073741824d:F1} GB can be freed."
+    };
     public string Button => Target switch
     {
-        CleanupTarget.Optional => "Review apps",
-        CleanupTarget.Privacy => "Review privacy",
-        _ => "Open settings"
+        CleanupTarget.Apps => "Choose apps", CleanupTarget.Startup => "Choose startup", CleanupTarget.Leftovers => "Show list",
+        CleanupTarget.Space => "Open Storage", _ => "Turn off"
     };
 }
 
 public static class Cleanup
 {
-    public static ImmutableArray<CleanupStep> Steps { get; } =
-    [
-        new(CleanupTarget.Optional, "Apps", "Find optional apps",
-            "Filter the scan to eligible current-user packages. Select an app to preview its scope and dependencies.",
-            "Selections only build a review plan. Keep apps with local data you still need."),
-        new(CleanupTarget.Installed, "Apps", "Uninstall an unused app",
-            "After reviewing the app, match its name and publisher in Installed apps. Use its menu to uninstall only if you have a backup and reinstall source.",
-            "Uninstalling can erase local data. Reinstalling may not bring it back."),
-        new(CleanupTarget.Startup, "Apps", "Reduce sign-in load",
-            "Turn off automatic launch for an unused launcher. Sign in again to check the effect.",
-            "Keep security, accessibility, input and sync tools you rely on. Turn the same switch back on to restore startup."),
-        new(CleanupTarget.Background, "Apps", "Limit background activity",
-            "In Installed apps, open Advanced options for a supported app. Under Background apps permissions, choose Never if you only use it in the foreground.",
-            "This can delay alerts or sync. Restore the previous option if needed. Many desktop apps manage this themselves."),
-        new(CleanupTarget.Start, "Suggestions", "Reduce Start recommendations",
-            "Turn off recommendations for tips, shortcuts and new apps if offered. Leave recent files on if you use them.",
-            "You may see fewer suggestions. Restore the same switch to bring them back."),
-        new(CleanupTarget.Notifications, "Suggestions", "Quiet Windows tips",
-            "Under Additional settings, review welcome experiences, setup suggestions and tips individually.",
-            "Keep security alerts enabled. Re-enable individual tips here if you miss them."),
-        new(CleanupTarget.Widgets, "Suggestions", "Hide taskbar Widgets",
-            "Under Taskbar items, switch Widgets off if you do not use the feed.",
-            "This hides the button. Turn it back on here. No performance gain is assumed."),
-        new(CleanupTarget.LockScreen, "Suggestions", "Simplify the lock screen",
-            "Choose a picture instead of Spotlight and review the tips option where available.",
-            "Select Spotlight again to restore rotating pictures."),
-        new(CleanupTarget.Privacy, "Privacy & bandwidth", "Review personalization",
-            "Review advertising ID, tailored offers, optional diagnostic data and location on the Privacy page.",
-            "Check app permissions individually. Keep access for maps or other features you use."),
-        new(CleanupTarget.Delivery, "Privacy & bandwidth", "Control update sharing",
-            "In Delivery Optimization, review downloads from other PCs. Choose local network only or turn peer sharing off.",
-            "This can increase internet downloads on multi-PC networks. Restore your prior sharing option here. Windows Update stays enabled.")
-    ];
-
+    public const string StoragePage = "ms-settings:storagesense";
+    public static ImmutableArray<CleanupTarget> Targets { get; } = [.. Enum.GetValues<CleanupTarget>()];
     public static bool Available(Snapshot? snapshot, DateOnly today) =>
         snapshot is { Managed: false } && Planner.Supported(snapshot, today);
-
-    public static string? Destination(CleanupTarget target) => target switch
-    {
-        CleanupTarget.Installed or CleanupTarget.Background => "ms-settings:appsfeatures",
-        CleanupTarget.Startup => "ms-settings:startupapps",
-        CleanupTarget.Start => "ms-settings:personalization-start",
-        CleanupTarget.Notifications => "ms-settings:notifications",
-        CleanupTarget.Widgets => "ms-settings:taskbar",
-        CleanupTarget.LockScreen => "ms-settings:lockscreen",
-        CleanupTarget.Delivery => "ms-settings:delivery-optimization",
-        _ => null
-    };
 }

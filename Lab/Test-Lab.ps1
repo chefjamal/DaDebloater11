@@ -325,3 +325,60 @@ foreach ($fault in 'None','Baseline','Checkpoint','Transfer','MissingResult','Re
     }
     Write-Output "PASS simulated lab cycle $fault"
 }
+
+$tweakRecord=[ordered]@{ Rollback='Pending'; Outcome='Incomplete'; Broker='NotRun'; Scope='TweaksOnly'; UpgradeSHA256='x'; ProbeSHA256='x'; VerifiedLaunches=@('Initial','Upgrade','Recovery')
+    Tweaks=@('TweakApply=8040','AdminApply=8040','TweakCheck=8040','AdminCheck=8040','TweakDone=8040','AdminDone=8040','AdminFeatures=8040','AdminCheck=8040','TweakOnce=8040','AdminOnce=8040','TweakFinal=8040','AdminFinal=8040')
+    Activity30=@('UserPage=1','AdminPage=1','UserHealth=1','AdminHealth=1','UserClean=1','AdminClean=1','UserAfterRestart=1','AdminAfterRestart=1','AdminSkipped12=1') }
+foreach($case in 'Good','Failed','Drift','Short','NoHealth') {
+    $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
+    switch($case){ 'Failed' { $record.Activity30+='AdminFail101=5' } 'Drift' { $record.Activity30+='UserDrift3=1' } 'Short' { $record.Tweaks=$record.Tweaks[0..10] } 'NoHealth' { $record.Activity30=$record.Activity30 -cne 'AdminHealth=1' } }
+    $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
+    if($case -eq 'Good'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Tweak cycle not accepted' } }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete tweak verification'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Tweak failure skipped rollback' } }
+}
+Write-Output 'PASS five tweak evidence cases'
+$bulkFacts=@('UserAfterRestart=1','AdminAfterRestart=1') + @(foreach($side in 'User','Admin'){ foreach($set in 'Twelve','Light','Medium','Heavy','All'){ foreach($fact in 'Count=12','On=12','Back=12','Health=1','Page=1'){ "${side}Bulk$set$fact" } } })
+foreach($case in 'Good','RefusedInAll','RefusedInPreset','NotBack','Unhealthy','LostAlone','Short') {
+    $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
+    $record.Scope='BulkOnly'; $record.Tweaks=@('TweakBulk=8040','AdminBulk=8040','TweakFinal=8040','AdminFinal=8040'); $record.Activity30=$bulkFacts
+    switch($case){ 'RefusedInAll' { $record.Activity30=$bulkFacts -creplace '^AdminBulkAllOn=12$','AdminBulkAllOn=11' } 'RefusedInPreset' { $record.Activity30=$bulkFacts -creplace '^AdminBulkHeavyOn=12$','AdminBulkHeavyOn=11' }
+        'NotBack' { $record.Activity30=$bulkFacts -creplace '^UserBulkAllBack=12$','UserBulkAllBack=11' } 'Unhealthy' { $record.Activity30=$bulkFacts -cne 'AdminBulkAllHealth=1' } 'LostAlone' { $record.Activity30=$bulkFacts+'UserAloneCount=2','UserAloneKept=1' } 'Short' { $record.Tweaks=$record.Tweaks[0..2] } }
+    $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
+    if($case -in 'Good','RefusedInAll'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Bulk cycle not accepted' } }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete bulk verification'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Bulk failure skipped rollback' } }
+}
+Write-Output 'PASS seven bulk evidence cases'
+$hardFacts=@('UserShellBase=15','UserShellLight=15','UserShellMedium=15','UserShellHeavy=15','UserShellEnd=15','UserCutPending=1','AdminCutPending=1') + @(foreach($side in 'User','Admin'){
+    foreach($set in 'Light','Medium','Heavy'){ foreach($fact in 'Count=12','On=12','Kept=12','Back=12','Health=1','Empty=0'){ "${side}Hold$set$fact" } }
+    "${side}Kills=8"; "${side}KillPending=7"; "${side}Cuts=2"; "${side}CutHealth=1" })
+$hardRound='TweakHold=8040','AdminHold=8040','TweakKeep=8040','AdminKeep=8040'
+$hardStages=$hardRound+$hardRound+$hardRound+'TweakHard=8040','AdminHard=8040','TweakRecover=8040','AdminRecover=8040','TweakRecover=8040','AdminRecover=8040'
+foreach($case in 'Good','NoStart','StartUntestable','NoExplorer','NotKept','NotBack','OneCut','NoneCutOff','FewKills','Short') {
+    $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
+    $record.Scope='HardOnly'; $record.PowerCuts=2; $record.Tweaks=$hardStages; $record.Activity30=$hardFacts
+    switch($case){
+        'NoStart' { $record.Activity30=$hardFacts -creplace '^UserShellMedium=15$','UserShellMedium=11' }
+        'StartUntestable' { $record.Activity30=$hardFacts -creplace '^(UserShell\w+)=15$','$1=11' }
+        'NoExplorer' { $record.Activity30=$hardFacts -creplace '^(UserShell\w+)=15$','$1=14' }
+        'NotKept' { $record.Activity30=$hardFacts -creplace '^AdminHoldHeavyKept=12$','AdminHoldHeavyKept=11' }
+        'NotBack' { $record.Activity30=$hardFacts -creplace '^UserHoldLightBack=12$','UserHoldLightBack=11' }
+        'OneCut' { $record.PowerCuts=1 }
+        'NoneCutOff' { $record.Activity30=$hardFacts -creplace 'CutPending=1$','CutPending=0' }
+        'FewKills' { $record.Activity30=$hardFacts -creplace '^AdminKills=8$','AdminKills=7' }
+        'Short' { $record.Tweaks=$hardStages[0..16] } }
+    $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
+    if($case -in 'Good','StartUntestable'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Hard cycle not accepted' } }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete hard verification'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Hard failure skipped rollback' } }
+}
+Write-Output 'PASS ten hard evidence cases'
+$cuts=@(1..24 | ForEach-Object { "$_;$(if($_ % 2){'Settings'}else{'Idle'});70;1;Ok" })
+foreach($case in 'Good','StartedLate','IdleStartedLate','Left','Short') {
+    $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
+    $record.Scope='CutsOnly'; $record.Tweaks=@('AdminHard=8040'); $record.Activity30=@(); $record.Repeats=@($cuts)
+    switch($case){ 'StartedLate' { $record.Repeats[2]='3;Settings;70;2;Ok' } 'IdleStartedLate' { $record.Repeats[3]='4;Idle;70;2;Ok' }
+        'Left' { $record.Repeats[4]='5;Settings;70;1;Left1' } 'Short' { $record.Repeats=@($cuts[0..22]) } }
+    $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
+    if($case -eq 'Good'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Power cut cycle not accepted' } }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete power cut verification'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Power cut failure skipped rollback' } }
+}
+Write-Output 'PASS five power cut evidence cases'

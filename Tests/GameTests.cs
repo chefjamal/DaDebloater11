@@ -104,7 +104,7 @@ internal static class GameTests
             check("Already configured", !Read(f).CanCommit && Blocked(() => Toggle(f)));
         }
 
-        foreach (var (id,total,plain) in new[] { (GameProfile.Light,6,6),(GameProfile.Medium,16,15),(GameProfile.Heavy,33,17) })
+        foreach (var (id,total,plain) in new[] { (GameProfile.Light,11,11),(GameProfile.Medium,24,22),(GameProfile.Heavy,50,28) })
         {
             var mask = PresetSelection.Defaults(id);
             var filtered = PresetSelection.WithoutAppearance(mask);

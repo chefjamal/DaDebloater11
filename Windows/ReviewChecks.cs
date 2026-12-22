@@ -37,7 +37,7 @@ public static partial class PersonalSettings
             if(store.Backup(id) is {} saved)
                 yield return Describe(id,saved.Original,saved.Applied);
         foreach(var startup in StartupList().Where(x=>x.Undo))
-            yield return "Startup · "+startup.Item.Key+" · "+startup.State;
+            yield return "Startup · "+startup.Item.Name+" · "+startup.State;
     }
 
     public static IEnumerable<string> MachineReview()

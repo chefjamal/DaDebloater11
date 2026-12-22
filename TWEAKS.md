@@ -1,12 +1,22 @@
 # Action and observation catalog
 
+## 0.40 local preview
+
+Your drives on Tools is not a tweak and has no Undo. Analyze all only reads. Optimize all asks first, then Windows trims SSDs and defragments hard drives.
+
+Light, Medium and Heavy on Home select 11, 24 and 50 settings plus 51, 131 and 215 tweaks. Home skips tweaks that are already on, not on this PC, locked, or look changes when those are off. A preset never ticks a High risk option, an action without Undo or a personal taste. Heavy holds one option each for NVIDIA and AMD drivers, shown only with that card. Memory integrity and virtualization-based security are listed next to Heavy, unticked, with their own confirmation (TweakCatalog.SpeedExtras). Core/Annoyances.cs names the low-risk tweaks that Basic settings also shows as Interruptions.
+
+All tweaks options are listed with risk, preset and effect in [the comparison](docs/debloat-comparison.md#all-tweaks). Core/TweakCatalog.cs, TweakExtras.cs and TweakChoices.cs are the source, and Core/OneWay.cs for actions without Undo.
+
+Light adds lock screen facts, Settings tips, setup reminders, suggested notifications and share suggestions. Medium adds phone suggestions, search highlights and Ask Copilot. Heavy adds Start account notices, Office files, Snap suggestions, the Phone Link panel, Explorer preloading, taskbar animations, the Spotlight icon, recent documents and the Game Bar controller button. The 11 / 24 / 50 defaults become 11 / 22 / 28 with interface changes excluded. Account notices in Settings and Windows Backup reminders are never preselected, because they can hide a security or backup warning. See the [risk table](docs/debloat-comparison.md).
+
 ## 0.39 preview
 
 **Tools → All users** lets you review long paths, verbose logon status, acrylic blur, activity feed and Delivery Optimization peer downloads. Choose an option to see the machine registry target or inspect the Undo direction. **Customize** links directly to the corresponding review for long paths, blur and verbose status. The unsigned build cannot request elevation or write machine settings.
 
 ## 0.38 local preview
 
-**Overview → Custom** starts with no settings selected. Guided setup provides General use, Gaming desktop, Gaming laptop, Limited memory, Development, Office and Privacy suggestions. The memory suggestion uses reported physical capacity up to 8 GiB. You can override the level, decline appearance changes and keep every optional app.
+Guided setup on **Tools** provides General use, Gaming desktop, Gaming laptop, Limited memory, Development, Office and Privacy suggestions. The memory suggestion uses reported physical capacity up to 8 GiB. You can override the level, decline appearance changes and keep every optional app.
 
 **Tools → Review changes** compares active preference receipts against current values. Matching an original value does not identify what changed it. **History** optionally records preference, startup, Start and optional package operations. **Cleanup review** checks app returns, vendor and trial names, data folders and logon tasks. **All users** shows the five machine options without changing Windows. Task names and vendor matches never determine eligibility for removal.
 
@@ -14,7 +24,7 @@
 
 **Clear backup** removes only the matching Start receipt when Windows already has the exact original value. **Undo** restores the original value or removes the newly created value if it was absent. Refresh if the state changes during review.
 
-Driver updates shows one row per distinct hardware record. **No offer found** means no matching offer in a completed Windows Update search. The manufacturer may still have updates. A hardware rescan clears previous offers. The attention filter includes reported problems, generic graphics drivers and offers.
+Driver updates shows one row per distinct hardware record. **Latest** means no newer matching offer in a completed Windows Update search. The manufacturer may still have updates. Before a check, each part offers **Check if latest**. The answer is kept in this account for seven days, only while the hardware and driver versions are the same. The attention filter includes reported problems, generic graphics drivers and offers.
 
 ## 0.31 development · driver updates
 
@@ -38,7 +48,7 @@ Green denotes on or allowed and red denotes off or denied. Gray includes default
 Light adds Start suggestions and Settings offers. Medium also disables advertising ID, diagnostic-based offers and launch tracking. Heavy adds Explorer recent and frequent items, the taskbar End task command and always-visible scrollbars. The resulting 6 / 16 / 33 defaults become 6 / 15 / 17 with UI changes excluded. Customization options included in presets are summarized once and listed again at confirmation. Dismissing a profile cannot restore cleared usage history.
 
 - **Customize Preferences** owns Windows and app colors, file extensions, hidden files, Game Mode, mouse acceleration, scrollbars, recommendations, taskbar alignment, Task View, Snap, search icon, Sticky Keys, Num Lock at sign-in, battery percentage on supported devices, the classic Outlook switch and the Explorer suggestions policy. Some builds still return Bing results. App sign-in, firmware and driver overrides are not implied by switches.
-- **Startup and Start menu** changes only recognized current-user startup approvals. Hide the Recent section and Hide recently added apps flip the same per-user switches as Settings › Personalization › Start, with Undo. Pins are changed in Start itself. Open Start settings links to the Windows page. Look & feel can turn off search history on this device, the Search permissions switch.
+- **Startup and Start menu** turns any startup app of the current account off or on again (Run entries and the personal Startup folder). Only the Windows on/off mark changes, after a confirmation and with Undo. Entries for everyone and app packages are listed by name and state only, with a link to Windows Settings. Scheduled tasks and services are not listed. Hide the Recent section and Hide recently added apps flip the same per-user switches as Settings › Personalization › Start, with Undo. Pins are changed in Start itself. Open Start settings links to the Windows page. Look & feel can turn off search history on this device, the Search permissions switch.
 - **PC Info** uses Windows [power plan enumeration](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerenumerate), [duplication](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerduplicatescheme) and [activation](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersetactivescheme). Creation leaves a separate plan installed. Undo restores the previous active scheme.
 - **Maintenance only** includes long paths, sign-in blur, verbose logon, activity feed and peer downloads. It remains unsigned and unenrolled.
 - **Tools** provides guided Windows controls for temporary files, System Protection, location, search, widgets, optional software, browsers, notification settings, DNS, power and other system policies. No automatic driver blocking, BitLocker removal, RDP warning suppression, service lists, firmware or sleep-state overrides, third-party block lists, network protocol disabling or bundled optimizers. The [WinUtil reference](https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json) is a comparison source only.
@@ -128,12 +138,9 @@ Install apps uses the [223 catalog entries](CATALOG.md) in Core/Software.cs. Rev
 ## Phase 7 recovery review
 The optional lab probe navigates between Gaming and Overview. A separate, opt-in guest test samples for ten seconds and exports a report to check file preservation. No performance conclusion follows from this sample. The upgrade fixture rebuilds the same source with a new file revision. Recovery compares the original registration and installed binary hashes. It cannot establish internal data migration or recovery of unrelated Store applications.
 
-## Guided cleanup
-The ten steps cover optional app review, manual uninstall, startup, background apps, Start, notifications, Widgets, lock screen, personalization and update sharing. Settings shortcuts require a supported unmanaged scan. Steps never apply scripts, select packages automatically, change service startup or alter updates. Record prior choices and follow the tradeoffs shown in the guide. Uninstall can lose data. See [source comparison](PROJECT_SPEC.md#guided-cleanup-research--december-2026).
-The VM's DVD boot order applies only to initial Windows setup. Preserve Secure Boot and virtual TPM during troubleshooting. The setup network adapter must be absent during lab validation. Offline runtime media is a guest prerequisite only. Eject it before checkpoint validation.
-Hyper-V provisioning is a separate developer lab operation. It is never invoked by the desktop and carries no performance recommendation.
+## Cleanup check
 
-No new tuning or deployment operations in the desktop. Package restoration still requires the retained exact Store payload. The live lab restored the desktop test baseline from a VM checkpoint. That check covers the named package, trust, files and registry indicators but cannot demonstrate preservation of application data by re-registration.
+Counts removable apps, startup apps, promotions, tracking settings, leftovers and temporary files on this PC. Below 500 MB of temporary files counts as clean. Each open point has one button to the place where you decide.
 
 ## Phase 6 release review
 No new tuning operations. Gaming and Privacy shortcuts require a supported, unmanaged device and a completed scan. Repeating a scan invalidates prior gaming hardware findings. The broker remains disabled in all packaging modes.

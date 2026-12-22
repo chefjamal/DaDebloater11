@@ -5,6 +5,8 @@ namespace DaDebloater11;
 public enum PrivacyTopic { Advertising, Diagnostics, Suggestions, Notifications, Activity, Camera, Microphone, Location, Speech, Typing, Account }
 public sealed record PrivacyControl(PrivacyTopic Topic, string Name, string State, string Advice, bool Locked)
 {
+    // Which apps asked for it. Null for topics where Windows keeps no such list.
+    public ImmutableArray<AppUse>? Uses { get; init; }
     public bool CanReview => !Locked;
     public string Destination => Topic switch
     {
