@@ -237,7 +237,7 @@ public partial class ActionsPanel : UserControl
         try { return new(option,topic,PersonalSettings.Inspect(option.Id)); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return new(option,topic,null,ex.Message switch
+            return new(option,topic,null,ex is TweakClashException clash ? $"Another option, \"{clash.Other}\", controls this. Change it on All tweaks." : ex.Message switch
             {
                 "Undo the active profile first." => "Part of the preset you applied. Undo that preset on Home first.",
                 "The setting changed elsewhere. Undo is blocked." => "Something else changed this, so the app cannot undo it safely.",

@@ -17,8 +17,10 @@ internal static class TweakTests
             // A bit belongs to a value that is already there, so its key is too.
             foreach(var edit in TweakCatalog.Items.SelectMany(t=>t.Edits).Where(e=>e.Kind==EditKind.Bit)) Keys.UnionWith(Parts(edit.Path));
         }
-        public int Writes,FailAt=-1;
-        public bool Crash,Ignore,Refill;
+        public int Writes,FailAt=-1,Forgotten;
+        public bool Crash,Ignore,Refill,DiskFull;
+        readonly HashSet<EditKind> unsaved=[];
+        public void SaveToDisk(IEnumerable<EditKind> kinds) { if(DiskFull) throw new IOException(); unsaved.ExceptWith(kinds); }
         static bool Tree(EditKind kind)=>kind is EditKind.User or EditKind.Graphics or EditKind.Machine or EditKind.UserPolicy or EditKind.SignIn;
         static IEnumerable<string> Parts(string path) { var all=path.Split('\\'); for(int i=1;i<=all.Length;i++) yield return string.Join('\\',all.Take(i)); }
         public IEnumerable<string> Expand(string path)=>[path+@"\{22222222-2222-2222-2222-222222222222}",path+@"\{11111111-1111-1111-1111-111111111111}"];
@@ -30,6 +32,7 @@ internal static class TweakTests
         {
             if(Writes++==FailAt) { if(Crash) throw new OutOfMemoryException(); throw new UnauthorizedAccessException(); }
             if(Ignore) return;
+            unsaved.Add(kind);
             if(Tree(kind)) Keys.UnionWith(Parts(path));
             if(value==null && Refill && name=="IsPromoted") Values[(kind,path,name)]="d:0";
             else if(value==null) Values.Remove((kind,path,name)); else Values[(kind,path,name)]=value;
@@ -43,7 +46,8 @@ internal static class TweakTests
             }
         }
         public byte[]? Receipt(string key)=>Receipts.GetValueOrDefault(key);
-        public void SaveReceipt(string key,byte[]? data) { if(data==null) Receipts.Remove(key); else Receipts[key]=data; }
+        // Forgetting an original while its value may still be only in memory is what a power cut turns into a change without Undo.
+        public void SaveReceipt(string key,byte[]? data) { if(data==null && unsaved.Count>0) Forgotten++; if(data==null) Receipts.Remove(key); else Receipts[key]=data; }
         public string State()=>string.Join('|',Values.Where(v=>v.Value!=(v.Key.Item1 switch { EditKind.Service=>"d:2",EditKind.Task or EditKind.Hibernate or EditKind.KeyOff=>"s:On",EditKind.Feature or EditKind.Bit=>"s:Half",EditKind.Power or EditKind.Tcp or EditKind.Amd=>"d:77",_=>null })).Select(v=>v.ToString()).Order())+"#"+string.Join('|',Keys.Order());
     }
 
@@ -114,7 +118,7 @@ internal static class TweakTests
         check("Menu commands keep file names quoted",edits.Where(e=>e.Target?.Contains("%1",StringComparison.Ordinal)==true).All(e=>!e.Target!.Contains("-Command",StringComparison.OrdinalIgnoreCase) &&
             System.Text.RegularExpressions.Regex.Matches(e.Target,"%1").Count==System.Text.RegularExpressions.Regex.Matches(e.Target,"\"%1\"").Count));
         var optional=TweakCatalog.Optional(GameProfile.Heavy);
-        check("Optional tweaks are listed but never ticked",optional.Count==66 && optional.Keys.All(k=>items.Single(t=>t.Key==k) is { Level:0,Admin:true }) && !optional.Keys.Intersect(TweakCatalog.Preset(GameProfile.Heavy)).Any() &&
+        check("Optional tweaks are listed but never ticked",optional.Count==67 && optional.Keys.All(k=>items.Single(t=>t.Key==k) is { Level:0,Admin:true }) && !optional.Keys.Intersect(TweakCatalog.Preset(GameProfile.Heavy)).Any() &&
             TweakCatalog.Optional(GameProfile.Light).IsEmpty && TweakCatalog.Optional(GameProfile.Medium).IsEmpty);
         check("Protection and sign-in safety stay out of every level",new[]{"NoRealtime","NoSmartScreen","NoSmartAppControl","NoUpdateService","NoAutoUpdate","PauseUpdates","NoAdminPrompt","PromptNoDim","RdpWarnings","EdgeTypos","ScriptBypass","NoLock"}.All(k=>items.Any(t=>t.Key==k && t.Level==0) && !optional.ContainsKey(k)));
         check("Interruptions are low-risk tweaks of the account",Annoyance.Items.Select(a=>a.Key).Distinct().Count()==Annoyance.Items.Length && Annoyance.Items.All(a=>a.Tweak is { Risk:"Low",Admin:false,Level:>0 }));
@@ -159,6 +163,71 @@ internal static class TweakTests
         string[] vital=["RpcSs","RpcEptMapper","DcomLaunch","LSM","SamSs","EventLog","PlugPlay","Power","ProfSvc","Schedule","CryptSvc","BFE","mpssvc","WinDefend","gpsvc","UserManager","Winmgmt","Dhcp","Dnscache","nsi","AudioSrv","TrustedInstaller","AppXSvc","StateRepository","BrokerInfrastructure","SystemEventsBroker","CoreMessagingRegistrar","KeyIso","VaultSvc"];
         check("Vital services are never listed",!edits.Any(e=>e.Kind==EditKind.Service && vital.Contains(e.Path,StringComparer.OrdinalIgnoreCase) &&
             !(e.Target=="d:3" && (e.Path is "AppXSvc" or "StateRepository"))));
+        {
+            var pc=new Host(); var printer=TweakCatalog.Items.Single(t=>t.Key=="DefaultPrinter"); var edit=printer.Edits[0];
+            pc.Write(edit.Kind,edit.Path,edit.Name,"d:-1");
+            var seen=TweakEngine.Inspect(pc,printer);
+            check("Same plan is the same change",seen.SameChange(TweakEngine.Inspect(pc,printer)));
+            pc.Write(edit.Kind,edit.Path,edit.Name,"d:0"); // Windows chose its own default meanwhile.
+            var now=TweakEngine.Inspect(pc,printer);
+            bool refused=false; try { TweakEngine.Commit(pc,seen); } catch(InvalidOperationException) { refused=true; }
+            check("A moved original is refused by the engine and offered as the same change",refused && !seen.Matches(now) && seen.SameChange(now));
+            TweakEngine.Commit(pc,now);
+            var on=TweakEngine.Inspect(pc,printer);
+            check("A change that is already on is not the same change",on.Undo && !seen.SameChange(on) && !on.SameChange(seen));
+            TweakEngine.Commit(pc,on);
+            check("Undo brings back the value Windows chose",pc.Read(edit.Kind,edit.Path,edit.Name)=="d:0");
+            pc.Write(edit.Kind,edit.Path,edit.Name,edit.Target);
+            check("Somebody else setting it is not ours",!seen.SameChange(TweakEngine.Inspect(pc,printer)));
+            check("Another tweak is not the same change",!seen.SameChange(TweakEngine.Inspect(new Host(),TweakCatalog.Items.First(t=>!t.Admin && t.Key!="DefaultPrinter"))));
+        }
+        {
+            // Bit, and the documented Windows call that sets it.
+            foreach(var (index,mask,call) in new[]{(0,2,0x1003u),(0,4,0x1005u),(0,8,0x1007u),(1,2,0x1013u),(1,4,0x1015u),(1,8,0x1017u),(1,16,0x1019u),(1,32,0x101Bu),(2,4,0x1025u)})
+                check($"Animation bit {index}:{mask} reaches the running desktop",LiveValues.Setter(EditKind.Bit,LiveValues.Desk,$"UserPreferencesMask:{index}:{mask}")==call);
+            var live=items.Where(t=>t.Edits.Any(e=>LiveValues.Setter(e.Kind,e.Path,e.Name)!=null)).ToArray();
+            check("Every animation tweak reaches the running desktop",items.Where(t=>t.Key.StartsWith("Fx",StringComparison.Ordinal) && t.Edits.Any(e=>e.Name.StartsWith(LiveValues.Mask,StringComparison.Ordinal))).All(live.Contains) && live.Length>=10);
+            check("Every shared value reaches the running desktop",SharedValues.Pairs.All(p=>LiveValues.Setter(items.Single(t=>t.Key==p.Tweak).Edits[0].Kind,items.Single(t=>t.Key==p.Tweak).Edits[0].Path,items.Single(t=>t.Key==p.Tweak).Edits[0].Name)!=null));
+            check("Only values of the account reach the running desktop",live.All(t=>!t.Admin));
+            check("Other places and broken names have no call",LiveValues.Setter(EditKind.Machine,LiveValues.Mouse,"MouseSpeed")==null && LiveValues.Setter(EditKind.User,LiveValues.Desk,"MouseSpeed")==null &&
+                new[]{"UserPreferencesMask:0:3","UserPreferencesMask:4:1","UserPreferencesMask:0","Other:0:2","UserPreferencesMask:0:256","UserPreferencesMask:0:0"}.All(n=>LiveValues.Setter(EditKind.Bit,LiveValues.Desk,n)==null));
+        }
+        foreach(var (setting,key) in SharedValues.Pairs)
+        {
+            var twin=SharedValues.TweakFor(setting)!; var pc=new Host(); var twinEdit=twin.Edits[0];
+            check("Shared value belongs to an account tweak "+key,twin.Key==key && !twin.Admin && Preferences.Options.Any(o=>o.Id==setting));
+            var plan=TweakEngine.Inspect(pc,twin);
+            bool Refused(TweakPlan p,bool alone) { try { SharedValues.Check(p,id=>alone && id==setting); return false; } catch(TweakClashException) { return true; } }
+            check("A setting changed alone blocks its tweak "+key,Refused(plan,true) && !Refused(plan,false));
+            check("Other values of the tweak stay free "+key,!Refused(plan with { Rows=[..plan.Rows.Where(r=>r.Name!=twinEdit.Name)] },true));
+            TweakEngine.Commit(pc,plan);
+            check("Undo of the tweak is never blocked "+key,!Refused(TweakEngine.Inspect(pc,twin),true));
+        }
+        check("Settings without a twin stay free",SharedValues.TweakFor(Preference.TaskView)==null && SharedValues.Pairs.Select(p=>p.Tweak).Distinct().Count()==7);
+        foreach(var (key,path,name) in new[] { ("AdvertisingPolicy",@"Software\Policies\Microsoft\Windows\AdvertisingInfo","DisabledByGroupPolicy"),
+            ("StartRecommended",@"Software\Policies\Microsoft\Windows\Explorer","HideRecommendedSection") })
+        {
+            var ours=TweakCatalog.Items.Single(t=>t.Key==key); var edit=ours.Edits.Single(e=>e.Name==name && e.Path.Equals(path,StringComparison.OrdinalIgnoreCase)); var at=(edit.Kind,edit.Path,edit.Name);
+            var pc=new Host();
+            bool Own()=>TweakEngine.OwnPolicy(pc,path,name);
+            check("No policy is ours before a change "+key,!Own());
+            TweakEngine.Commit(pc,TweakEngine.Inspect(pc,ours));
+            check("Own policy does not lock settings "+key,Own());
+            pc.Values[at]="d:7";
+            check("A policy changed by others still locks "+key,!Own());
+            pc.Values[at]=edit.Target!;
+            var kept=pc.Receipts[key]; pc.Receipts[key]=[1,2,3];
+            check("A damaged record still locks "+key,!Own());
+            pc.Receipts[key]=kept;
+            TweakEngine.Commit(pc,TweakEngine.Inspect(pc,ours));
+            check("Nothing is ours after Undo "+key,!Own());
+            foreach(var before in new[]{edit.Target!,"d:0"})
+            {
+                pc=new Host(); pc.Values[at]=before;
+                TweakEngine.Commit(pc,TweakEngine.Inspect(pc,ours));
+                check($"A company policy still locks {key} {before}",!Own());
+            }
+        }
         check("Public builds keep machine changes locked",!AdminTweaks.Enabled);
         {
             // The installed app may ask for administrator rights only from a folder that nobody else can write to.
@@ -192,6 +261,10 @@ internal static class TweakTests
                 check("The starter refuses "+string.Join(' ',bad),!CleanStart.Accepts(bad));
             check("The app keeps clear of the Maintenance folder",ProtectedInstall.Folder!=MaintenanceInstallation.Folder && System.IO.Path.GetDirectoryName(ProtectedInstall.Folder)==System.IO.Path.GetDirectoryName(MaintenanceInstallation.Folder));
         }
+        int turns=3,waits=0;
+        check("Undo waits for a running Windows feature change",WindowsTweakHost.Settled(()=>turns-->0,()=>waits++,5) && waits==3);
+        waits=0;
+        check("Waiting for Windows features ends",!WindowsTweakHost.Settled(()=>true,()=>waits++,5) && waits==5 && WindowsTweakHost.Settled(()=>false,()=>waits++,0) && waits==5);
         check("Administrator step refuses in public builds",Throws<System.Security.SecurityException>(()=>AdminTweaks.Run([items.First(t=>t.Admin)],false)));
 
         var admin=items.Where(t=>t.Admin).Take(2).Select(t=>t.Key).ToArray();
@@ -209,7 +282,7 @@ internal static class TweakTests
             TweakEngine.Commit(host,plan);
             var undo=TweakEngine.Inspect(host,tweak);
             check("Apply "+tweak.Key,undo.Undo && undo.Changed==undo.Rows.Length && host.State()!=clean);
-            check("Undo "+tweak.Key,TweakEngine.Commit(host,undo)==0 && host.State()==clean && host.Receipts.Count==0);
+            check("Undo "+tweak.Key,TweakEngine.Commit(host,undo)==0 && host.State()==clean && host.Receipts.Count==0 && host.Forgotten==0);
             int total=plan.Rows.Length;
             for(int i=0;i<total;i++)
             {
@@ -225,6 +298,13 @@ internal static class TweakTests
         }
 
         var sample=items.Single(t=>t.Key=="StartupDelay");
+        check("Windows knows the drive that Undo saves to",RegistryDisk.DriveFound);
+        // The disk refuses: the original stays known, and Undo works later.
+        var full=new Host(); var boot=TweakCatalog.Items.First(t=>t.Edits.Any(e=>e.Kind==EditKind.Boot)); var beforeBoot=full.State();
+        TweakEngine.Commit(full,TweakEngine.Inspect(full,boot)); full.DiskFull=true;
+        bool stillKnown=false; try { TweakEngine.Commit(full,TweakEngine.Inspect(full,boot)); } catch(IOException) { stillKnown=full.Receipts.ContainsKey(boot.Key); }
+        full.DiskFull=false;
+        check("An Undo that is not on the disk yet keeps its record",stillKnown && TweakEngine.Commit(full,TweakEngine.Inspect(full,boot))==0 && full.State()==beforeBoot && full.Receipts.Count==0 && full.Forgotten==0);
         var drift=new Host();
         TweakEngine.Commit(drift,TweakEngine.Inspect(drift,sample));
         var first=sample.Edits[0];
@@ -268,7 +348,9 @@ internal static class TweakTests
         check("Home look switch covers tweaks",items.Where(t=>t.Look).All(t=>t.Group is not ("Telemetry and AI" or "Privacy and search" or "Protection and updates")) &&
             items.Single(t=>t.Key=="AccentTitle").Look && !items.Single(t=>t.Key=="TypingData").Look);
         var medium=TweakCatalog.Preset(GameProfile.Medium);
-        check("Medium leaves game recording on",!medium.Contains("GameRecording") && !medium.Contains("GameCapture") && TweakCatalog.Preset(GameProfile.Heavy).Contains("GameCapture"));
+        check("No level ticks a setting that Undo cannot give back",!TweakCatalog.Preset(GameProfile.Heavy).Any(k=>items.Single(t=>t.Key==k).Detail.Contains("Undo does not",StringComparison.Ordinal)) && optional.ContainsKey("GameBarPolicy"));
+        check("Medium leaves game recording on",!medium.Contains("GameRecording") && TweakCatalog.Preset(GameProfile.Heavy).Contains("GameRecording"));
+        check("Both recording values belong to one option",items.Where(t=>!t.Admin && t.Edits.Any(e=>e.Name is "GameDVR_Enabled" or "AppCaptureEnabled")).ToArray() is [{ Key:"GameRecording",Edits.Length:2 }]);
         string[] tracking=["TypingData","TypingLearning","Feedback","Telemetry","TelemetryServices","TelemetryTasks","AppTelemetry","ActivityHistory","PowerShellData"];
         check("Medium includes the tracking options "+string.Join(',',tracking.Except(medium)),!tracking.Except(medium).Any());
         int[] sizes=[..new[]{GameProfile.Light,GameProfile.Medium,GameProfile.Heavy}.Select(p=>TweakCatalog.Preset(p).Length)];

@@ -3,6 +3,7 @@ $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 . "$PSScriptRoot/Checks.ps1"
 . "$PSScriptRoot/Cycle.ps1"
+. "$PSScriptRoot/Activity.ps1"
 . "$PSScriptRoot/Software.ps1"
 . "$PSScriptRoot/Provisioning.ps1"
 . "$PSScriptRoot/BootEvidence.ps1"
@@ -255,7 +256,11 @@ Write-Output 'PASS opt-in report preservation stages and partial export refusal'
     $tasks = @{ "DaDebloater11Lab-$run-Recover30" = 'stale' }
     function Get-CimInstance { [pscustomobject]@{Model='Virtual Machine';Manufacturer='Microsoft Corporation';PartOfDomain=$false} }
     function Test-Path { $true }
-    function Get-AuthenticodeSignature { param($LiteralPath) [pscustomobject]@{Status='Valid';SignerCertificate=[pscustomobject]@{Thumbprint='LAB'}} }
+    $seal = @{ Status='Valid'; From=[datetime]::Now.AddDays(-1); To=[datetime]::Now.AddDays(1); Print='AB'; Known=$null }
+    function Get-AuthenticodeSignature { param($LiteralPath) [pscustomobject]@{Status=$seal.Status;SignerCertificate=[pscustomobject]@{Thumbprint='LAB';NotBefore=$seal.From;NotAfter=$seal.To}} }
+    function Get-FileHash { param($LiteralPath,$Algorithm) [pscustomobject]@{Hash=$seal.Print} }
+    function Get-ItemProperty { [CmdletBinding()]param($LiteralPath) [pscustomobject]@{ProbePrint=$seal.Known} }
+    function Set-ItemProperty { [CmdletBinding()]param($LiteralPath,$Name,$Value) $seal.Known=$Value }
     function New-ScheduledTaskAction { 'action' }
     function New-ScheduledTaskPrincipal { 'principal' }
     function New-ScheduledTaskSettingsSet { 'settings' }
@@ -268,6 +273,18 @@ Write-Output 'PASS opt-in report preservation stages and partial export refusal'
         $tasks[$TaskName] = 'new' }
     function Unregister-ScheduledTask { [CmdletBinding()]param([Parameter(ValueFromPipelineByPropertyName)]$TaskName,[switch]$Confirm) process { $tasks.Remove($TaskName) } }
     if ((& $guestSoftware $run 'Recover30' '' 'LAB') -ne 8030 -or $tasks.Count) { throw 'Stale recovery task was not replaced' }
+    foreach($stage in 'TweakChaos','AdminChaos','TweakRecover'){
+        $tasks["DaDebloater11Lab-$run-$stage"] = 'stale'
+        if ((& $guestSoftware $run $stage '' 'LAB') -ne 8030 -or $tasks.Count) { throw "Stale $stage task was not replaced" }
+    }
+    # The clock round: an expired certificate passes only for the very file that was noted while it was valid.
+    if ($seal.Known -cne 'AB') { throw 'Fingerprint of the test program not noted' }
+    foreach ($case in @('UnknownError',-3,'AB','AB',$true),@('UnknownError',-3,'CD','AB',$false),@('UnknownError',-3,'AB',$null,$false),@('HashMismatch',1,'AB','AB',$false),@('Valid',1,'CD','AB',$false)) {
+        $seal.Status=$case[0]; $seal.From=[datetime]::Now.AddDays(-9); $seal.To=[datetime]::Now.AddDays($case[1]); $seal.Print=$case[2]; $seal.Known=$case[3]; $passed=$true
+        try { $null = & $guestSoftware $run 'TweakChaos' '' 'LAB' } catch { if ($_.Exception.Message -cne 'Probe identity changed') { throw }; $passed=$false }
+        if ($passed -ne $case[4]) { throw "Signature case $($case -join ' ')" }
+    }
+    $seal.Status='Valid'; $seal.To=[datetime]::Now.AddDays(1); $seal.Print='AB'; $seal.Known='AB'; $tasks.Clear()
     $tasks["DaDebloater11Lab-$run-Before30"] = 'stale'
     $blocked = $false
     try { $null = & $guestSoftware $run 'Before30' '' 'LAB' } catch { $blocked = $_.Exception.Message -eq 'Task already exists' }
@@ -350,12 +367,12 @@ foreach($case in 'Good','RefusedInAll','RefusedInPreset','NotBack','Unhealthy','
     else { Assert-ProvisioningBlock $cycle 'Incomplete bulk verification'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Bulk failure skipped rollback' } }
 }
 Write-Output 'PASS seven bulk evidence cases'
-$hardFacts=@('UserShellBase=15','UserShellLight=15','UserShellMedium=15','UserShellHeavy=15','UserShellEnd=15','UserCutPending=1','AdminCutPending=1') + @(foreach($side in 'User','Admin'){
+$hardFacts=@('UserShellBase=15','UserShellLight=15','UserShellMedium=15','UserShellHeavy=15','UserShellEnd=15','UserCutPending=1','AdminCutPending=1','AdminFeatureKills=3','AdminFeatureRunning=2') + @(foreach($side in 'User','Admin'){
     foreach($set in 'Light','Medium','Heavy'){ foreach($fact in 'Count=12','On=12','Kept=12','Back=12','Health=1','Empty=0'){ "${side}Hold$set$fact" } }
     "${side}Kills=8"; "${side}KillPending=7"; "${side}Cuts=2"; "${side}CutHealth=1" })
 $hardRound='TweakHold=8040','AdminHold=8040','TweakKeep=8040','AdminKeep=8040'
 $hardStages=$hardRound+$hardRound+$hardRound+'TweakHard=8040','AdminHard=8040','TweakRecover=8040','AdminRecover=8040','TweakRecover=8040','AdminRecover=8040'
-foreach($case in 'Good','NoStart','StartUntestable','NoExplorer','NotKept','NotBack','OneCut','NoneCutOff','FewKills','Short') {
+foreach($case in 'Good','NoStart','StartUntestable','NoExplorer','NotKept','NotBack','OneCut','NoneCutOff','FewKills','FeatureSkipped','FeatureNeverBusy','Short') {
     $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
     $record.Scope='HardOnly'; $record.PowerCuts=2; $record.Tweaks=$hardStages; $record.Activity30=$hardFacts
     switch($case){
@@ -367,29 +384,140 @@ foreach($case in 'Good','NoStart','StartUntestable','NoExplorer','NotKept','NotB
         'OneCut' { $record.PowerCuts=1 }
         'NoneCutOff' { $record.Activity30=$hardFacts -creplace 'CutPending=1$','CutPending=0' }
         'FewKills' { $record.Activity30=$hardFacts -creplace '^AdminKills=8$','AdminKills=7' }
+        'FeatureSkipped' { $record.Activity30=$hardFacts -creplace '^AdminFeatureKills=3$','AdminFeatureKills=2' }
+        'FeatureNeverBusy' { $record.Activity30=$hardFacts -creplace '^AdminFeatureRunning=2$','AdminFeatureRunning=0' }
         'Short' { $record.Tweaks=$hardStages[0..16] } }
     $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
     if($case -in 'Good','StartUntestable'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Hard cycle not accepted' } }
     else { Assert-ProvisioningBlock $cycle 'Incomplete hard verification'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Hard failure skipped rollback' } }
 }
-Write-Output 'PASS ten hard evidence cases'
+Write-Output 'PASS twelve hard evidence cases'
 $cuts=@(1..24 | ForEach-Object { "$_;$(if($_ % 2){'Settings'}else{'Idle'});70;1;Ok" })
-foreach($case in 'Good','StartedLate','IdleStartedLate','Left','Short') {
+foreach($case in 'Good','EverySecond','IdleStartedLate','StartedLate','MoreDuringChanges','ThirdTry','Left','Short') {
     $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
     $record.Scope='CutsOnly'; $record.Tweaks=@('AdminHard=8040'); $record.Activity30=@(); $record.Repeats=@($cuts)
     switch($case){ 'StartedLate' { $record.Repeats[2]='3;Settings;70;2;Ok' } 'IdleStartedLate' { $record.Repeats[3]='4;Idle;70;2;Ok' }
+        'EverySecond' { foreach($n in 3,4,7,8,11,12,15){ $record.Repeats[$n-1]=$record.Repeats[$n-1] -replace ';1;Ok$',';2;Ok' } }
+        'MoreDuringChanges' { foreach($n in 3,4,5,7){ $record.Repeats[$n-1]=$record.Repeats[$n-1] -replace ';1;Ok$',';2;Ok' } }
+        'ThirdTry' { $record.Repeats[3]='4;Idle;70;3;Ok' }
         'Left' { $record.Repeats[4]='5;Settings;70;1;Left1' } 'Short' { $record.Repeats=@($cuts[0..22]) } }
     $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
-    if($case -eq 'Good'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Power cut cycle not accepted' } }
+    if($case -in 'Good','EverySecond','IdleStartedLate'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Power cut cycle not accepted' } }
     else { Assert-ProvisioningBlock $cycle 'Incomplete power cut verification'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Power cut failure skipped rollback' } }
 }
-Write-Output 'PASS five power cut evidence cases'
-$setupFacts=@('Opened','Unlocked','RecommendedBack','StartupOff','StartupBack','RestoreBack','Closed','StarterRefuses','PlantControl','PlantIgnored','DriveNo','DriveYes','TweakYes','LeftOpen','AfterUnlocked','AfterKept','AfterClosed','AfterBack','AfterHealth' |
-    ForEach-Object { "Setup$_=1" }) + 'SetupRecommendedCount=20','SetupRecommendedOn=20','SetupAskDone=1' + @(foreach($set in 'Light','Medium','Heavy'){
-    foreach($fact in 'Answer=1','Count=12','On=12','Extra=0','Settings=1','Health=1','Back=1'){ "SetupHome$set$fact" }; foreach($fact in 'Count=9','On=9','Back=9','Health=1'){ "AdminBulk$set$fact" } })
-foreach($case in 'Good','NoControl','PlantLoaded','WrongAnswer','AdminWithoutYes','LevelNotBack','StarterMissed','DriveSilent','Leftovers','DowngradeAccepted','NotKept','NoFacts','Short') {
+Write-Output 'PASS eight power cut evidence cases'
+$levelFacts=@(foreach($state in 'Before','Light','Medium','Heavy','After'){ foreach($fact in 'Count=130','MiB=2000','TotalMiB=8191','Cpu=0','CpuLow=0','CpuHigh=90','Health=1'){ "UserIdle$state$fact" } }) +
+    @(foreach($state in 'Light','Medium','Heavy','After'){ "UserLevel${state}Settings=9"; foreach($side in 'User','Admin'){ "${side}Level${state}Count=9"; "${side}Level${state}On=9" } })
+$levelStages=@('TweakIdle=8040')+@(1..4 | ForEach-Object { 'TweakLevel=8040','AdminLevel=8040','TweakIdle=8040' })
+foreach($case in 'Good','NoSample','NoCpu','NotOn','NoSettings','Unhealthy','Short') {
     $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
-    $record.Scope='SetupOnly'; $record.Setup=@($setupSteps); $record.Tweaks=@($setupStages | ForEach-Object { "$_=8040" }); $record.Activity30=$setupFacts
+    $record.Scope='LevelsOnly'; $record.Tweaks=$levelStages; $record.Activity30=$levelFacts
+    switch($case){ 'NoSample' { $record.Activity30=$levelFacts -cne 'UserIdleMediumCount=130' } 'NoCpu' { $record.Activity30=$levelFacts -cne 'UserIdleAfterCpu=0' }
+        'NotOn' { $record.Activity30=$levelFacts -creplace '^AdminLevelHeavyOn=9$','AdminLevelHeavyOn=8' } 'NoSettings' { $record.Activity30=$levelFacts -creplace '^UserLevelLightSettings=9$','UserLevelLightSettings=0' }
+        'Unhealthy' { $record.Activity30=$levelFacts -creplace '^UserIdleHeavyHealth=1$','UserIdleHeavyHealth=0' } 'Short' { $record.Tweaks=$levelStages[0..9] } }
+    $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
+    if($case -eq 'Good'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Level measurement not accepted' } }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete level measurement'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Level failure skipped rollback' } }
+}
+Write-Output 'PASS seven level measurement cases'
+$chaosFacts=@('UserShellBase=15','UserShellEnd=15','UserChaosHealth=1','UserChaosSettings=1','UserHarm=8','AdminHarm=9') +
+    @(foreach($side in 'User','Admin'){ foreach($fact in 'ChaosRounds=8','ChaosSteps=300','ChaosCount=90','ChaosBack=90','HarmFail=0'){ "$side$fact" } })
+$chaosStages=@(1..8 | ForEach-Object { 'TweakChaos=8040','AdminChaos=8040' })+@('TweakChaosEnd=8040','AdminChaosEnd=8040','TweakHarm=8040','AdminHarm=8040','TweakChaosDone=8040')
+foreach($case in 'Good','NotBack','Settings','FewSteps','Damage','Skipped','Desktop','NoCut','Short') {
+    $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
+    $record.Scope='ChaosOnly'; $record.Tweaks=$chaosStages; $record.Activity30=$chaosFacts; $record.PowerCuts=2
+    switch($case){ 'NotBack' { $record.Activity30=$chaosFacts -creplace '^AdminChaosBack=90$','AdminChaosBack=89' } 'Settings' { $record.Activity30=$chaosFacts -cne 'UserChaosSettings=1' }
+        'FewSteps' { $record.Activity30=$chaosFacts -creplace '^UserChaosSteps=300$','UserChaosSteps=12' } 'Damage' { $record.Activity30=$chaosFacts -creplace '^AdminHarmFail=0$','AdminHarmFail=1' }
+        'Skipped' { $record.Activity30=$chaosFacts -creplace '^UserHarm=8$','UserHarm=7' } 'Desktop' { $record.Activity30=$chaosFacts -creplace '^UserShellEnd=15$','UserShellEnd=11' }
+        'NoCut' { $record.PowerCuts=1 } 'Short' { $record.Tweaks=$chaosStages[0..19] } }
+    $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
+    if($case -eq 'Good'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Chaos evidence not accepted' } }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete chaos evidence'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Chaos failure skipped rollback' } }
+}
+Write-Output 'PASS nine chaos evidence cases'
+$wideFacts=$chaosFacts+'UserChaosHigh=8','UserChaosTried=8','AdminChaosHigh=40','AdminChaosTried=38'
+$wideStages=@('TweakChaosWide=8040','AdminChaosWide=8040')+@($chaosStages | Select-Object -Skip 2)
+foreach($case in 'Good','NotBack','FewTried','NoneFound','NotWide','NoCut','Damage') {
+    $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
+    $record.Scope='ChaosAllOnly'; $record.Tweaks=$wideStages; $record.Activity30=$wideFacts; $record.PowerCuts=2
+    switch($case){ 'NotBack' { $record.Activity30=$wideFacts -creplace '^AdminChaosBack=90$','AdminChaosBack=89' } 'FewTried' { $record.Activity30=$wideFacts -creplace '^AdminChaosTried=38$','AdminChaosTried=12' }
+        'NoneFound' { $record.Activity30=$wideFacts -creplace '^AdminChaos(High|Tried)=\d+$','AdminChaos$1=0' } 'NotWide' { $record.Tweaks=$chaosStages } 'Damage' { $record.Activity30=$wideFacts -creplace '^AdminHarm=9$','AdminHarm=8' } 'NoCut' { $record.PowerCuts=1 } }
+    $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
+    if($case -eq 'Good'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw 'Wide chaos evidence not accepted' } }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete chaos evidence'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Wide chaos failure skipped rollback' } }
+}
+Write-Output 'PASS seven wide chaos evidence cases'
+$dayFacts=@('UserShellBase=15','UserDayBase=2047','UserDayRounds=5','UserDayLost=0','UserDaySick=0','UserChaosSettings=1','UserLevelLightSettings=11','UserLevelMediumSettings=20','UserLevelHeavySettings=30')+
+    @(foreach($side in 'User','Admin'){ "${side}ChaosCount=90"; "${side}ChaosBack=90"; foreach($level in 'Light','Medium','Heavy','After'){ "${side}Level${level}Count=20"; "${side}Level${level}On=20" } })
+$clickFacts=@(foreach($side in 'User','Admin'){ foreach($level in 'Light','Medium','Heavy','After'){ "${side}Level${level}Page=1" } })+'UserOpenCount=50','UserOpenFailed=0'
+function Get-MixFacts([int]$Rounds) { 'UserMixSettings=40','UserMixSettingsBack=40','UserMixShellLost=0'; foreach($side in 'User','Admin'){ "${side}MixRounds=$Rounds"; "${side}MixCount=310"; "${side}MixOn=300"; "${side}MixRefused=4"; "${side}MixTaken=6"; "${side}MixWrong=0"; "${side}MixKept=300"; "${side}MixBack=300"; "${side}MixHealthLost=0" } }
+$roundFacts=@{
+    DailyOnly=$dayFacts+$clickFacts
+    MixOnly=@('UserShellBase=15')+@(Get-MixFacts 12)
+    TenOnly=@($dayFacts -cne 'UserDayRounds=5')+'UserDayRounds=5'
+    ClockOnly=@($dayFacts -cne 'UserDayRounds=5')+'UserDayRounds=5'
+    FullOnly=@($dayFacts -cne 'AdminLevelHeavyOn=20')+'AdminLevelHeavyOn=14'
+    BrokenOnly=$dayFacts+'UserOpenCount=50','UserOpenFailed=0'
+    OtherOnly=$dayFacts+@('UserChaosHigh=7','UserChaosTried=6','AdminChaosHigh=40','AdminChaosTried=35')+@(foreach($side in 'User','Admin'){ "${side}ChaosRounds=2"; "${side}ChaosSteps=100" })
+    RescueOnly=$dayFacts+@('UserOpenCount=50','UserOpenFailed=0','UserChaosHigh=7','UserChaosTried=6','AdminChaosHigh=40','AdminChaosTried=35')+@(foreach($side in 'User','Admin'){ "${side}ChaosRounds=2"; "${side}ChaosSteps=100" })
+    AllOnly=$dayFacts+@(Get-MixFacts 2)+@('UserShellEnd=15','UserChaosHealth=1','UserHarm=8','AdminHarm=9','UserChaosHigh=7','UserChaosTried=6','AdminChaosHigh=40','AdminChaosTried=35')+@(foreach($side in 'User','Admin'){ "${side}ChaosRounds=4"; "${side}ChaosSteps=230"; "${side}HarmFail=0" })
+}
+$wreckFacts=@('UserShellBase=15','UserDayBase=2047','UserDayRounds=2','UserDayLost=0','UserDaySick=0','UserOpenCount=50','UserOpenFailed=0','UserChaosSettings=1')+
+    @(foreach($side in 'User','Admin'){ "${side}AllCount=100"; "${side}AllOn=97"; "${side}AllRefused=3"; "${side}AllWrong=0"; "${side}AllHigh=25"; "${side}ChaosCount=120"; "${side}ChaosBack=120" })
+foreach($pair in @{BlastOnly=7;BootOnly=2;StripOnly=6;BlueOnly=7}.GetEnumerator()){ $roundFacts[$pair.Key]=$wreckFacts+@(foreach($side in 'User','Admin'){ "${side}AllRounds=$($pair.Value)" }) }
+$roundFacts.StripOnly+=@(foreach($side in 'User','Admin'){ "${side}OnceDone=8"; "${side}AfterOnce=1" })
+$roundCases=@(
+    @('BlastOnly','Good'),@('BlastOnly','NoCut'),@('BlastOnly','AdminAllWrong=0','AdminAllWrong=1'),@('BlastOnly','AdminChaosBack=120','AdminChaosBack=119'),@('BlastOnly','Bad','Undone:Files'),@('BlastOnly','AdminAllOn=97','AdminAllOn=60'),
+    @('BootOnly','Good'),@('BootOnly','NoCut'),@('BootOnly','Bad','All:Safe'),@('BootOnly','Bad','Undone:System'),@('BootOnly','AdminAllHigh=25','AdminAllHigh=2'),@('BootOnly','UserDayLost=0','UserDayLost=1'),
+    @('StripOnly','Good'),@('StripOnly','NoCut'),@('StripOnly','AdminOnceDone=8','AdminOnceDone=0'),@('StripOnly','AdminAfterOnce=1','AdminAfterOnce=0'),@('StripOnly','Bad','Undone:Image'),@('StripOnly','Short'),
+    @('BlueOnly','Good'),@('BlueOnly','Bad','B4:Crashed'),@('BlueOnly','Missing','B6:Crashed'),@('BlueOnly','UserAllRounds=7','UserAllRounds=6'),@('BlueOnly','UserOpenFailed=0','UserOpenFailed=1'),@('BlueOnly','UserChaosSettings=1','UserChaosSettings=0'),
+    @('DailyOnly','Good'),@('DailyOnly','UserDayLost=0','UserDayLost=1'),@('DailyOnly','AdminLevelHeavyPage=1','AdminLevelHeavyPage=0'),@('DailyOnly','UserOpenFailed=0','UserOpenFailed=1'),@('DailyOnly','AdminChaosBack=90','AdminChaosBack=89'),
+    @('DailyOnly','AdminLevelMediumOn=20','AdminLevelMediumOn=19'),@('DailyOnly','NoStep'),@('DailyOnly','Short'),@('DailyOnly','UserDayBase=2047','UserDayBase=1023'),
+    @('MixOnly','Good'),@('MixOnly','AdminMixKept=300','AdminMixKept=299'),@('MixOnly','UserMixBack=300','UserMixBack=299'),@('MixOnly','AdminMixWrong=0','AdminMixWrong=1'),@('MixOnly','UserMixSettingsBack=40','UserMixSettingsBack=39'),
+    @('MixOnly','UserMixShellLost=0','UserMixShellLost=1'),@('MixOnly','AdminMixRefused=4','AdminMixRefused=3'),@('MixOnly','Short'),
+    @('AllOnly','Good'),@('AllOnly','NoCut'),@('AllOnly','AdminHarmFail=0','AdminHarmFail=1'),@('AllOnly','UserShellEnd=15','UserShellEnd=7'),@('AllOnly','AdminChaosTried=35','AdminChaosTried=3'),@('AllOnly','UserChaosSettings=1','UserChaosSettings=0'),@('AllOnly','Short'),
+    @('RescueOnly','Good'),@('RescueOnly','Bad','Heavy:Files'),@('RescueOnly','Bad','Undone:System'),@('RescueOnly','Bad','Chaos:Safe'),@('RescueOnly','Bad','First:Recovery'),@('RescueOnly','Missing','Chaos:Image'),@('RescueOnly','Missing','Heavy:Safe'),
+    @('RescueOnly','UserDayLost=0','UserDayLost=1'),@('RescueOnly','AdminChaosTried=35','AdminChaosTried=2'),@('RescueOnly','UserOpenFailed=0','UserOpenFailed=1'),@('RescueOnly','Short'),
+    @('TenOnly','Good'),@('TenOnly','Bad','On7:Same'),@('TenOnly','Missing','Off10:Same'),@('TenOnly','AdminChaosBack=90','AdminChaosBack=89'),@('TenOnly','Short'),
+    @('ClockOnly','Good'),@('ClockOnly','Bad','Back:Clock'),@('ClockOnly','UserDayLost=0','UserDayLost=1'),@('ClockOnly','UserDayRounds=5','UserDayRounds=4'),@('ClockOnly','Short'),
+    @('FullOnly','Good'),@('FullOnly','Bad','On:Full'),@('FullOnly','AdminLevelAfterOn=20','AdminLevelAfterOn=19'),@('FullOnly','UserChaosBack=90','UserChaosBack=89'),@('FullOnly','AdminLevelHeavyOn=14','AdminLevelHeavyOn=0'),
+    @('BrokenOnly','Good'),@('BrokenOnly','Bad','Records:Kept'),@('BrokenOnly','Missing','Records:Broken'),@('BrokenOnly','UserOpenFailed=0','UserOpenFailed=1'),@('BrokenOnly','UserChaosSettings=1','UserChaosSettings=0'),
+    @('OtherOnly','Good'),@('OtherOnly','Bad','Heavy:Desktop'),@('OtherOnly','Bad','Chaos:Clean'),@('OtherOnly','Missing','First:Back'),@('OtherOnly','UserDaySick=0','UserDaySick=1'),@('OtherOnly','Short'))
+foreach($case in $roundCases) {
+    $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
+    $plan=@(Get-LabRound $case[0])
+    $record.Scope=$case[0]; $record.Activity30=@($roundFacts[$case[0]]); $record.PowerCuts=@($plan -clike 'Cut:*').Count
+    $record.Looks=@($plan | ForEach-Object { Get-LabStepFacts $_ } | ForEach-Object { "$_=1" })
+    if($case[1] -cin 'Bad','Missing' -and $record.Looks -cnotcontains "$($case[2])=1"){ throw "Unknown fact $($case[2])" }
+    $record.Tweaks=@($plan | Where-Object { $_ -cnotmatch $labHostStep } | ForEach-Object { "$_=8040" })
+    $record.Steps=@($plan -clike 'Keep:*' | ForEach-Object { $_.Substring(5) })
+    switch($case[1]){ 'Good' { } 'NoStep' { $record.Steps=@('Light') } 'Short' { $record.Tweaks=@($record.Tweaks | Select-Object -SkipLast 1) } 'NoCut' { $record.PowerCuts=1 } 'Bad' { $record.Looks=@($record.Looks -creplace "^$($case[2])=1$","$($case[2])=0") } 'Missing' { $record.Looks=@($record.Looks -cne "$($case[2])=1") }
+        default { if($record.Activity30 -cnotcontains $case[1]){ throw "Unknown fact $($case[1])" }; $record.Activity30=@($record.Activity30 | ForEach-Object { if($_ -ceq $case[1]){ $case[2] } else { $_ } }) } }
+    $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
+    if($case[1] -eq 'Good'){ & $cycle; if($record.Outcome -cne 'DesktopCycleVerified'){ throw "$($case[0]) evidence not accepted" } }
+    else { Assert-ProvisioningBlock $cycle 'Incomplete round'; if($record.Rollback -cne 'BaselineVerified'){ throw 'Round failure skipped rollback' } }
+}
+Write-Output "PASS $($roundCases.Count) cases of the owner's rounds"
+# Every stage of a round must be known to the guest side, and every reading must pass the filter.
+$known=(Get-Content -LiteralPath "$PSScriptRoot/Software.ps1" -Raw),(Get-Content -LiteralPath "$PSScriptRoot/Probe/Program.cs" -Raw)
+# Every round has its switch, every step is known, and no fact is asked for twice under one name.
+$switches=(Get-Command "$PSScriptRoot/Invoke-DisposableVM.ps1").Parameters.Keys
+foreach($round in $labRounds){
+    $plan=@(Get-LabRound $round); $facts=@($plan | ForEach-Object { Get-LabStepFacts $_ })
+    if($switches -cnotcontains $round -or !$roundFacts[$round] -or @($facts | Sort-Object -Unique).Count -ne $facts.Count){ throw "Round $round is incomplete" } }
+Write-Output "PASS $($labRounds.Count) rounds with switch, facts and evidence"
+foreach($stage in $labRounds | ForEach-Object { Get-LabRound $_ } | Where-Object { $_ -cnotmatch $labHostStep } | Sort-Object -Unique){
+    if(!$known[0].Contains("'$stage'") -or !$known[1].Contains("`"$stage`"")){ throw "Unknown stage $stage" } }
+$filter=[regex]::Match("$metrics30","'(\^\(\(Before[^']+)'").Groups[1].Value
+foreach($line in $roundFacts.Values | ForEach-Object { $_ }){ if(($line -split '=')[0] -cnotmatch $filter){ throw "Filtered reading $line" } }
+Write-Output 'PASS stages and readings of the rounds'
+$setupFacts=@('Opened','Unlocked','RecommendedBack','StartupOff','StartupBack','RestoreBack','Closed','StarterRefuses','PlantControl','PlantIgnored','DriveNo','DriveYes','TweakYes','OptimizeYes','OptimizeSaved','TaskOff','TaskKept','TaskQuiet','TaskBack','TaskStarts','RemovalSafe','CutSafe','CutBack','CutHealth','CutPending','CutShown','UpdateOld','UpdateNow','UpdateDone','LeftOpen','AfterUnlocked','AfterKept','AfterClosed','AfterBack','AfterHealth' |
+    ForEach-Object { "Setup$_=1" }) + 'SetupRecommendedCount=20','SetupRecommendedOn=20','SetupAskDone=1','SetupLookBattery=0','SetupLookCount=4','SetupLookOn=4','SetupLookKept=4','SetupLookBack=4','SetupAppsCount=2','SetupAppsGone=2','SetupAppsStayed=2','SetupAppsBack=2',
+    'SetupRemovalKills=8','SetupRemovalPending=6','SetupRemovalAbsent=3','SetupRemovalKinds=2','SetupRemovalShown=2','SetupUpdateServed=2' + @(foreach($set in 'Light','Medium','Heavy'){
+    foreach($fact in 'Answer=1','Count=12','On=12','Extra=0','Settings=1','Health=1','Back=1'){ "SetupHome$set$fact" }; foreach($fact in 'Count=9','On=9','Back=9','Health=1'){ "AdminBulk$set$fact" } })
+foreach($case in 'Good','NoControl','PlantLoaded','WrongAnswer','AdminWithoutYes','LevelNotBack','StarterMissed','DriveSilent','Leftovers','DowngradeAccepted','NotKept','NotOptimized','LookLost','LookMissing','AppCameBack','AppNotRestored','StartedAnyway','NeverStarted','RemovalLost','NothingInterrupted','RestoreHidden','NoCut','CutHidden','OldSilent','NobodyAsked','NoFacts','Short') {
+    $record=[ordered]@{}; foreach($key in $tweakRecord.Keys){ $record[$key]=$tweakRecord[$key] }
+    $record.PowerCuts=1; $record.Scope='SetupOnly'; $record.Setup=@($setupSteps); $record.Tweaks=@($setupStages | ForEach-Object { "$_=8040" }); $record.Activity30=$setupFacts
     switch($case){
         'NoControl' { $record.Activity30=$setupFacts -creplace '^SetupPlantControl=1$','SetupPlantControl=0' }
         'PlantLoaded' { $record.Activity30=$setupFacts -creplace '^SetupPlantIgnored=1$','SetupPlantIgnored=0' }
@@ -401,6 +529,20 @@ foreach($case in 'Good','NoControl','PlantLoaded','WrongAnswer','AdminWithoutYes
         'Leftovers' { $record.Setup[4]='Remove=Leftovers' }
         'DowngradeAccepted' { $record.Setup[3]='Downgrade=Exit0' }
         'NotKept' { $record.Activity30=$setupFacts -creplace '^SetupAfterKept=1$','SetupAfterKept=0' }
+        'NotOptimized' { $record.Activity30=$setupFacts -creplace '^SetupOptimizeSaved=1$','SetupOptimizeSaved=0' }
+        'LookLost' { $record.Activity30=$setupFacts -creplace '^SetupLookKept=4$','SetupLookKept=3' }
+        'LookMissing' { $record.Activity30=$setupFacts -creplace '^SetupLook(Count|On|Kept|Back)=4$','SetupLook$1=3' }
+        'AppCameBack' { $record.Activity30=$setupFacts -creplace '^SetupAppsStayed=2$','SetupAppsStayed=1' }
+        'AppNotRestored' { $record.Activity30=$setupFacts -creplace '^SetupAppsBack=2$','SetupAppsBack=1' }
+        'StartedAnyway' { $record.Activity30=$setupFacts -creplace '^SetupTaskQuiet=1$','SetupTaskQuiet=0' }
+        'NeverStarted' { $record.Activity30=$setupFacts -creplace '^SetupTaskStarts=1$','SetupTaskStarts=0' }
+        'RemovalLost' { $record.Activity30=$setupFacts -creplace '^SetupRemovalSafe=1$','SetupRemovalSafe=0' }
+        'NothingInterrupted' { $record.Activity30=$setupFacts -creplace '^SetupRemoval(Pending|Absent|Kinds|Shown)=\d$','SetupRemoval$1=0' }
+        'RestoreHidden' { $record.Activity30=$setupFacts -creplace '^SetupRemovalShown=2$','SetupRemovalShown=1' }
+        'NoCut' { $record.PowerCuts=0 }
+        'CutHidden' { $record.Activity30=$setupFacts -creplace '^SetupCutShown=1$','SetupCutShown=0' }
+        'OldSilent' { $record.Activity30=$setupFacts -creplace '^SetupUpdateOld=1$','SetupUpdateOld=0' }
+        'NobodyAsked' { $record.Activity30=$setupFacts -creplace '^SetupUpdateServed=2$','SetupUpdateServed=0' }
         'NoFacts' { $record.Activity30=@() }
         'Short' { $record.Tweaks=$record.Tweaks[0..4] } }
     $cycle={ Invoke-LabCycle $record { '10.0.26200' } { [guid]::NewGuid() } { 'RegisteredUpgradedRemovedRecovered' } { '10.0.26200' } }
@@ -410,7 +552,7 @@ foreach($case in 'Good','NoControl','PlantLoaded','WrongAnswer','AdminWithoutYes
 # Every fact the probe writes must pass the filter of the host, or a passed step would look like a missing one.
 $filter=[regex]::Match((Get-Content -LiteralPath "$PSScriptRoot/Activity.ps1" -Raw),"-cmatch '(\^\(\(Before[^']+)'").Groups[1].Value
 if(!$filter -or @($setupFacts | Where-Object { ($_ -split '=')[0] -cnotmatch $filter }).Count){ throw 'The host filter drops installer facts' }
-Write-Output 'PASS thirteen installer evidence cases'
+Write-Output 'PASS twenty-seven installer evidence cases'
 $there=[pscustomobject]@{ Files=@('a|1','b|2'); Folder=$true; Shortcut=$true; Versions=@('0.40.0'); Open=0 }
 $gone=[pscustomobject]@{ Files=@(); Folder=$false; Shortcut=$false; Versions=@(); Open=0 }
 foreach($case in @(@($there,0,'Installed',@{}),@($there,3010,'Installed',@{}),@($there,1603,'Exit1603',@{}),@($there,1603,'Refused',@{Refused=$true}),@($there,0,'Exit0',@{Refused=$true}),@($there,1618,'Exit1618',@{}),
@@ -420,7 +562,9 @@ foreach($case in @(@($there,0,'Installed',@{}),@($there,3010,'Installed',@{}),@(
 }
 $there.Versions=@('0.0.1'); if((Get-LabSetupResult $there 0 @('a|1','b|2') '0.40.0') -cne 'WrongVersion'){ throw 'Old version accepted' }
 $there.Versions=@('0.40.0'); if((Get-LabSetupResult $there 0 @('a|1','b|3') '0.40.0') -cne 'WrongFiles'){ throw 'Changed file accepted' }
-Write-Output 'PASS eleven setup results'
+$there.Files=@('b|2','a|1'); if((Get-LabSetupResult $there 0 @('a|1','b|2') '0.40.0') -cne 'Installed'){ throw 'Order of the files counted' }
+foreach($bad in @(@('a|1'),@('a|1','b|2','c|3'),@('a|1','b|2','b|2'),@('A|1','b|2'))){ $there.Files=$bad; if((Get-LabSetupResult $there 0 @('a|1','b|2') '0.40.0') -cne 'WrongFiles'){ throw "Accepted $bad" } }
+Write-Output 'PASS sixteen setup results'
 $work=Join-Path ([IO.Path]::GetTempPath()) "DaDebloater11-lab-$([guid]::NewGuid().ToString('N'))"
 try {
     # A synthetic disk folder: a whole hive, an unfinished one and a damaged one.
@@ -437,18 +581,23 @@ try {
     Add-Type -AssemblyName System.Drawing.Common -ErrorAction SilentlyContinue
     $stream=[IO.MemoryStream]::new($picture); $image=[Drawing.Bitmap]::new($stream)
     try { if($image.Width -ne 2 -or $image.GetPixel(0,0).R -lt 240 -or $image.GetPixel(0,0).B -ne 0 -or $image.GetPixel(0,1).B -lt 240){ throw 'The screen file shows wrong colors' } } finally { $image.Dispose(); $stream.Dispose() }
+    if ((Remove-LabLength ([byte[]](0,0,0,6,7,8))) -join ',' -cne '7,8' -or (Remove-LabLength ([byte[]](0,0,0,5,7,8))) -join ',' -cne '0,0,0,5,7,8') { throw 'Screen length header' }
     Assert-ProvisioningBlock { ConvertTo-LabBitmap ([byte[]]::new(7)) 2 2 } 'Unexpected screen size'
     $notes=@(Get-LabHostEvents @([pscustomobject]@{Id=18590;Message="Guest ABC-1 stop code 0x7B`nmore"},[pscustomobject]@{Id=1;Message='Other machine'}) 'abc-1')
     if(@($notes).Count -ne 1 -or $notes[0] -cne 'event 18590 Guest ABC-1 stop code 0x7B'){ throw 'Unexpected Hyper-V notes' }
     Write-Output 'PASS start failure evidence from a synthetic disk, screen and host log'
     foreach($i in 1..100){ "$i" | Set-Content "$work/set/App/f$i.dll" }; 'x' | Set-Content "$work/set/App/DaDebloater11.Admin.exe"
-    $new="$work/set/DaDebloater11-0.40.0-preview-x64-Setup-Unsigned.msi"; $old="$work/set/DaDebloater11-0.0.1-x64-Setup-LabOnly.msi"
+    $new="$work/set/DaDebloater11-1.0.0-x64-Setup-Unsigned.msi"; $old="$work/set/DaDebloater11-0.0.1-x64-Setup-LabOnly.msi"
     'new' | Set-Content $new; 'old' | Set-Content $old
     $a=(Get-FileHash $new).Hash; $b=(Get-FileHash $old).Hash
     $found=Confirm-LabSetup "$work/set" $a $b
-    if($found.Version -cne '0.40.0' -or $found.Files.Count -ne 101){ throw 'Installer pair not read' }
+    if($found.Version -cne '1.0.0' -or $found.Files.Count -ne 101){ throw 'Installer pair not read' }
     Assert-ProvisioningBlock { Confirm-LabSetup "$work/set" $b $a } 'Installer digest mismatch'
     Assert-ProvisioningBlock { Confirm-LabSetup "$work/set" $a $a } 'Expected two pinned installer digests'
+    Assert-ProvisioningBlock { Confirm-LabPublished $new } 'Not the published 0.39'
+    Assert-ProvisioningBlock { Confirm-LabPublished "$work/set/none.exe" } 'Save the published'
+    # The probe and the host must mean the same file.
+    if(!(Get-Content -LiteralPath "$PSScriptRoot/Probe/SetupProbe.cs" -Raw).Contains("`"$publishedDigest`"")){ throw 'The probe expects another 0.39' }
     Remove-Item -LiteralPath $old
     Assert-ProvisioningBlock { Confirm-LabSetup "$work/set" $a $b } 'Expected one installer'
     Write-Output 'PASS installer pair identity'

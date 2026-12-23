@@ -1,12 +1,12 @@
 # Action and observation catalog
 
-## 0.40 local preview
+## 1.0.0
 
 Administrator options work in the installed app only. The EXE and ZIP show them.
 
 Your drives on Tools is not a tweak and has no Undo. Analyze all only reads. Optimize all asks first, then Windows trims SSDs and defragments hard drives.
 
-Light, Medium and Heavy on Home select 11, 24 and 50 settings plus 51, 132 and 231 tweaks. Home skips tweaks that are already on, not on this PC, locked, or look changes when those are off. A preset never ticks a High risk option, an action without Undo or a personal taste. Heavy holds a few options for NVIDIA and AMD drivers, shown only with that card. Another 66 administrator options are listed next to Heavy, unticked, because each costs a feature, comfort or protection (TweakCatalog.Optional). High-risk ones ask again. Core/Annoyances.cs names the low-risk tweaks that Basic settings also shows as Interruptions.
+Light, Medium and Heavy on Home select 11, 24 and 50 settings plus 51, 132 and 229 tweaks. Home skips tweaks that are already on, not on this PC, locked, or look changes when those are off. A preset never ticks a High risk option, an action without Undo or a personal taste. Heavy holds a few options for NVIDIA and AMD drivers, shown only with that card. Another 67 administrator options are listed next to Heavy, unticked, because each costs a feature, comfort or protection (TweakCatalog.Optional). High-risk ones ask again. Core/Annoyances.cs names the low-risk tweaks that Basic settings also shows as Interruptions.
 
 All tweaks options are listed with risk, preset and effect in [the comparison](docs/debloat-comparison.md#all-tweaks). Core/TweakCatalog.cs, TweakExtras.cs and TweakChoices.cs are the source, and Core/OneWay.cs for actions without Undo.
 

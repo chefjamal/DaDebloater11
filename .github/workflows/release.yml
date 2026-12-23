@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag, for example v0.40.0-preview'
+        description: 'Existing release tag, for example v1.0.0'
         required: true
       sign:
         description: 'Sign with SignPath (requires an approved SignPath project)'
@@ -34,7 +34,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
-          if ($env:TAG -cnotmatch '^v\d+\.\d+\.\d+-preview$' -or $env:TAG -cne "v$version") { throw "Tag $env:TAG does not match version $version" }
+          if ($env:TAG -cnotmatch '^v\d+\.\d+\.\d+(-preview)?$' -or $env:TAG -cne "v$version") { throw "Tag $env:TAG does not match version $version" }
           "VERSION=$version" | Add-Content $env:GITHUB_ENV
       - run: dotnet restore --locked-mode
       - run: ./Release/Test-Release.ps1

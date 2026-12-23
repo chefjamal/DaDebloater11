@@ -1,5 +1,9 @@
 # Public preview handoff
 
+The version is 1.0.0. Parts below still say 0.40 for the same work. The README download links point to v1.0.0.
+
+`ITweakHost.SaveToDisk` runs before a saved original is removed. `RegistryDisk.SaveSystem` flushes SYSTEM, SOFTWARE, the boot store and the system drive for kinds that are changed through Windows tools. Game recording and background capture are one option now, and Windows/LiveDesktop.cs tells the running desktop about changed animation, mouse and window values.
+
 ## 0.40 local handoff
 
 Unlocked local build: the owner runs `dotnet build Desktop -c Release --no-restore -p:LabAdmin=true`, so administrator options work there. The public ZIP, MSIX and EXE stay locked and Package.ps1 refuses that flag. The installer carries administrator options by owner decision. Build Release again without it before packaging. TweakCatalog.Optional holds 66 administrator options that Heavy lists unticked. Another 117 are in no level: opposites, one-of-many choices such as DNS, extras such as Hyper-V, and options that take away protection.

@@ -30,7 +30,6 @@ public static partial class TweakCatalog
 
         group="Performance";
         yield return T("GameModeAuto","Let Game Mode turn on by itself","Windows favors the game you play. Game Mode itself is under Settings.",Low,2,U(@"Software\Microsoft\GameBar","AllowAutoGameMode",1));
-        yield return T("GameCapture","Turn off background capture","Game Bar stops recording screenshots and clips for your account.",Low,3,U(CV+@"\GameDVR","AppCaptureEnabled",0));
         yield return T("GameBarTips","No Game Bar tips","Hides the panel that opens with a game.",Low,1,U(@"Software\Microsoft\GameBar","ShowStartupPanel",0));
         yield return T("MenuInstant","Open menus with no delay","Submenus open at once, which can feel jumpy.",Low,0,US(Desk,"MenuShowDelay","0"));
         yield return T("OldComposition","Turn off desktop composition policy","Ignored by most Windows 11 versions. Included for completeness.",Mid,0,U(@"Software\Microsoft\Windows\DWM","CompositionPolicy",0));

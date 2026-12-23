@@ -11,6 +11,12 @@ function ConvertTo-LabBitmap([byte[]]$Pixels,[int]$Width,[int]$Height) {
     $head[26]=1; $head[28]=16
     ,([byte[]]($head+$Pixels))
 }
+# WMI puts the length of the whole block, itself included, in front of the picture as four bytes, highest first.
+function Remove-LabLength([byte[]]$Block) {
+    $size=$Block.Length
+    if ($size -gt 4 -and $Block[0] -eq (($size -shr 24) -band 255) -and $Block[1] -eq (($size -shr 16) -band 255) -and $Block[2] -eq (($size -shr 8) -band 255) -and $Block[3] -eq ($size -band 255)) { return ,([byte[]]$Block[4..($size-1)]) }
+    ,$Block
+}
 # Shows the stop code or the repair screen while the guest is still on it.
 function Save-LabScreen([string]$Path) {
     try {
@@ -19,7 +25,13 @@ function Save-LabScreen([string]$Path) {
         $service=Get-CimInstance -Namespace $space -ClassName Msvm_VirtualSystemManagementService
         $shot=Invoke-CimMethod -InputObject $service -MethodName GetVirtualSystemThumbnailImage -Arguments @{ TargetSystem=$settings; WidthPixels=[uint16]1024; HeightPixels=[uint16]768 }
         if ($shot.ReturnValue -ne 0 -or !$shot.ImageData) { throw "Hyper-V answered $($shot.ReturnValue)" }
-        [IO.File]::WriteAllBytes($Path,(ConvertTo-LabBitmap $shot.ImageData 1024 768))
+        $pixels=Remove-LabLength ([byte[]]$shot.ImageData)
+        if ($pixels.Length -ne 1024*768*2) {
+            # Keep what Hyper-V sent, so the picture can still be worked out from its real size.
+            [IO.File]::WriteAllBytes("$Path.raw",$pixels)
+            throw "Hyper-V sent $($pixels.Length) bytes instead of $(1024*768*2). Kept as $(Split-Path $Path -Leaf).raw"
+        }
+        [IO.File]::WriteAllBytes($Path,(ConvertTo-LabBitmap $pixels 1024 768))
         Write-LabStage "  boot · Saved the guest screen as $(Split-Path $Path -Leaf)"
     } catch { Write-LabStage "  boot · screen: $($_.Exception.Message)" }
 }

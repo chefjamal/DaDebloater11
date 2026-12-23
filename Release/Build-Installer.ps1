@@ -8,7 +8,7 @@ Set-StrictMode -Version Latest
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $version=([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
-    if ($version -notmatch '^\d+\.\d+\.\d+-preview$') { throw 'Unexpected version' }
+    if ($version -notmatch '^\d+\.\d+\.\d+(-preview)?$') { throw 'Unexpected version' }
     $number=$version.Split('-')[0]
     $artifacts=[IO.Directory]::CreateDirectory((Join-Path $PWD 'artifacts'))
     if ($artifacts.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Redirected output' }

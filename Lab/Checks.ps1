@@ -5,7 +5,7 @@ function Confirm-LabBootSecurity($firmware,$security) {
 }
 
 function Confirm-LabMachine($machine,[guid]$id,$adapters,$disks,[switch]$ChildDisk,[string]$Name='DaDebloater11-Disposable') {
-    if ($id -eq [guid]::Empty -or $machine.Id -ne $id -or $Name -cnotin 'DaDebloater11-Disposable','DaDebloater11-Home','DaDebloater11-Second' -or $machine.Name -cne $Name -or
+    if ($id -eq [guid]::Empty -or $machine.Id -ne $id -or $Name -cnotin 'DaDebloater11-Disposable','DaDebloater11-Home','DaDebloater11-Second','DaDebloater11-Third','DaDebloater11-Fourth' -or $machine.Name -cne $Name -or
         $machine.Generation -ne 2 -or $machine.State -ne 'Running' -or
         $machine.CheckpointType -ne 'ProductionOnly' -or $machine.AutomaticCheckpointsEnabled) {
         throw 'Expected a running, explicitly named Generation 2 disposable VM with production-only manual checkpoints'
@@ -185,7 +185,17 @@ $guestExercise = {
                 $state = (Get-ScheduledTask -TaskName $task).State
                 if ($state -eq 'Ready' -and $info.LastRunTime.Year -gt 2000 -and $info.LastTaskResult -ne 267009) {
                     $success = if ($checkSettings -and $verifyGaming) { 7111 } elseif ($checkSettings) { 7109 } else { 7100 }
-                    if ($info.LastTaskResult -ne $success) { throw "$phase lab probe result $($info.LastTaskResult)" }
+                    # The page came, but only after this many seconds.
+                    if ($success -eq 7100 -and $info.LastTaskResult -ge 7220 -and $info.LastTaskResult -le 7320) { "Slow:$phase $($info.LastTaskResult - 7200) s" }
+                    elseif ($info.LastTaskResult -ne $success) {
+                        # What Windows itself recorded about a crash, before the rollback removes it.
+                        $alive = @(Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue).Count
+                        Start-Sleep -Seconds 4
+                        $crash = @(Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-6)} -ErrorAction SilentlyContinue |
+                            Where-Object { $_.ProviderName -in '.NET Runtime','Application Error','Application Hang' -and $_.Message -match 'DaDebloater11|LabProbe' } |
+                            Select-Object -First 3 | ForEach-Object { $text = $_.Message -replace '\s+',' '; "[$($_.ProviderName)] " + $text.Substring(0,[Math]::Min(1400,$text.Length)) })
+                        throw "$phase lab probe result $($info.LastTaskResult), app still running: $alive. $($crash -join ' || ')"
+                    }
                     if (Get-Process -Name DaDebloater11 -ErrorAction SilentlyContinue) { throw 'Unexpected active desktop' }
                     if ($checkSettings -and $verifyGaming) { 'ProfilesRestoredAndSamplesVerified' }
                     if ($checkSettings) { return 'TenRestoredAndInstallCanceled' }

@@ -13,7 +13,7 @@ namespace LabProbe;
 // Called only after guest marker, location, user, session and token checks.
 internal static class ReleaseProbe
 {
-    static ActivitySnapshot Sample()
+    internal static ActivitySnapshot Sample()
     {
         var meter=new WindowsScanner.LiveMeter();
         return WindowsScanner.WithContext(WorkloadSampler.Run(()=>Task.Run(meter.Read),Task.Delay,_=>{},default).GetAwaiter().GetResult());
@@ -24,7 +24,7 @@ internal static class ReleaseProbe
         "SubscribedContent-338389Enabled",null) switch {null=>-1,int n=>n,_=>throw new InvalidDataException()};
 
     // Fixed, reviewed families only. Low-impact inbox apps first so a clean guest always has a target.
-    static readonly string[] RemovalTargets = [
+    internal static readonly string[] RemovalTargets = [
         "Microsoft.BingNews_8wekyb3d8bbwe", "Microsoft.BingWeather_8wekyb3d8bbwe", "Microsoft.Getstarted_8wekyb3d8bbwe",
         "Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe", "Microsoft.WindowsAlarms_8wekyb3d8bbwe",
         "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe", "Microsoft.ZuneVideo_8wekyb3d8bbwe"];

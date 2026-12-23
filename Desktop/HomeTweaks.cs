@@ -156,7 +156,11 @@ public partial class MainWindow
                 if(keys.Length>0 && (home || saved.Length>0)) PersonalSettings.SaveHomeTweaks(home ? saved.Union(keys) : saved.Except(keys));
                 // Undo first. A choice that replaces another one can only be read after that.
                 foreach(var row in job.Rows.Where(r=>!r.Tweak.Admin).OrderByDescending(r=>r.On))
-                    try { job.Left+=PersonalSettings.ApplyTweak(row.Plan ?? PersonalSettings.InspectTweak(row.Tweak)!); }
+                    try
+                    {
+                        var now=PersonalSettings.InspectTweak(row.Tweak)!;
+                        job.Left+=PersonalSettings.ApplyTweak(row.Plan is { } seen && !seen.SameChange(now) ? seen : now);
+                    }
                     catch(Exception ex) when(ex is not OutOfMemoryException) { }
                 PersonalSettings.AnnounceSettings();
             });

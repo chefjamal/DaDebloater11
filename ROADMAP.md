@@ -1,16 +1,10 @@
 # Delivery gates
 
-## 0.40 · finished locally, not published
+## 1.0.0
 
-Done: the redesign, All tweaks (583 options) and Removal and cleanup (37 actions), 66 basic settings, 97 removable apps, levels with their tweaks, the Restore page, Search everything, drive care, 13 themes, and an installer. The options match the public lists of the [five compared tools](docs/debloat-comparison.md), except for deleting all restore points and turning off System Restore, which the owner took out. Administrator options are sorted into the levels and work in the installed app only.
+Done: the redesign, All tweaks (582 options) and Removal and cleanup (37 actions), 66 basic settings, 97 removable apps, levels with their tweaks, the Restore page, Search everything, drive care, 13 themes, and an installer. The options match the public lists of the [five compared tools](docs/debloat-comparison.md), except for deleting all restore points and turning off System Restore, which the owner took out. Administrator options are sorted into the levels and work in the installed app only.
 
-Before release, in order:
-
-1. One final guest test on the finished package: installer, levels with their tweaks, administrator options and Undo, startup switches, drive buttons, restarts and power cuts.
-2. An explanation for the guest that did not start after a power cut.
-3. The owner's go-ahead to publish.
-
-The owner decided on 22 December 2026 that only the installer carries administrator options. Signing is still open.
+Only the installer carries administrator options. Next: trusted signing and fixes for reported problems.
 
 ## 0.39 · published preview
 

@@ -2,16 +2,19 @@
 
 ## 0.40 public installer
 
-`-SetupOnly` tests the public installer on DaDebloater11-Disposable, offline, on the reused checkpoint. Build the pair with `Release/Build-Installer.ps1 -LabFixture`. It writes the public installer and an older copy, version 0.0.1, of the same files. The older copy is for this guest only and is never published. Pass the build folder as `-SetupFolder` and both digests as `-SetupSha256` and `-SetupOlderSha256`.
+`-SetupOnly` tests the public installer on DaDebloater11-Disposable, offline, on the reused checkpoint. Build the pair with `Release/Build-Installer.ps1 -LabFixture`. It writes the public installer and an older copy, version 0.0.1, of the same files. The older copy is for this guest only and is never published. Also save the published 0.39 EXE in `artifacts/published`. The run refuses any other file. Pass the build folder as `-SetupFolder` and both digests as `-SetupSha256` and `-SetupOlderSha256`.
 
 1. Install the older copy and open the app from the Start menu.
 2. Recommended on Basic settings, a startup switch and the Restore page, each with Undo.
 3. The administrator part of Light, Medium and Heavy through the native starter. A planted .NET library path must reach the app and must not reach the starter.
-4. Analyze all with No and Yes. Every level on Home with its settings and tweaks, then Undo. Light and Medium get No for the administrator part, Heavy gets Yes. One administrator tweak stays on.
-5. Update while the app is open, then one restart. The files, the version and the saved Undo must be right.
-6. Install the same version again, refuse the older one, uninstall without leftovers.
+4. Analyze all with No and Yes, then Optimize all. Every level on Home with its settings and tweaks, then Undo. Light and Medium get No for the administrator part, Heavy gets Yes. Heavy also removes up to two apps. One administrator tweak stays on.
+5. The Look & feel switches with their own Undo, and the startup task of an app package turned off. A guest has no battery, so that switch is missing. The one for Outlook is offered through an empty registry key, because classic Outlook is not installed.
+6. Update while the app is open, then one restart. The files, the version, the saved Undo, the switches and the removed apps must be right, and the app package must not start. Then everything goes back through the pages.
+7. App removal killed eight times at random moments, then one power cut during it. The app must be present or listed on Restore, never neither. Restore has to bring it back. After this start the app package must start again, or staying quiet before proves nothing.
+8. The published 0.39 and the installed app ask for a new version. The guest stays offline. A server inside it answers for GitHub with version 1.0.0, trusted by this guest only.
+9. Install the same version again, refuse the older one, uninstall without leftovers.
 
-A person answers seven Windows permission questions. A script cannot answer them and must not weaken the prompt. A note in the guest says what to choose before each one. App removal is not part of this run.
+A person signs in again twice and answers eight Windows permission questions. A script cannot answer them and must not weaken the prompt. A note in the guest says what to choose before each one.
 
 If a guest does not start, `Lab/BootEvidence.ps1` saves its screen, the crash codes that Hyper-V noted, the boot and driver logs, crash dumps, the boot configuration and the state of every registry file. The runs with power cuts turn on the Windows boot log first. All of this stays in the private artifacts folder.
 
@@ -22,6 +25,24 @@ The owner authorized a second offline guest on 22 December 2026, named exactly D
 `-BulkOnly` applies and undoes twelve options, Light, Medium, Heavy and every compatible option, each set in one step. Current-user options go through the real page. Administrator options go through the app's elevated step without the UAC prompt, which a script cannot approve. Every preset must apply fully, every original must return exactly and Windows must stay healthy, also after a restart.
 
 `-CutsOnly` cuts the power 24 times without a signed-in desktop. Half of the cuts hit administrator changes of the Heavy preset, the other half hit an idle guest for comparison. If the guest does not answer within four minutes, the script turns it off, reads the startup repair log and the system event log from its disk, read-only, and starts it again.
+
+`-ChaosOnly` tries to break the app on the first guest, at the owner's request of 23 December 2026. Eight rounds of sixty random steps per side switch levels, basic settings, Start choices and tweaks on and off in any order, through a restart and two power cuts. After every step Home must be readable and an active level must offer Undo. The seed is kept, so a failure can be repeated. Then twelve kinds of deliberate damage follow, sixteen cases in all: changed values, deleted keys, broken and lost Undo records, a company policy, denied access, a full disk, two changes at once, Explorer ended during a level, one deleted service and one deleted task. Windows has to start and work afterwards. Expect five sign-ins.
+
+`-ChaosAllOnly` repeats the eight rounds, the restart and both power cuts with every option of All tweaks, at the owner's request of 23 December 2026. Every second pick is a high-risk option, such as updates, Defender or start options off, and three quarters of those must really have been switched. Left out are optional Windows features, which need a restart each, and four options Windows changes by itself: hiding the taskbar, OneDrive off, unused services off and Smart App Control off. The damage cases follow at the end.
+
+`-DailyOnly`, `-MixOnly` and `-AllOnly` are the owner's rounds of 23 December 2026. They run on four guests at the same time, together with `-ChaosAllOnly`: DaDebloater11-Disposable, -Second, -Third and -Fourth, each with a fixed 4 GB. `-SecondGuest -Copy Third` selects a copy.
+
+- `-DailyOnly` is a normal user. It clicks Light, restarts, uses the PC (Explorer, Settings, Start, Search, Notepad, Calculator, Paint, Edge, PowerShell, saving a file, this app), saves a checkpoint when all is well, and goes on with Medium and Heavy. Then it undoes everything, compares it with the originals and opens the app fifty times.
+- `-MixOnly` makes twelve selections, from six tweaks and three settings up to half of everything and every high-risk option. Each goes through a restart and is undone in random order.
+- `-ChaosAllOnly` is the destructive round. It now includes the deliberate damage.
+- `-AllOnly` does all of it on one Windows: levels, two large mixes on top, chaos, two power cuts, undo, a normal day and the damage.
+- `-RescueOnly` asks whether the PC can still be saved: 180 own files, system files (`sfc`, `DISM`), the disk, the recovery environment, a new restore point, the account and a real start in Safe Mode. It asks before the first change, with Heavy on, after chaos with high-risk options and after Undo.
+- `-BlastOnly`, `-BootOnly`, `-StripOnly` and `-BlueOnly` try to wreck the guest with everything on that can be on together, high-risk options included: power cuts during the changes, power cuts while Windows is starting, every removal without Undo with the power cut in the middle, and real blue screens. Each looks at own files, system files, disk, recovery, restore points and the account before and after, and undoes everything.
+- `-TenOnly`, `-ClockOnly`, `-FullOnly`, `-BrokenOnly` and `-OtherOnly` cover ten rounds of Heavy and Undo, a moved clock, a full disk, damaged saved originals and the first sign-in of a second account. That account gets a random password that is never written down, and it is removed again. The clock round turns the time service of the guest off until its checkpoint is restored.
+
+The guests sign in by themselves in these rounds. The runner stores the account typed by the owner as a protected secret of Windows inside the guest, never as plain text and never on the host. The restored checkpoint removes it, except for the first checkpoint of the third and fourth guest, which is made after it. If the repair screen appears after a power cut, the runner saves a picture and starts the guest again, up to four times.
+
+`-LevelsOnly` measures idle use before and after Light, Medium and Heavy, at the owner's request of 23 December 2026. Each state follows a restart, a sign-in and four quiet minutes. Fifteen samples of ten seconds give the middle number of processes, memory in use and CPU load. The levels build on each other. The runner gives the guest a fixed 8 GB, because changing memory would distort the result, and does not ask it anything while it measures. A last sample after Undo shows how much changes by itself. The guest is offline, so background work that needs the internet does not count. Expect six sign-ins.
 
 `-HardOnly` keeps each preset on through its own restart and undoes it in random order. It then kills the change eight times per side at random moments and cuts the power once during the standard change and once during the administrator change. Only the app's own Undo may repair the result. File Explorer, Settings, Start and Search must open whenever they did before. The desktop must be signed in and unlocked. Expect five sign-ins.
 

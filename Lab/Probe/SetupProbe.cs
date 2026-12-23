@@ -3,8 +3,15 @@ using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.Net;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Security.Principal;
 using System.Windows.Automation;
+using System.Xml.Linq;
+using Windows.Management.Deployment;
 
 namespace LabProbe;
 
@@ -26,6 +33,22 @@ internal static class SetupProbe
     static Tweak Item(string key)=>TweakCatalog.Items.Single(t=>t.Key==key);
     static AndCondition Named(ControlType type,string name)=>new(new PropertyCondition(AutomationElement.ControlTypeProperty,type),new PropertyCondition(AutomationElement.NameProperty,name));
     static void Click(AutomationElement button)=>((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+    // A page may redraw between finding a button and pressing it. Then look again, a press that arrived never repeats.
+    static void Press(Process app,Condition condition,int seconds)
+    {
+        if(!Until(()=>
+        {
+            if(TweakProbe.Find(app.Id,condition) is not { Current.IsEnabled:true } button) return false;
+            Click(button);
+            return true;
+        },seconds)) throw new TimeoutException("Not ready: "+Describe(condition));
+    }
+    static string Describe(Condition condition)=>condition switch
+    {
+        PropertyCondition one=>one.Value?.ToString() ?? "",
+        AndCondition all=>string.Join(' ',all.GetConditions().Select(Describe)),
+        _=>"other"
+    };
     static void Select(AutomationElement item)=>((SelectionItemPattern)item.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
     static string Text(Process app,string id)
     {
@@ -51,7 +74,9 @@ internal static class SetupProbe
         using(Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),$"\"{Shortcut}\"") { UseShellExecute=false })) { }
         Process? app=null;
         if(!SpinWait.SpinUntil(()=>(app=Process.GetProcessesByName("DaDebloater11").FirstOrDefault())!=null,30000)) throw new TimeoutException("The app did not start");
-        if(!string.Equals(app!.MainModule?.FileName,App,StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Another copy started");
+        // Explorer started it. Without a handle from its lifetime Windows would not tell how it ended.
+        _=app!.SafeHandle;
+        if(!string.Equals(app.MainModule?.FileName,App,StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Another copy started");
         if(!SpinWait.SpinUntil(()=>{ app.Refresh(); return app.HasExited || app.MainWindowHandle!=0 && app.MainWindowTitle=="DaDebloater11" && app.Responding; },60000) || app.HasExited)
             throw new TimeoutException("The window did not open");
         return app;
@@ -68,6 +93,7 @@ internal static class SetupProbe
     {
         var toggle=new AndCondition(new PropertyCondition(AutomationElement.IsTogglePatternAvailableProperty,true),new PropertyCondition(AutomationElement.NameProperty,name));
         for(int attempt=0;attempt<4;attempt++)
+        try
         {
             var item=TweakProbe.Wait(app,toggle,60);
             if(item.TryGetCurrentPattern(ScrollItemPattern.Pattern,out var scroll)) ((ScrollItemPattern)scroll).ScrollIntoView();
@@ -77,6 +103,7 @@ internal static class SetupProbe
             TweakProbe.Tap(0x20);
             if(Until(()=>TweakProbe.Find(app.Id,Named(ControlType.Button,confirm))!=null,8)) { Click(TweakProbe.Find(app.Id,Named(ControlType.Button,confirm))!); return true; }
         }
+        catch(ElementNotAvailableException) { Thread.Sleep(500); }
         return false;
     }
 
@@ -126,7 +153,7 @@ internal static class SetupProbe
                     Thread.Sleep(1500);
                     return TweakProbe.Find(app.Id,TweakProbe.Id("ConfirmAction"))!=null;
                 },90)) break;
-                Click(TweakProbe.Wait(app,TweakProbe.Id("ConfirmAction"),10));
+                Press(app,TweakProbe.Id("ConfirmAction"),10);
                 if(!undo) { record("RecommendedCount",waiting); record("RecommendedOn",Until(()=>Saved()==none+waiting,60) ? waiting : Saved()-none); }
                 else record("RecommendedBack",Until(()=>Saved()==none && Values()==before,60) ? 1 : 0);
             }
@@ -146,11 +173,11 @@ internal static class SetupProbe
         try
         {
             Page(again,"RestorePage");
-            Click(TweakProbe.Wait(again,Named(ControlType.Button,"Turn on: "+Seed),120));
-            Click(TweakProbe.Wait(again,Named(ControlType.Button,"Undo"),20));
+            Press(again,Named(ControlType.Button,"Turn on: "+Seed),120);
+            Press(again,Named(ControlType.Button,"Undo"),20);
             record("StartupBack",Until(()=>Approval()==null,30) ? 1 : 0);
-            Click(TweakProbe.Wait(again,Named(ControlType.Button,"Undo: "+clock.Title),60));
-            Click(TweakProbe.Wait(again,Named(ControlType.Button,"Undo tweak"),20));
+            Press(again,Named(ControlType.Button,"Undo: "+clock.Title),60);
+            Press(again,Named(ControlType.Button,"Undo tweak"),20);
             record("RestoreBack",Until(()=>!TweakProbe.On(clock) && TweakProbe.Same(clock,TweakProbe.Loose(clockBefore),TweakProbe.Loose(TweakProbe.Snapshot(clock))),30) ? 1 : 0);
             Until(()=>Text(again,"RestoreResult").Contains("changed.",StringComparison.Ordinal),60);
             record("Closed",Close(again) ? 1 : 0);
@@ -232,27 +259,21 @@ internal static class SetupProbe
         try
         {
             Page(app,"ToolkitPage");
-            // A wrong answer can happen. Ask once more before it counts.
-            foreach(bool yes in new[]{false,true})
-                for(int attempt=0;attempt<2;attempt++)
-                {
-                    var button=TweakProbe.Wait(app,TweakProbe.Id("AnalyzeDrives"),120);
-                    Tell(yes ? "Now choose YES when Windows asks about the drive tool." : "Windows will ask for permission seven times during this test. A note like this one comes before each question.\n\nFor the first one, about the drive tool, choose NO.");
-                    Click(button);
-                    var want=yes ? "analyzed" : "Permission was not given";
-                    bool done=Until(()=>Text(app,"DriveNote") is var note && (note.Contains("analyzed",StringComparison.Ordinal) || note.Contains("not given",StringComparison.Ordinal) || note.Contains("stopped",StringComparison.Ordinal)),900);
-                    bool right=done && Text(app,"DriveNote").Contains(want,StringComparison.Ordinal);
-                    record(yes ? "DriveYes" : "DriveNo",right ? 1 : 0);
-                    if(right) break;
-                }
+            record("DriveNo",Drives(app,"AnalyzeDrives","not given","Windows will ask for permission eight times during this test. A note like this one comes before each question.\n\nFor the first one, about the drive tool, choose NO.") ? 1 : 0);
+            record("DriveYes",Drives(app,"AnalyzeDrives","analyzed","Now choose YES when Windows asks about the drive tool.") ? 1 : 0);
+            var began=DateTime.Now.AddSeconds(-2);
+            record("OptimizeYes",Drives(app,"OptimizeDrives","optimized","Now the drives get optimized. Choose YES.") ? 1 : 0);
+            // Windows itself notes when it finished a drive.
+            var system=Path.GetPathRoot(Environment.SystemDirectory)![..2];
+            record("OptimizeSaved",DriveOptimizer.Read().Any(d=>d.Letter==system && d.LastRun>=began) ? 1 : 0);
 
-            foreach(var level in Levels) Level(app,level,record,why);
+            foreach(var level in Levels) Level(app,level,record,why,saved);
 
             var tweak=Item(MachineTweak);
             saved.SetValue("Kept",TweakProbe.Snapshot(tweak));
             if(!Unlocked(app)) return;
             ((TogglePattern)TweakProbe.Wait(app,TweakProbe.Id("Tweak"+tweak.Key),20).GetCurrentPattern(TogglePattern.Pattern)).Toggle();
-            Click(TweakProbe.Wait(app,TweakProbe.Id("TweakApply"),20));
+            Press(app,TweakProbe.Id("TweakApply"),20);
             var next=TweakProbe.Wait(app,Named(ControlType.Button,"Continue"),20);
             Tell("Last question. Choose YES.");
             Click(next);
@@ -263,8 +284,27 @@ internal static class SetupProbe
         finally { if(!app.HasExited) app.Kill(); }
     }
 
-    // One level on Home with all apps kept, then Undo. Light and Medium get a No for the administrator part, Heavy a Yes.
-    static void Level(Process app,GameProfile level,Action<string,int> record,Action<Tweak,string,string?> why)
+    // A wrong answer can happen. Ask once more before it counts.
+    static bool Drives(Process app,string id,string want,string note)
+    {
+        const string asking="asks for permission first";
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            var button=TweakProbe.Wait(app,TweakProbe.Id(id),120);
+            if(id=="OptimizeDrives") { Click(button); button=TweakProbe.Wait(app,new AndCondition(Named(ControlType.Button,"Optimize all"),new NotCondition(TweakProbe.Id(id))),20); }
+            Tell(note);
+            Click(button);
+            // The text of the previous run stays until the app has read the drives again.
+            if(!Until(()=>Text(app,"DriveNote").Contains(asking,StringComparison.Ordinal),20)) continue;
+            string said="";
+            if(Until(()=>(said=Text(app,"DriveNote")).Length>0 && !said.Contains(asking,StringComparison.Ordinal),1800) &&
+                said.Contains(want,StringComparison.Ordinal) && !said.Contains("stopped",StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
+    // One level on Home, then Undo. Heavy also removes up to two apps, the others keep all. Light and Medium get a No for the administrator part, Heavy a Yes.
+    static void Level(Process app,GameProfile level,Action<string,int> record,Action<Tweak,string,string?> why,RegistryKey saved)
     {
         bool yes=level==GameProfile.Heavy;
         var names=TweakCatalog.Preset(level);
@@ -283,13 +323,15 @@ internal static class SetupProbe
             Thread.Sleep(1500);
             return Text(app,"PresetTitle").Contains(" tweak",StringComparison.Ordinal);
         },180)) throw new TimeoutException(level+" was not offered");
-        // This test is about settings and tweaks. App removal has its own.
+        // Every app stays, except for the ones picked below.
         Select(TweakProbe.Wait(app,TweakProbe.Id("AppsPart"),20));
         if(Until(()=>TweakProbe.Find(app.Id,TweakProbe.Id("KeepAll"))!=null,10) && TweakProbe.Find(app.Id,TweakProbe.Id("KeepAll")) is { Current.IsEnabled:true } keep) Click(keep);
+        var gone=yes ? ReleaseProbe.RemovalTargets.Where(f=>TweakProbe.Find(app.Id,TweakProbe.Id("Keep"+f))!=null).Take(2).ToArray() : [];
+        foreach(var family in gone) ((TogglePattern)TweakProbe.Wait(app,TweakProbe.Id("Keep"+family),20).GetCurrentPattern(TogglePattern.Pattern)).Toggle();
         var apply=TweakProbe.Wait(app,TweakProbe.Id("ApplyPreset"),30);
-        if(apply.Current.Name!="Apply "+level) throw new InvalidOperationException("Unexpected choice: "+apply.Current.Name);
+        if(apply.Current.Name!=(gone.Length>0 ? "Review and apply" : "Apply "+level)) throw new InvalidOperationException("Unexpected choice: "+apply.Current.Name);
         Click(apply);
-        var accept=TweakProbe.Wait(app,Named(ControlType.Button,"Apply settings"),30);
+        var accept=TweakProbe.Wait(app,Named(ControlType.Button,gone.Length>0 ? "Apply and remove" : "Apply settings"),30);
         Tell($"{level} level. Choose {(yes ? "YES" : "NO")} when Windows asks.");
         Click(accept);
         if(!Until(()=>Text(app,"PresetResult").Contains(" changed.",StringComparison.Ordinal),1200)) throw new TimeoutException(level+" did not finish");
@@ -302,13 +344,231 @@ internal static class SetupProbe
         record("Home"+level+"Settings",PersonalSettings.ReviewPreset(level,mask) is { Undo:true } now && now.Backup.Profile==level ? 1 : 0);
         record("Home"+level+"Health",TweakProbe.Healthy() ? 1 : 0);
         foreach(var missed in expected.Where(t=>!TweakProbe.On(t))) why(missed,"Not on from Home for "+level,null);
+        if(yes)
+        {
+            record("AppsCount",gone.Length);
+            record("AppsGone",gone.Count(f=>!Present(f) && Recorded(f)));
+            saved.SetValue("Apps",string.Join('|',gone));
+        }
 
         if(yes) Tell("Now the Undo of this level. Choose YES again.");
-        Click(TweakProbe.Wait(app,new AndCondition(TweakProbe.Id("ApplyPreset"),new PropertyCondition(AutomationElement.NameProperty,"Undo settings")),60));
+        Press(app,new AndCondition(TweakProbe.Id("ApplyPreset"),new PropertyCondition(AutomationElement.NameProperty,"Undo settings")),60);
         Until(()=>set.All(t=>!TweakProbe.On(t)) && !PersonalSettings.ReviewPreset(level,mask).Undo,1200);
         Until(()=>Text(app,"PresetResult").Contains(" changed.",StringComparison.Ordinal),120);
         var (back,_)=TweakProbe.Returned(set,before,(t,b)=>why(t,"Not back from Home after "+level,b),(_,_)=>{ });
         record("Home"+level+"Back",back==set.Length && Settings(PersonalSettings.ReviewPreset(level,mask))==Settings(plan) ? 1 : 0);
+    }
+
+    // What Windows says about an app of this account, and whether the app remembers it for Restore.
+    static bool Present(string family)=>new PackageManager().FindPackagesForUser("",family).Any(p=>!p.IsResourcePackage && p.Status.VerifyIsOK());
+    static bool Recorded(string family)=>PersonalSettings.RecoveryList().Any(r=>r.Family==family);
+    // Windows finishes a removal by itself after the app is gone, so wait until nothing moves any more.
+    static void Settle(string family)
+    {
+        bool last=Present(family);
+        for(int calm=0,all=0;calm<6 && all<90;all++) { Thread.Sleep(1000); bool now=Present(family); calm=now==last ? calm+1 : 0; last=now; }
+    }
+    // Restore shows an app that is gone, or one that an interrupted removal left in place. Both end with the app present and the entry gone.
+    static bool RestoreApp(Process app,string family)
+    {
+        bool present=Present(family);
+        var name=ProfileApps.Lookup(family).Name;
+        Page(app,"RestorePage");
+        var button=TweakProbe.Wait(app,Named(ControlType.Button,"Restore "+name),120);
+        bool told=TweakProbe.Find(app.Id,Named(ControlType.Text,present ? "Back on this PC. Confirm to clear it from this list." : "Removed with this app"))!=null;
+        Click(button);
+        return Until(()=>Present(family) && !Recorded(family),180) && told && Until(()=>Text(app,"RestoreResult").Contains(name+" is installed again",StringComparison.Ordinal),90);
+    }
+
+    // The switches on Look & feel that have their own Undo. A guest has no battery, so that one is never there.
+    static readonly (PersonalFeature Id,string Title)[] Looks=[(PersonalFeature.SearchIcon,"Search icon"),(PersonalFeature.Battery,"Battery percentage"),
+        (PersonalFeature.StickyKeys,"Sticky Keys"),(PersonalFeature.NumLock,"Num Lock at sign-in"),(PersonalFeature.NewOutlook,"Hide the new Outlook switch")];
+    const string Outlook=@"Software\Microsoft\Office\16.0\Outlook";
+    static FeatureChange? Feature(PersonalFeature id) { try { return PersonalSettings.InspectFeature(id); } catch(Exception ex) when(ex is not OutOfMemoryException) { return null; } }
+    static string Number(long? value)=>value?.ToString() ?? "none";
+
+    static void LooksOn(Process app,Action<string,int> record,Action<string> note,RegistryKey saved)
+    {
+        // Classic Outlook is not in the guest. Its empty key is enough for the switch, and shows only that the value is written and undone.
+        using(Registry.CurrentUser.CreateSubKey(Outlook)) { }
+        int count=0,on=0;
+        Page(app,"CustomPage");
+        foreach(var (id,title) in Looks)
+        {
+            if(Feature(id) is not { Undo:false } plan) { if(id!=PersonalFeature.Battery) note("Not offered: "+title); continue; }
+            count++;
+            saved.SetValue("Look"+id,Number(plan.From));
+            if(Flip(app,title,"Apply") && Until(()=>Feature(id) is { Undo:true } now && now.From==plan.Target,30)) on++; else note($"Not changed: {title}, {Number(plan.From)} to {Number(plan.Target)}");
+            Until(()=>Text(app,"CustomNotice").StartsWith(title,StringComparison.Ordinal),30);
+        }
+        record("LookBattery",Feature(PersonalFeature.Battery)==null ? 0 : 1);
+        record("LookCount",count);
+        record("LookOn",on);
+    }
+    static void LooksBack(Process app,Action<string,int> record,Action<string> note,RegistryKey saved)
+    {
+        int back=0;
+        Page(app,"CustomPage");
+        foreach(var (id,title) in Looks)
+        {
+            if(saved.GetValue("Look"+id) is not string before) continue;
+            if(Feature(id) is { Undo:true } && Flip(app,title,"Undo") && Until(()=>Feature(id) is { Undo:false } now && Number(now.From)==before,30)) back++;
+            else note($"Not back: {title}, was {before}, now {(Feature(id) is { } now ? Number(now.From) : "unreadable")}");
+            Until(()=>Text(app,"CustomNotice").StartsWith(title,StringComparison.Ordinal),30);
+        }
+        record("LookBack",back);
+    }
+
+    // A real startup task of an installed app package. Terminal first, because its window shows whether Windows started it.
+    const string Tasks=@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData";
+    static (string Family,string Task,string Folder)? StartTask()
+    {
+        var found=new List<(string Family,string Task,string Folder)>();
+        foreach(var package in new PackageManager().FindPackagesForUser(""))
+            try
+            {
+                var folder=package.InstalledLocation.Path;
+                foreach(var item in XDocument.Load(Path.Combine(folder,"AppxManifest.xml")).Descendants().Where(e=>e.Name.LocalName=="StartupTask"))
+                    if(item.Attribute("TaskId")?.Value is { } task && State(package.Id.FamilyName,task) is int) found.Add((package.Id.FamilyName,task,folder));
+            }
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.Xml.XmlException or COMException) { }
+        return found.Count==0 ? null : found.OrderBy(f=>f.Family.StartsWith("Microsoft.WindowsTerminal_",StringComparison.Ordinal) ? 0 : 1).First();
+    }
+    static int? State(string family,string task) { using var key=Registry.CurrentUser.OpenSubKey($@"{Tasks}\{family}\{task}"); return key?.GetValue("State") as int?; }
+    static void SetState(string family,string task,int state) { using var key=Registry.CurrentUser.OpenSubKey($@"{Tasks}\{family}\{task}",true)!; key.SetValue("State",state,RegistryValueKind.DWord); key.Flush(); }
+    static bool Runs(string folder)=>Process.GetProcesses().Any(p=>
+    {
+        using(p) try { return p.MainModule?.FileName.StartsWith(folder+@"\",StringComparison.OrdinalIgnoreCase)==true; }
+            catch(Exception ex) when(ex is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; }
+    });
+
+    // Takes away the app and puts it back until something stops it. The first round is reported when the app has saved its intent.
+    static int Loop(string family,RegistryKey key)
+    {
+        using var watch=Task.Run(()=>
+        {
+            while(true)
+            {
+                try { if(Recorded(family)) { key.SetValue("LoopRounds",1,RegistryValueKind.DWord); return; } } catch(Exception ex) when(ex is not OutOfMemoryException) { }
+                Thread.Sleep(50);
+            }
+        });
+        for(var limit=DateTime.UtcNow.AddMinutes(4);DateTime.UtcNow<limit;)
+        {
+            var target=ProfileApps.Candidates(new WindowsScanner().ScanAsync(default).GetAwaiter().GetResult(),GameProfile.Heavy,DateOnly.FromDateTime(DateTime.Today)).Single(r=>r.Family==family);
+            PersonalSettings.ApplyWithApps(GameProfile.Heavy,null,[target],_=>{});
+            PersonalSettings.RestoreApp(target);
+        }
+        return 923;
+    }
+    // Never gone without an entry on Restore. That would be an app the person cannot get back.
+    static void Kills(string family,string tag,Action<string,int> record,Action<string> note,RegistryKey key)
+    {
+        using var user=WindowsIdentity.GetCurrent();
+        int pending=0,absent=0;
+        var shown=new HashSet<bool>();
+        record("RemovalShown",0);
+        for(int kill=1;kill<=8;kill++)
+        {
+            key.SetValue("LoopRounds",0,RegistryValueKind.DWord);
+            using var child=Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute=false,WorkingDirectory=AppContext.BaseDirectory,ArgumentList={"SetupLoop",user.User!.Value,tag} })!;
+            try
+            {
+                if(!SpinWait.SpinUntil(()=>child.HasExited || (int)key.GetValue("LoopRounds")!>0,90000) || child.HasExited) throw new InvalidOperationException($"Removal {kill} did not start");
+                // Right after the start most of the time, because the removal itself is short.
+                Thread.Sleep(RandomNumberGenerator.GetInt32(kill%2==0 ? 1500 : 9000));
+                if(child.HasExited) throw new InvalidOperationException($"Removal {kill} ended by itself");
+            }
+            finally { if(!child.HasExited) child.Kill(); child.WaitForExit(); }
+            Settle(family);
+            bool present=Present(family),saved=Recorded(family);
+            if(!present && !saved) { note($"Kill {kill}: the app is gone and Restore does not know it"); record("RemovalSafe",0); return; }
+            if(saved)
+            {
+                pending++;
+                if(!present) absent++;
+                // The page once for each kind of leftover, the engine for the rest.
+                if(shown.Add(present))
+                {
+                    using var app=Open();
+                    try { if(RestoreApp(app,family)) record("RemovalShown",(int)key.GetValue("SetupRemovalShown")!+1); else note($"Kill {kill}: Restore did not bring it back, present {present}"); Close(app); }
+                    finally { if(!app.HasExited) app.Kill(); }
+                }
+                else PersonalSettings.RestoreApp(PersonalSettings.RecoveryList().Single(r=>r.Family==family));
+            }
+            if(!Present(family) || Recorded(family)) { note($"Kill {kill}: not restored"); record("RemovalSafe",0); return; }
+            record("RemovalKills",kill);
+            record("RemovalPending",pending);
+            record("RemovalAbsent",absent);
+        }
+        record("RemovalKinds",shown.Count);
+        record("RemovalSafe",1);
+    }
+
+    // The published 0.39 and the installed app both ask the fake server. The digest is the one GitHub shows for the 0.39 download.
+    const string PublishedDigest="2A51EC629B1531162AFB430437D769215809ECEDD068A5CCCF7E57F1CA255CF7";
+    static bool Asks039(string file)
+    {
+        // Held open for reading, so nobody can swap the file between the check and the start.
+        using var held=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(Convert.ToHexString(SHA256.HashData(held))!=PublishedDigest) throw new InvalidDataException("Not the published 0.39");
+        using var app=Process.Start(new ProcessStartInfo(file) { UseShellExecute=false,WorkingDirectory=Environment.SystemDirectory }) ?? throw new IOException();
+        try
+        {
+            if(!SpinWait.SpinUntil(()=>{ app.Refresh(); return app.HasExited || app.MainWindowHandle!=0 && app.MainWindowTitle=="DaDebloater11" && app.Responding; },90000) || app.HasExited) throw new TimeoutException("0.39 did not open");
+            Page(app,"ToolkitPage");
+            bool told=Newer(app,$"Version {FakeRelease.Offered} available");
+            Close(app);
+            return told;
+        }
+        finally { if(!app.HasExited) app.Kill(); }
+    }
+    static bool Newer(Process app,string want)
+    {
+        Press(app,TweakProbe.Id("UpdateButton"),90);
+        Press(app,Named(ControlType.Button,"Check now"),20);
+        return Until(()=>Text(app,"UpdateStatus")==want,40);
+    }
+    static void Update(string tag,Action<string,int> record,Action<string> note)
+    {
+        record("UpdateOld",Asks039(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),tag,"published.exe")) ? 1 : 0);
+        var version=FileVersionInfo.GetVersionInfo(App);
+        bool older=new Version(version.FileMajorPart,version.FileMinorPart,version.FileBuildPart)<new Version(FakeRelease.Offered);
+        using var app=Open();
+        try
+        {
+            bool told=Newer(app,older ? $"Version {FakeRelease.Offered} is out." : "You have the newest version.");
+            if(!told) note("Installed app said: "+Text(app,"UpdateStatus"));
+            record("UpdateNow",told && (TweakProbe.Find(app.Id,TweakProbe.Id("UpdateGet"))!=null)==older ? 1 : 0);
+            Close(app);
+        }
+        finally { if(!app.HasExited) app.Kill(); }
+    }
+    // Sends the name of the release server to this guest and trusts one certificate for it. Taken back at the end, and by the checkpoint.
+    static void Serve(RegistryKey key,Action<string,int> record)
+    {
+        var hosts=Path.Combine(Environment.SystemDirectory,@"drivers\etc\hosts");
+        var original=File.ReadAllBytes(hosts);
+        using var certificate=FakeRelease.Certificate();
+        using var trusted=X509CertificateLoader.LoadCertificate(certificate.RawData);
+        using var store=new X509Store(StoreName.Root,StoreLocation.LocalMachine);
+        store.Open(OpenFlags.ReadWrite);
+        using var listener=new TcpListener(IPAddress.Loopback,443);
+        listener.Start();
+        try
+        {
+            // Meant for the disposable guest only. SoftwareProbe refuses every other machine before this runs.
+#pragma warning disable CA5380
+            store.Add(trusted);
+#pragma warning restore CA5380
+            File.AppendAllText(hosts,$"\r\n127.0.0.1 {FakeRelease.Host}\r\n");
+            int served=0;
+            record("UpdateServed",0);
+            key.SetValue("LoopRounds",1,RegistryValueKind.DWord);
+            var limit=DateTime.UtcNow.AddMinutes(20);
+            FakeRelease.Serve(listener,certificate,()=>DateTime.UtcNow>limit || key.GetValue("SetupUpdateDone")!=null,()=>record("UpdateServed",++served));
+        }
+        finally { File.WriteAllBytes(hosts,original); store.Remove(trusted); }
     }
 
     internal static int Run(string mode,string tag)
@@ -343,14 +603,49 @@ internal static class SetupProbe
                 case "AdminSetup": Starts(Record,Bulk,Why); return 8040;
                 case "SetupLeave":
                     // Stays open on purpose. The host updates the app next.
-                    using(var open=Open()) { Page(open,"TweakPage"); Record("LeftOpen",open.HasExited ? 0 : 1); }
+                    using(var open=Open())
+                    {
+                        LooksOn(open,Record,Note,saved);
+                        if(StartTask() is { } start)
+                        {
+                            // On, as if the person had allowed it in Windows Settings. The app then turns it off.
+                            saved.SetValue("Task",string.Join('|',start.Family,start.Task,start.Folder,State(start.Family,start.Task)));
+                            SetState(start.Family,start.Task,2);
+                            var name=PersonalSettings.OtherStartup().Entries.Single(e=>e.Family==start.Family && e.Task==start.Task).Name;
+                            saved.SetValue("TaskName",name);
+                            Page(open,"DebloatPage");
+                            Select(TweakProbe.Wait(open,TweakProbe.Id("ShellTab"),60));
+                            Record("TaskOff",Flip(open,name,"Turn off") && Until(()=>State(start.Family,start.Task)==1,20) ? 1 : 0);
+                        }
+                        else Note("No installed app package has a startup task");
+                        Page(open,"TweakPage");
+                        Record("LeftOpen",open.HasExited ? 0 : 1);
+                    }
                     return 8040;
                 case "SetupAfter":
+                    var gone=((string)saved.GetValue("Apps","")!).Split('|',StringSplitOptions.RemoveEmptyEntries);
+                    var task=((string)saved.GetValue("Task","")!).Split('|');
+                    if(task.Length==4)
+                    {
+                        Record("TaskKept",State(task[0],task[1])==1 ? 1 : 0);
+                        Record("TaskQuiet",Until(()=>Runs(task[2]),60) ? 0 : 1);
+                    }
+                    Record("AppsStayed",gone.Count(f=>!Present(f) && Recorded(f)));
+                    Record("LookKept",Looks.Count(l=>saved.GetValue("Look"+l.Id)!=null && Feature(l.Id) is { Undo:true } now && now.From==PersonalSettings.NextFeature(l.Id,now.Target)));
                     using(var app=Open())
                         try
                         {
                             Record("AfterUnlocked",Until(()=>TweakProbe.Find(app.Id,TweakProbe.Id("RestorePage"))!=null,60) && Unlocked(app) ? 1 : 0);
                             Record("AfterKept",TweakProbe.On(Item(MachineTweak)) ? 1 : 0);
+                            LooksBack(app,Record,Note,saved);
+                            Record("AppsBack",gone.Count(f=>RestoreApp(app,f)));
+                            if(task.Length==4)
+                            {
+                                Press(app,Named(ControlType.Button,"Turn on: "+(string)saved.GetValue("TaskName")!),120);
+                                Press(app,Named(ControlType.Button,"Undo"),20);
+                                Record("TaskBack",Until(()=>State(task[0],task[1])==2,30) ? 1 : 0);
+                                Until(()=>Text(app,"RestoreResult").Contains("is back",StringComparison.Ordinal),60);
+                            }
                             Record("AfterClosed",Close(app) ? 1 : 0);
                         }
                         finally { if(!app.HasExited) app.Kill(); }
@@ -359,8 +654,32 @@ internal static class SetupProbe
                     var kept=Item(MachineTweak);
                     Through([kept],true);
                     var before=(string)saved.GetValue("Kept")!;
-                    Record("AfterBack",!TweakProbe.On(kept) && TweakProbe.Same(kept,TweakProbe.Loose(before),TweakProbe.Loose(TweakProbe.Snapshot(kept))) ? 1 : 0);
+                    var player=TweakProbe.PlayerState();
+                    if(player!=TweakProbe.PlayerBack) Note("Old Media Player after the restart: "+player);
+                    Record("AfterBack",player==TweakProbe.PlayerBack && !TweakProbe.On(kept) && TweakProbe.Same(kept,TweakProbe.Loose(before),TweakProbe.Loose(TweakProbe.Snapshot(kept))) ? 1 : 0);
                     Record("AfterHealth",TweakProbe.Healthy() ? 1 : 0);
+                    return 8040;
+                case "SetupLoop": return Loop(((string)saved.GetValue("Apps")!).Split('|')[0],key);
+                case "SetupKill": Kills(((string)saved.GetValue("Apps")!).Split('|')[0],tag,Record,Note,key); return 8040;
+                case "SetupRecover":
+                    // The same app that stayed quiet after the first restart must start now. Otherwise quiet would prove nothing.
+                    var entry=((string)saved.GetValue("Task","")!).Split('|');
+                    if(entry.Length==4) { Record("TaskStarts",Until(()=>Runs(entry[2]),150) ? 1 : 0); if(int.TryParse(entry[3],out int first)) SetState(entry[0],entry[1],first); }
+                    var family=((string)saved.GetValue("Apps")!).Split('|')[0];
+                    Settle(family);
+                    bool known=Recorded(family);
+                    Record("CutPending",known ? 1 : 0);
+                    Record("CutSafe",known || Present(family) ? 1 : 0);
+                    if(known)
+                        using(var app=Open())
+                            try { Record("CutShown",RestoreApp(app,family) ? 1 : 0); Close(app); }
+                            finally { if(!app.HasExited) app.Kill(); }
+                    Record("CutBack",Present(family) && !Recorded(family) ? 1 : 0);
+                    Record("CutHealth",TweakProbe.Healthy() ? 1 : 0);
+                    return 8040;
+                case "AdminServe": Serve(key,Record); return 8040;
+                case "SetupUpdate":
+                    try { Update(tag,Record,Note); } finally { Record("UpdateDone",1); }
                     return 8040;
                 default: return 921;
             }

@@ -47,7 +47,7 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 
 ## All tweaks
 
-583 options on the **All tweaks** page. Every one saves the original and has Undo. The preset column shows the lightest preset that selects it there. 327 of them change the whole PC and need administrator rights. Those are locked in the public preview. Options that set the same value, such as two DNS providers, replace each other.
+582 options on the **All tweaks** page. Every one saves the original and has Undo. The preset column shows the lightest preset that selects it there. 327 of them change the whole PC and need administrator rights. Those are locked in the public preview. Options that set the same value, such as two DNS providers, replace each other.
 
 ### Ads, Edge and other browsers
 
@@ -58,7 +58,7 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | No web suggestions in search, all accounts | Low | Medium | Search shows local results. |
 | Turn off Cortana | Low | Light | Cortana is retired. This cleans up what is left. |
 | Turn off Widgets | Low |  | Newer Windows versions block this change. Removing the Widgets app works there. |
-| Turn off game recording for everyone | Moderate | Heavy | Game Bar can no longer record on this PC. Windows also turns recording off for each account, and Undo does not turn that back on. |
+| Turn off game recording for everyone | Moderate |  | Game Bar can no longer record on this PC. Windows also turns recording off for each account, and Undo does not turn that back on. |
 | No automatic device companion apps | Low | Medium | Printers and keyboards no longer install their own app. |
 | Turn off automatic Store app updates | High |  | Apps miss security fixes until you update them yourself. |
 | Turn off OneDrive on this PC | High |  | OneDrive stops syncing for every account and leaves the side panel. Files kept only online become unreachable here. |
@@ -351,7 +351,7 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | Option | Risk | Preset | What to know |
 |---|---|---|---|
 | Start sign-in apps without the delay | Low | Light | Windows waits before opening sign-in apps. Desktop loading can feel busier at first. |
-| Turn off Game Bar recording | Low | Heavy | Stops background capture. Game Bar can no longer record clips. |
+| Turn off Game Bar recording | Low | Heavy | Stops background capture. Game Bar can no longer record clips or take screenshots. |
 | Open menus faster | Low | Light | Shortens the pause before submenus open from 400 to 100 ms. |
 | Show hover previews faster | Low | Medium | Shortens the hover pause for tooltips and taskbar previews to 100 ms. |
 | Shortest key repeat delay | Low |  | Held keys start repeating sooner. You may get double letters. |
@@ -368,7 +368,6 @@ Family names and Store IDs were checked against Microsoft's Store catalog. Disco
 | Keep wallpaper at full quality | Low | Light | Uses a little more memory for a sharper wallpaper. |
 | Do not preload the touch keyboard and emoji panel | Moderate | Heavy | The emoji panel and touch keyboard open slower. |
 | Let Game Mode turn on by itself | Low | Medium | Windows favors the game you play. Game Mode itself is under Settings. |
-| Turn off background capture | Low | Heavy | Game Bar stops recording screenshots and clips for your account. |
 | No Game Bar tips | Low | Light | Hides the panel that opens with a game. |
 | Open menus with no delay | Low |  | Submenus open at once, which can feel jumpy. |
 | Turn off desktop composition policy | Moderate |  | Ignored by most Windows 11 versions. Included for completeness. |

@@ -18,12 +18,18 @@ $guestSoftware = {
     $dir = "$env:ProgramFiles\$base"
     $pc = Get-CimInstance Win32_ComputerSystem
     if ($tag -cnotmatch '^[a-f0-9]{32}$' -or $mode -cnotin 'Code','Telegram','Catalog','Batch','Before30','After30','Final30','Crash30','Loop30','Recover30','Network30','Drivers34','TweakApply','TweakCheck','TweakDone','AdminApply','AdminCheck','AdminDone','TweakOnce','AdminOnce','TweakFinal','AdminFinal','TweakBulk','AdminBulk','AdminFeatures',
-        'TweakHold','AdminHold','TweakKeep','AdminKeep','TweakHard','AdminHard','TweakLoop','AdminLoop','TweakRecover','AdminRecover','SetupPages','AdminSetup','SetupAsk','AdminHelp','SetupLeave','SetupAfter','AdminSetupEnd' -or
+        'TweakAll','AdminAll','AdminStrip','TweakChaos','AdminChaos','TweakChaosWide','AdminChaosWide','TweakChaosBase','AdminChaosBase','TweakChaosWideBase','AdminChaosWideBase','TweakDay','TweakOpen','TweakUse','AdminUse','TweakMix','AdminMix','TweakMixKeep','AdminMixKeep','TweakChaosEnd','AdminChaosEnd','TweakChaosDone','TweakHarm','AdminHarm','TweakLevel','AdminLevel','TweakIdle','TweakHold','AdminHold','TweakKeep','AdminKeep','TweakHard','AdminHard','TweakLoop','AdminLoop','TweakRecover','AdminRecover','SetupPages','AdminSetup','SetupAsk','AdminHelp','SetupLeave','SetupAfter','AdminSetupEnd','SetupKill','SetupLoop','SetupRecover','AdminServe','SetupUpdate' -or
         $pc.Model -ne 'Virtual Machine' -or $pc.Manufacturer -ne 'Microsoft Corporation' -or $pc.PartOfDomain -or
         !(Test-Path "HKLM:\SOFTWARE\$base")) { throw 'Unexpected guest' }
     $probe = "$dir\LabProbe.exe"
     $sig = Get-AuthenticodeSignature -LiteralPath $probe
-    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $thumb) { throw 'Probe identity changed' }
+    # The certificate of a lab package lasts a few days. With the clock set wrong on purpose, the fingerprint noted while it was valid decides.
+    $print = (Get-FileHash -LiteralPath $probe -Algorithm SHA256).Hash
+    $signer = $sig.SignerCertificate
+    $expired = $signer -and ((Get-Date) -lt $signer.NotBefore -or (Get-Date) -gt $signer.NotAfter)
+    $known = (Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\$base").ProbePrint
+    if (!$signer -or $signer.Thumbprint -ne $thumb -or ($sig.Status -ne 'Valid' -and !($expired -and $known -and $known -ceq $print)) -or ($known -and $known -cne $print)) { throw 'Probe identity changed' }
+    if (!$known) { Set-ItemProperty -LiteralPath "HKLM:\SOFTWARE\$base" -Name ProbePrint -Value $print }
     $token = $base
     if ($mode -in 'Catalog','Batch') {
         $app = @(Get-AppxPackage -Name Microsoft.DesktopAppInstaller)
@@ -46,28 +52,30 @@ $guestSoftware = {
     $principal = New-ScheduledTaskPrincipal -UserId $id.Name -LogonType $(if ($signedOut) {'S4U'} else {'Interactive'}) -RunLevel $(if ($mode -clike 'Admin*') {'Highest'} else {'Limited'})
     $minutes = switch ($mode) { 'Catalog' {55} 'Batch' {32} 'Before30' {14} 'After30' {10} 'Crash30' {10} {$_ -like 'Tweak*' -or $_ -like 'Admin*' -or $_ -like 'Setup*'} {90} default {6} }
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries
-    if ($mode -in 'Loop30','TweakLoop','AdminLoop','AdminHelp') {
+    if ($mode -in 'Loop30','TweakLoop','AdminLoop','AdminStrip','AdminHelp','SetupLoop','AdminServe') {
         # Left running on purpose. The host cuts power next, so a stale task from the previous cut may remain.
         Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
         $activity = "HKCU:\Software\$base\Activity"
         Set-ItemProperty -LiteralPath $activity -Name LoopRounds -Value 0 -Type DWord
         $null = Register-ScheduledTask -TaskName $task -Principal $principal -Action $action -Settings $settings
         Start-ScheduledTask -TaskName $task
-        $deadline = [datetime]::UtcNow.AddSeconds(45)
+        $deadline = [datetime]::UtcNow.AddSeconds($(if ($mode -eq 'SetupLoop') {90} else {45}))
         while ((Get-ItemPropertyValue -LiteralPath $activity -Name LoopRounds) -lt 1) {
             if ([datetime]::UtcNow -gt $deadline) { throw "$mode did not start" }
             Start-Sleep -Milliseconds 200
         }
         return 'Looping'
     }
-    if ($mode -in 'Recover30','TweakRecover','AdminRecover') {
-        # The power cut follows seconds after the previous recovery check, so its removed task can come back.
+    if ($mode -eq 'Recover30' -or $mode -clike 'Tweak*' -or $mode -clike 'Admin*' -or $mode -clike 'Setup*') {
+        # A power cut can follow seconds after the previous step, so a task that step removed can come back.
         Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
     }
     $null = Register-ScheduledTask -TaskName $task -Principal $principal -Action $action -Settings $settings
     try {
         Start-ScheduledTask -TaskName $task
         $deadline = [datetime]::UtcNow.AddMinutes($minutes).AddSeconds(10)
+        # Asking the guest every two seconds would show up as CPU load.
+        if ($mode -eq 'TweakIdle') { Start-Sleep -Seconds 385 }
         do {
             Start-Sleep -Seconds 2
             $info = Get-ScheduledTaskInfo -TaskName $task

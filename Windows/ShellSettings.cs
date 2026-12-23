@@ -185,10 +185,7 @@ public static partial class PersonalSettings
             throw new InvalidOperationException("Requires supported Windows 11 25H2 or later.");
         if (setting.Policy!=null)
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
-            {
-                using var policy=root.OpenSubKey(StartPolicy);
-                if (policy?.GetValue(setting.Policy)!=null) throw new InvalidOperationException("Start is managed by policy.");
-            }
+                if (Managed(root,StartPolicy,setting.Policy)) throw new InvalidOperationException("Start is managed by policy.");
     }
     static int? StartValue(StartSetting setting)
     {

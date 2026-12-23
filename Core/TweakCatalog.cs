@@ -31,7 +31,9 @@ public static partial class TweakCatalog
         group="Performance";
         yield return T("StartupDelay","Start sign-in apps without the delay","Windows waits before opening sign-in apps. Desktop loading can feel busier at first.",Low,1,
             U(Exp+@"\Serialize","StartupDelayInMSec",0),U(Exp+@"\Serialize","WaitForIdleState",0));
-        yield return T("GameRecording","Turn off Game Bar recording","Stops background capture. Game Bar can no longer record clips.",Low,3,U(@"System\GameConfigStore","GameDVR_Enabled",0));
+        // One option on purpose. With only the second value off, Windows seems to turn the first one off at the next start, and then nobody has its original.
+        yield return T("GameRecording","Turn off Game Bar recording","Stops background capture. Game Bar can no longer record clips or take screenshots.",Low,3,
+            U(@"System\GameConfigStore","GameDVR_Enabled",0),U(CV+@"\GameDVR","AppCaptureEnabled",0));
         yield return T("MenuDelay","Open menus faster","Shortens the pause before submenus open from 400 to 100 ms.",Low,1,US(Desk,"MenuShowDelay","100"));
         yield return T("HoverDelay","Show hover previews faster","Shortens the hover pause for tooltips and taskbar previews to 100 ms.",Low,2,US(@"Control Panel\Mouse","MouseHoverTime","100"),U(Adv,"ExtendedUIHoverTime",100));
         yield return T("KeyRepeat","Shortest key repeat delay","Held keys start repeating sooner. You may get double letters.",Low,0,US(@"Control Panel\Keyboard","KeyboardDelay","0"));
@@ -185,7 +187,7 @@ public static partial class TweakCatalog
         yield return T("WebSearch","No web suggestions in search, all accounts","Search shows local results.",Low,2,M(Pol+@"\Explorer","DisableSearchBoxSuggestions",1));
         yield return T("Cortana","Turn off Cortana","Cortana is retired. This cleans up what is left.",Low,1,M(Pol+@"\Windows Search","AllowCortana",0));
         yield return T("Widgets","Turn off Widgets","Newer Windows versions block this change. Removing the Widgets app works there.",Low,0,M(@"SOFTWARE\Policies\Microsoft\Dsh","AllowNewsAndInterests",0));
-        yield return T("GameBarPolicy","Turn off game recording for everyone","Game Bar can no longer record on this PC. Windows also turns recording off for each account, and Undo does not turn that back on.",Mid,3,M(Pol+@"\GameDVR","AllowGameDVR",0));
+        yield return T("GameBarPolicy","Turn off game recording for everyone","Game Bar can no longer record on this PC. Windows also turns recording off for each account, and Undo does not turn that back on.",Mid,0,M(Pol+@"\GameDVR","AllowGameDVR",0));
         yield return T("DeviceApps","No automatic device companion apps","Printers and keyboards no longer install their own app.",Low,2,M(Pol+@"\Device Metadata","PreventDeviceMetadataFromNetwork",1),M(MCV+@"\Device Installer","DisableCoInstallers",1));
         yield return T("StoreUpdates","Turn off automatic Store app updates","Apps miss security fixes until you update them yourself.",High,0,M(@"SOFTWARE\Policies\Microsoft\WindowsStore","AutoDownload",2));
         yield return T("OneDriveSync","Turn off OneDrive on this PC","OneDrive stops syncing for every account and leaves the side panel. Files kept only online become unreachable here.",High,0,M(Pol+@"\OneDrive","DisableFileSyncNGSC",1));
@@ -277,7 +279,7 @@ public static partial class TweakCatalog
             "AccessMessages","AccessPhone","AccessRadios","AccessTrustedDevices","AccessNoticeAccess","AccessCellular","ConsentWebcam","ConsentMic","ConsentFiles","ConsentDocuments","ConsentPictures",
             "ConsentVideos","ConsentMusic","ConsentDownloads","ConsentCapture"]),
         ("Features you may not use",["OneDriveSync","NotificationCenter","EmptyStart","NoAllApps","Sensors","ConnectedDevices","SyncService","XboxServices","RemoteDesktop","Printing","Biometrics","SmartCards",
-            "ParentalControls","Vpn","Teredo","NoIpv6","SpotVerifier","NoDriverUpdates","StoreUpdates"])
+            "ParentalControls","Vpn","Teredo","NoIpv6","SpotVerifier","NoDriverUpdates","StoreUpdates","GameBarPolicy"])
     }.SelectMany(x=>x.Keys.Select(k=>(Key:k,x.Topic))).ToImmutableDictionary(x=>x.Key,x=>x.Topic);
     public static ImmutableDictionary<string,string> Optional(GameProfile profile)=>profile==GameProfile.Heavy ? optional : ImmutableDictionary<string,string>.Empty;
 }

@@ -35,8 +35,8 @@ internal static class Program
 
                 new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator)!=args[0].StartsWith("Admin",StringComparison.Ordinal)) return step;
             if (args.Length == 3 && args[0] is "TweakApply" or "TweakCheck" or "TweakDone" or "AdminApply" or "AdminCheck" or "AdminDone" or "TweakOnce" or "AdminOnce" or "TweakFinal" or "AdminFinal" or "TweakBulk" or "AdminBulk" or "AdminFeatures" or
-                "TweakHold" or "AdminHold" or "TweakKeep" or "AdminKeep" or "TweakHard" or "AdminHard" or "TweakLoop" or "AdminLoop" or "TweakRecover" or "AdminRecover" or
-                "SetupPages" or "SetupAsk" or "AdminHelp" or "AdminSetup" or "SetupLeave" or "SetupAfter" or "AdminSetupEnd")
+                "TweakChaos" or "AdminChaos" or "TweakChaosBase" or "AdminChaosBase" or "TweakChaosWideBase" or "AdminChaosWideBase" or "TweakDay" or "TweakOpen" or "TweakUse" or "AdminUse" or "TweakMix" or "AdminMix" or "TweakMixKeep" or "AdminMixKeep" or "TweakChaosWide" or "AdminChaosWide" or "TweakChaosEnd" or "AdminChaosEnd" or "TweakChaosDone" or "TweakAll" or "AdminAll" or "AdminStrip" or "TweakHarm" or "AdminHarm" or "TweakLevel" or "AdminLevel" or "TweakIdle" or "TweakHold" or "AdminHold" or "TweakKeep" or "AdminKeep" or "TweakHard" or "AdminHard" or "TweakLoop" or "AdminLoop" or "TweakRecover" or "AdminRecover" or
+                "SetupPages" or "SetupAsk" or "AdminHelp" or "AdminSetup" or "SetupLeave" or "SetupAfter" or "AdminSetupEnd" or "SetupKill" or "SetupLoop" or "SetupRecover" or "AdminServe" or "SetupUpdate")
                 return SoftwareProbe.Run(args[0],args[2]);
             if (args.Length == 3 && args[0] is "Code" or "Telegram" or "Catalog" or "Batch" or "Before30" or "After30" or "Final30" or "Crash30" or "Loop30" or "Recover30" or "Network30" or "Drivers34")
                 return SoftwareProbe.Run(args[0],args[2]);
@@ -71,10 +71,15 @@ internal static class Program
             if (preferences ? identity != 15700 || !string.Equals(app.MainModule?.FileName,portable,StringComparison.OrdinalIgnoreCase)
                 : identity != 0 || name.ToString() != args[0]) return step;
             step = 4;
-            if (!SpinWait.SpinUntil(() => {
-                app.Refresh();
-                return app.MainWindowHandle != IntPtr.Zero && app.MainWindowTitle == "DaDebloater11" && app.Responding;
-            }, 30000)) return step;
+            int slow = 0;
+            bool Ready() { app.Refresh(); return app.MainWindowHandle != IntPtr.Zero && app.MainWindowTitle == "DaDebloater11" && app.Responding; }
+            if (!SpinWait.SpinUntil(Ready, 30000))
+            {
+                // Slow or broken? A late window is reported with its seconds. One that never comes, or an app that ended, still fails.
+                var late = Stopwatch.StartNew();
+                if (!SpinWait.SpinUntil(() => app.HasExited || Ready(), 90000) || app.HasExited) return step;
+                slow = Math.Min(99, 30 + (int)late.Elapsed.TotalSeconds);
+            }
             var window = AutomationElement.FromHandle(app.MainWindowHandle);
             if (window.Current.ProcessId != pid) return step;
             step = 5;
@@ -90,7 +95,15 @@ internal static class Program
                 var item = (SelectionItemPattern)target.GetCurrentPattern(SelectionItemPattern.Pattern);
                 if (item.Current.IsSelected) return step;
                 item.Select();
-                if (!SpinWait.SpinUntil(() => item.Current.IsSelected && app.Responding, 5000)) return step;
+                bool Shown() { app.Refresh(); return app.Responding && item.Current.IsSelected; }
+                if (!SpinWait.SpinUntil(Shown, 20000))
+                {
+                    // A slow page is reported with its seconds and the check goes on. 6900 and up: the page never came. The last digit is the page.
+                    var late = Stopwatch.StartNew();
+                    bool came = SpinWait.SpinUntil(() => app.HasExited || Shown(), 90000) && !app.HasExited;
+                    slow = Math.Max(slow, Math.Min(99, 20 + (int)late.Elapsed.TotalSeconds));
+                    if (!came) return (app.HasExited ? 6900 : app.Responding ? 6910 : 6920) + step - 5;
+                }
                 if (page == "OptimizePage")
                 {
                     if (!PreferenceProbe.RoundTrip(window,ref step)) return step;
@@ -115,8 +128,10 @@ internal static class Program
                 else step++;
             }
             if (!app.CloseMainWindow() || !app.WaitForExit(15000) || app.ExitCode != 0) return step;
-            return gaming ? 7111 : preferences ? 7109 : 7100; // Separate receipt for a verified preference round trip.
+            return gaming ? 7111 : preferences ? 7109 : slow > 0 ? 7200 + slow : 7100; // Separate receipt for a verified preference round trip.
         }
+        // The kind of error, kept short. 6800 and up: the window or a page was not there, 6810: Windows refused, 6820: anything else.
+        catch (Exception ex) when (step is >= 5 and <= 8) { return (ex is ElementNotAvailableException or NullReferenceException ? 6800 : ex is InvalidOperationException or ElementNotEnabledException ? 6810 : 6820) + step - 5; }
         catch (Exception) { return step; }
     }
 

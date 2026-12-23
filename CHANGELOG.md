@@ -1,5 +1,12 @@
-# 0.40.0 preview · local and unreleased
+# 1.0.0
 
+- Turn off Game Bar recording and Turn off background capture are one option now. With only the second one on, recording could stay off after Undo.
+- Tweaks for animations, the mouse, window dragging and snapping now take effect at once, and so does their Undo. Before, only the saved value changed until the next sign-in, and a basic animation switch used in between could take the tweak back.
+- A level turns on every tweak even when Windows changes one of the original values between the list and the click. On a new PC Windows picks its default printer that way, and the tweak for it was skipped.
+- Seven settings exist in Basic settings and as a tweak, such as menu animations, window snapping and mouse acceleration. Changing both and undoing them in the wrong order could leave one off. Now the app asks to undo the first one before it changes the other.
+- A level with its administrator tweaks can be undone on Home again. The app mistook its own advertising and Start policies for those of a company and then refused to read or undo the settings. Policies set by anybody else still block changes.
+- Undo makes sure that boot options, scheduled tasks, power plans, network settings and Windows features are on the disk before it forgets the saved original. A power cut at that moment could have left an option on without Undo.
+- Undo now waits until Windows has finished turning a Windows feature on or off. Before this, ending the app in the middle of it and pressing Undo right away could lose the saved original of the old Windows Media Player.
 - Redesigned every page: a menu with icons in plain groups, a sentence under each page name that says what it is for, colored risk labels, larger text and calmer cards in the dark and light theme. Overview is now **Home**, Apps is **Apps & startup** and Settings is **Basic settings**.
 - Home shows one plan card with three parts: settings, tweaks and apps. The choices are open under it as soon as you pick a level. Each tweak and each app has its own tick.
 - **Restore** is a new page. It undoes the level, single settings, tweaks, startup apps and Start choices, brings back removed apps and links to the Windows pages for the rest.
@@ -34,13 +41,13 @@
 - An app with a startup entry of the same name is one row in the app list, not two. The startup filter still shows it.
 - Every level card on Home has its own Change look switch.
 - Added six options: no share panel while dragging files, no pop-up after copying a date or number, no notice about new apps, no Store search for unknown files, no automatic sign-in after updates and a full right-click menu for up to 100 files.
-- Heavy now includes the power, network, update delay and graphics options with a clear gain. Next to its own tweaks Heavy lists 66 more under Your choice: speed, privacy and features you may not use. Each gains something but costs a feature, comfort or protection, so none is ever ticked for you, and high-risk ones ask again.
+- Heavy now includes the power, network, update delay and graphics options with a clear gain. Next to its own tweaks Heavy lists 67 more under Your choice: speed, privacy and features you may not use. Each gains something but costs a feature, comfort or protection, so none is ever ticked for you, and high-risk ones ask again.
 - Fixed: a power cut right after Undo could bring an undone setting back without its saved original. Windows now saves removed values to disk before the app forgets the original. It was seen with two All tweaks options in guest testing.
 - Added 18 settings: lock screen facts, Settings tips, setup reminders, suggested notifications, share and phone suggestions, search highlights, Ask Copilot, Office files, Snap suggestions, the Phone Link panel, Explorer preloading, taskbar animations, the Spotlight icon, account notices, backup reminders and the controller button for Game Bar.
-- Added **All tweaks**, a page with 583 more options for performance, power plans, graphics cards, visual effects, the taskbar, Explorer, Start, right-click menus, region, notifications, privacy, app permissions, telemetry, AI, browsers, DNS, network, services, optional features, sign-in, updates and protection. Each shows its risk, saves the original and has Undo. Search them or start from Light, Medium or Heavy.
+- Added **All tweaks**, a page with 582 more options for performance, power plans, graphics cards, visual effects, the taskbar, Explorer, Start, right-click menus, region, notifications, privacy, app permissions, telemetry, AI, browsers, DNS, network, services, optional features, sign-in, updates and protection. Each shows its risk, saves the original and has Undo. Search them or start from Light, Medium or Heavy.
 - Added **Removal and cleanup** on the same page: 37 actions such as removing Edge, OneDrive, AI components, Xbox parts and PC maker apps, or clearing temporary files. These have no Undo, ask one by one and are never in a preset.
 - Options that set the same value, such as two DNS providers, replace each other in one step.
-- On this page Light, Medium and Heavy select 51, 132 and 231 options.
+- On this page Light, Medium and Heavy select 51, 132 and 229 options.
 - New installer (MSI). It puts the app in Program Files, adds it to the Start menu, updates an older version in place and uninstalls from Windows Settings. Your saved originals stay when you uninstall, so undo your changes first.
 - Options that change the whole PC work in the installed app. The single EXE and the ZIP show them but cannot turn them on, because Windows should only give administrator rights to a program in a protected folder.
 - Light, Medium and Heavy on Home now include their tweaks too, such as the telemetry, tracking, advertising and AI options. Home lists them before anything changes, can leave them out, opens them one by one with Choose and undoes them together. Options that need administrator rights work in the installed app only.

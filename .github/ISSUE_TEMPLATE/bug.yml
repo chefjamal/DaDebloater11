@@ -29,7 +29,7 @@ body:
     attributes:
       label: DaDebloater11 version
       description: Shown at the bottom left of the app.
-      placeholder: "0.40"
+      placeholder: "1.0"
     validations:
       required: true
   - type: dropdown

@@ -36,11 +36,18 @@ public static partial class PersonalSettings
     {
         get { uint length = 0; return GetCurrentPackageFullName(ref length,0) == 15700; } // APPMODEL_ERROR_NO_PACKAGE
     }
+    // A policy set by one of our own administrator tweaks must not lock the settings and their Undo.
+    static bool Managed(RegistryKey hive,string path,string name)
+    {
+        using var key = hive.OpenSubKey(path);
+        return key?.GetValue(name) != null && !(hive == Registry.LocalMachine && TweakEngine.OwnPolicy(new WindowsTweakHost(false),path,name));
+    }
     static Change Single(LocalStore store, Preference id)
     {
         if (!IsPortable) throw new InvalidOperationException("Use the portable build for settings.");
         if (store.LoadProfile() is { } saved && PresetSelection.Resolve(saved.Profile,saved.Selection).Contains(id))
             throw new InvalidOperationException("Undo the active profile first.");
+        if (store.Backup(id) == null && SharedValues.TweakFor(id) is { } tweak && TweakReceipt(tweak.Key) != null) throw new TweakClashException(tweak.Title);
         return Preferences.Preview(store, id);
     }
     public static Change Inspect(Preference id) => Single(new LocalStore(), id);
@@ -223,17 +230,14 @@ public static partial class PersonalSettings
                             (@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","NoRecentDocsHistory"),
                             (@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","NoInstrumentation") })
                         {
-                            using var managed = hive.OpenSubKey(path);
-                            if (managed?.GetValue(nameOfPolicy) != null) throw new InvalidOperationException("Privacy preferences are managed.");
+                            if (Managed(hive,path,nameOfPolicy)) throw new InvalidOperationException("Privacy preferences are managed.");
                         }
                     }
                     if (id == Preference.SearchHighlights)
                     {
-                        using var search = hive.OpenSubKey(@"Software\Policies\Microsoft\Windows\Windows Search");
-                        if (search?.GetValue("EnableDynamicContentInWSB") != null) throw new InvalidOperationException("Search highlights are managed.");
+                        if (Managed(hive,@"Software\Policies\Microsoft\Windows\Windows Search","EnableDynamicContentInWSB")) throw new InvalidOperationException("Search highlights are managed.");
                     }
-                    using var policy = hive.OpenSubKey(@"Software\Policies\Microsoft\Windows\Explorer");
-                    if (policy?.GetValue("HideTaskViewButton") != null) throw new InvalidOperationException("Task View is managed.");
+                    if (Managed(hive,@"Software\Policies\Microsoft\Windows\Explorer","HideTaskViewButton")) throw new InvalidOperationException("Task View is managed.");
                 }
                 using var key = Registry.CurrentUser.OpenSubKey(PathFor(id));
                 if (key == null && OptionalPath(id)) return Choice.Default;

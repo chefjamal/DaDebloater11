@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $version=([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
-    if ($version -notmatch '^\d+\.\d+\.\d+-preview$') { throw 'Unexpected version' }
+    if ($version -notmatch '^\d+\.\d+\.\d+(-preview)?$') { throw 'Unexpected version' }
     $artifacts=[IO.Directory]::CreateDirectory((Join-Path $PWD 'artifacts'))
     if ($artifacts.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Redirected output' }
     $root=(New-Item -ItemType Directory -Path (Join-Path $artifacts.FullName ("Standalone-$version-"+[Guid]::NewGuid().ToString('N').Substring(0,8)))).FullName

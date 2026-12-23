@@ -35,6 +35,10 @@ public sealed record TweakPlan(Tweak Tweak,ImmutableArray<TweakRow> Rows,bool Un
     // Another option applied in the same step may have made a shared registry key since the review. The values decide.
     public bool Matches(TweakPlan other) => Tweak.Key==other.Tweak.Key && Undo==other.Undo && Changed==other.Changed &&
         Rows.Select(r=>r with { Created=null }).SequenceEqual(other.Rows.Select(r=>r with { Created=null }));
+    // Turning on the same values, only the original moved since the review. Windows picks its default printer by itself on a new PC, for example.
+    // The administrator step reads the original right before it changes something as well.
+    public bool SameChange(TweakPlan other) => Tweak.Key==other.Tweak.Key && !Undo && !other.Undo && !other.Already &&
+        Rows.Select(r=>r with { Created=null,From=null }).SequenceEqual(other.Rows.Select(r=>r with { Created=null,From=null }));
 }
 
 public interface ITweakHost
@@ -47,11 +51,33 @@ public interface ITweakHost
     void Prune(EditKind kind,string path,string top);
     byte[]? Receipt(string key);
     void SaveReceipt(string key,byte[]? data);
+    // Returns only when changes of these kinds are on the disk.
+    void SaveToDisk(IEnumerable<EditKind> kinds);
 }
 
 public sealed class TweakClashException(string other) : InvalidOperationException($"Undo \"{other}\" first. Both change the same setting.")
 {
     public string Other { get; }=other;
+}
+
+// A few Windows values can be changed in Basic settings and by a tweak. Two saved originals for one value could put back the wrong one,
+// so while one side has it changed, the other side asks to undo that first. The shared value is always the first edit of the tweak.
+public static class SharedValues
+{
+    public static ImmutableArray<(Preference Setting,string Tweak)> Pairs { get; }=
+    [
+        (Preference.MenuAnimation,"FxMenus"),(Preference.ComboAnimation,"FxCombo"),(Preference.SmoothLists,"FxLists"),(Preference.Tooltips,"FxTips"),
+        (Preference.DragContents,"DragOutline"),(Preference.WindowSnap,"NoSnap"),(Preference.PointerAcceleration,"MouseAcceleration")
+    ];
+    public static Tweak? TweakFor(Preference id)=>Pairs.FirstOrDefault(p=>p.Setting==id).Tweak is { } key ? TweakCatalog.Items.Single(t=>t.Key==key) : null;
+    // Changing only the other values of the tweak, or undoing it, is always fine.
+    public static void Check(TweakPlan plan,Func<Preference,bool> changedAlone)
+    {
+        if(plan.Undo || plan.Already) return;
+        foreach(var (setting,key) in Pairs)
+            if(key==plan.Tweak.Key && plan.Tweak.Edits[0] is var edit && plan.Rows.Any(r=>r.Kind==edit.Kind && r.Path==edit.Path && r.Name==edit.Name) && changedAlone(setting))
+                throw new TweakClashException(Preferences.Options.Single(o=>o.Id==setting).Title);
+    }
 }
 
 public static class TweakEngine
@@ -78,6 +104,19 @@ public static class TweakEngine
             rows.DistinctBy(r=>(r.Kind,r.Path,r.Name)).Count()!=rows.Length)
             throw new InvalidDataException("The saved original could not be read.");
         return rows;
+    }
+
+    // True only for a policy that was absent before this app set it and that still holds our value. Anything unclear counts as somebody else's.
+    public static bool OwnPolicy(ITweakHost host,string path,string name)
+    {
+        bool Same(EditKind kind,string at,string value)=>kind==EditKind.Machine && at.Equals(path,StringComparison.OrdinalIgnoreCase) && value.Equals(name,StringComparison.OrdinalIgnoreCase);
+        foreach(var tweak in TweakCatalog.Items.Where(t=>t.Admin && t.Edits.Any(e=>Same(e.Kind,e.Path,e.Name))))
+            try
+            {
+                if(Load(host,tweak)?.Any(r=>Same(r.Kind,r.Path,r.Name) && r.From==null && r.To!=null && host.Read(r.Kind,r.Path,r.Name)==r.To)==true) return true;
+            }
+            catch(InvalidDataException) { }
+        return false;
     }
 
     static IEnumerable<string> Paths(ITweakHost host,string path) => path.EndsWith(@"\*",StringComparison.Ordinal) ?
@@ -145,6 +184,8 @@ public static class TweakEngine
         {
             int left=Restore(host,plan.Rows);
             PassOn(host,plan);
+            // Without this a power cut could bring our value back after its saved original is gone.
+            host.SaveToDisk(plan.Rows.Select(r=>r.Kind));
             host.SaveReceipt(plan.Tweak.Key,null);
             return left;
         }
@@ -161,7 +202,11 @@ public static class TweakEngine
         catch(Exception ex) when(ex is not OutOfMemoryException)
         {
             // The record stays if this fails too, so Undo remains available.
-            if(Restore(host,plan.Rows)==0) host.SaveReceipt(plan.Tweak.Key,null);
+            if(Restore(host,plan.Rows)==0)
+            {
+                host.SaveToDisk(plan.Rows.Select(r=>r.Kind));
+                host.SaveReceipt(plan.Tweak.Key,null);
+            }
             throw;
         }
         return 0;

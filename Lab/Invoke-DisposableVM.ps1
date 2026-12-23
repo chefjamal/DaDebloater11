@@ -11,7 +11,7 @@ param(
     [switch]$VerifyExport,
     [switch]$VerifyPreferences,
     [switch]$VerifyGaming,
-    [switch]$Verify030,
+    [Alias('RegularOnly')][switch]$Verify030,
     [switch]$Reuse030,
     [switch]$HomeGuest,
     [switch]$VerifyInstallers,
@@ -24,6 +24,24 @@ param(
     [switch]$BulkOnly,
     [switch]$HardOnly,
     [switch]$CutsOnly,
+    [switch]$LevelsOnly,
+    [switch]$ChaosOnly,
+    [switch]$ChaosAllOnly,
+    [switch]$DailyOnly,
+    [switch]$MixOnly,
+    [switch]$AllOnly,
+    [switch]$RescueOnly,
+    [switch]$TenOnly,
+    [switch]$ClockOnly,
+    [switch]$FullOnly,
+    [switch]$BrokenOnly,
+    [switch]$OtherOnly,
+    [switch]$BlastOnly,
+    [switch]$BootOnly,
+    [switch]$StripOnly,
+    [switch]$BlueOnly,
+    [ValidateSet('Second','Third','Fourth')][string]$Copy = 'Second',
+    [ValidateRange(0,16)][int]$MemoryGB = 0,
     [switch]$SetupOnly,
     [string]$SetupFolder,
     [string]$SetupSha256,
@@ -47,16 +65,30 @@ if ($BatchOnly -and (!$Reuse030 -or !$ProbeSha256 -or $HomeGuest -or $Verify030 
     $VerifyExport -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Expected a dedicated install and uninstall run on the reused checkpoint' }
 if ($TweaksOnly -and (!$Reuse030 -or !$ProbeSha256 -or $BatchOnly -or $HomeGuest -or $Verify030 -or $VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or
     $VerifyExport -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Expected a dedicated offline tweak run on the reused checkpoint' }
-if ($SetupOnly -and (!$Reuse030 -or !$ProbeSha256 -or $SecondGuest -or $BulkOnly -or $HardOnly -or $CutsOnly -or $TweaksOnly -or $BatchOnly -or $HomeGuest -or $Verify030 -or $VerifyGaming -or $VerifyPreferences -or
+if ($ChaosAllOnly) { if ($ChaosOnly) { throw 'Choose one chaos run' }; $ChaosOnly = $true }
+# The owner's four rounds of 23 December 2026: a normal user, creative mixes, chaos with every option, and all of it on one Windows.
+$rounds = @($labRounds | Where-Object { $PSBoundParameters[$_] })
+$fourOnly = $rounds.Count -gt 0
+if ($rounds.Count + [int][bool]$ChaosOnly -gt 1) { throw 'Choose one round' }
+$ownRun = $ChaosOnly -or $fourOnly
+if ($ownRun -and ((!$Reuse030 -and !$SecondGuest) -or !$ProbeSha256 -or $LevelsOnly -or $BulkOnly -or $HardOnly -or $CutsOnly -or $SetupOnly -or $TweaksOnly -or $BatchOnly -or $HomeGuest -or $Verify030 -or $VerifyGaming -or $VerifyPreferences -or
+    $VerifyInstallers -or $VerifyExport -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Expected a dedicated offline chaos run on the reused checkpoint' }
+if ($SetupOnly -and (!$Reuse030 -or !$ProbeSha256 -or $SecondGuest -or $LevelsOnly -or $BulkOnly -or $HardOnly -or $CutsOnly -or $TweaksOnly -or $BatchOnly -or $HomeGuest -or $Verify030 -or $VerifyGaming -or $VerifyPreferences -or
     $VerifyInstallers -or $VerifyExport -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Expected a dedicated offline installer run on the reused checkpoint' }
+# Without a folder the installer of the private pin list is used. Its digests are checked the same way.
+if ($SetupOnly -and !($SetupFolder -or $SetupSha256 -or $SetupOlderSha256)) {
+    $pin = Get-Content -LiteralPath "$PSScriptRoot/../artifacts/final-pins.json" -Raw | ConvertFrom-Json
+    $SetupFolder = $pin.SetupFolder; $SetupSha256 = $pin.SetupSha256; $SetupOlderSha256 = $pin.SetupOlderSha256
+}
 if ($SetupOnly -ne [bool]($SetupFolder -or $SetupSha256 -or $SetupOlderSha256)) { throw 'SetupOnly needs the installer folder and both digests' }
-if ($SetupOnly) { $setup = Confirm-LabSetup $SetupFolder $SetupSha256 $SetupOlderSha256 }
+if ($SetupOnly) { $setup = Confirm-LabSetup $SetupFolder $SetupSha256 $SetupOlderSha256; $setup.Published = Confirm-LabPublished "$PSScriptRoot/../artifacts/published/$published" }
 # The second VM is an offline copy of the clean Pro checkpoint. Like Home, its first run takes its own checkpoint.
-if ($SecondGuest -and ($HomeGuest -or $BatchOnly -or $TweaksOnly -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch -or (@($Verify030,$BulkOnly,$HardOnly,$CutsOnly) -eq $true).Count -ne 1 -or
+if ($SecondGuest -and ($HomeGuest -or $BatchOnly -or $TweaksOnly -or $OnlineDrivers -or $OnlineCatalog -or $OnlineBatch -or (@($Verify030,$BulkOnly,$HardOnly,$CutsOnly,$LevelsOnly,$ChaosOnly,$fourOnly | Where-Object { $_ })).Count -ne 1 -or
     (!$Reuse030 -and $ParentCheckpoint.Count))) { throw 'The second guest runs one offline cycle at a time' }
-if (($BulkOnly -or $HardOnly -or $CutsOnly) -and (!$SecondGuest -or !$ProbeSha256 -or $VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or $VerifyExport)) { throw 'Expected a dedicated bulk run on the second guest' }
+if (!$SecondGuest -and $Copy -cne 'Second') { throw 'Copy belongs to an offline copy' }
+if (($BulkOnly -or $HardOnly -or $CutsOnly -or $LevelsOnly) -and (!$SecondGuest -or !$ProbeSha256 -or $VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or $VerifyExport)) { throw 'Expected a dedicated bulk run on the second guest' }
 $ownChain = $HomeGuest -or $SecondGuest
-if ($Reuse030 -and ((!$Verify030 -and !$BatchOnly -and !$TweaksOnly -and !$BulkOnly -and !$HardOnly -and !$CutsOnly -and !$SetupOnly) -or $ParentCheckpoint.Count -ne $(if ($ownChain) {1} else {13}))) {throw 'Expected verified 0.30 checkpoint for retry'}
+if ($Reuse030 -and ((!$Verify030 -and !$BatchOnly -and !$TweaksOnly -and !$BulkOnly -and !$HardOnly -and !$CutsOnly -and !$LevelsOnly -and !$ownRun -and !$SetupOnly) -or $ParentCheckpoint.Count -ne $(if ($ownChain) {1} else {13}))) {throw 'Expected verified 0.30 checkpoint for retry'}
 if ($Verify030 -and ($VerifyGaming -or $VerifyPreferences -or $VerifyInstallers -or $VerifyExport -or
     !$ProbeSha256 -or (!$Reuse030 -and !$ownChain -and $ParentCheckpoint.Count -ne 12))) { throw 'Expected the approved twelve-parent 0.30 cycle' }
 if ($VerifyGaming -and (!$VerifyPreferences -or $VerifyInstallers -or $OnlineCatalog -or $OnlineBatch)) { throw 'Gaming requires offline preference cycle' }
@@ -89,7 +121,7 @@ $vm = Get-VM -Id $VMId
 $disks = @(Get-VMHardDiskDrive -VM $vm)
 $adapters = @(Get-VMNetworkAdapter -VM $vm)
 $child = $ParentCheckpoint.Count -gt 0
-$vmName = if ($HomeGuest) { 'DaDebloater11-Home' } elseif ($SecondGuest) { 'DaDebloater11-Second' } else { 'DaDebloater11-Disposable' }
+$vmName = if ($HomeGuest) { 'DaDebloater11-Home' } elseif ($SecondGuest) { "DaDebloater11-$Copy" } else { 'DaDebloater11-Disposable' }
 Confirm-LabMachine $vm $VMId $adapters $disks -ChildDisk:$child -Name $vmName
 $existing = @(Get-VMSnapshot -VM $vm)
 if ($existing.Count -gt 8 -and (!$child -or $vm.ParentSnapshotId -ne $ParentCheckpoint[0] -or
@@ -113,12 +145,12 @@ if ($child) {
         if ($HomeGuest -and ($prior.Edition -cnotin 'Core','CoreN','CoreSingleLanguage' -or $prior.Rollback -cne 'BaselineVerified')) {
             throw 'Not a restored Home checkpoint'
         }
-        if ($SecondGuest -and ($prior.Version -cne '0.40.0.0' -or $prior.Rollback -cne 'BaselineVerified')) { throw 'Not a restored checkpoint of the second guest' }
+        if ($SecondGuest -and ($prior.Version -cnotin '0.40.0.0','1.0.0.0' -or $prior.Rollback -cne 'BaselineVerified')) { throw 'Not a restored checkpoint of the second guest' }
         if (!$ownChain -and $Reuse030 -and $approved -eq $ParentCheckpoint[0] -and
             ($prior.Version -cne '0.30.0.0' -or $prior.Rollback -cne 'BaselineVerified' -or !$prior.Activity30)) {
             throw 'Not the restored 0.30 test checkpoint'
         }
-        if (!$ownChain -and ($Verify030 -or $BatchOnly -or $TweaksOnly -or $SetupOnly) -and $approved -eq $ParentCheckpoint[[int]$Reuse030.IsPresent] -and
+        if (!$ownChain -and ($Verify030 -or $BatchOnly -or $TweaksOnly -or $ownRun -or $SetupOnly) -and $approved -eq $ParentCheckpoint[[int]$Reuse030.IsPresent] -and
             ($prior.Version -cne '0.11.0.0' -or $prior.Gaming -cne 'ProfilesRestoredAndSamplesVerified' -or
              $prior.Outcome -cne 'DesktopCycleVerified')) { throw 'Expected verified Phase 11 parent' }
         if ($existing.Count -eq 11 -and $approved -eq $ParentCheckpoint[0] -and
@@ -175,15 +207,36 @@ if ($interactive) {
         if ($BulkOnly) { $evidence.Scope='BulkOnly'; $evidence.Tweaks=@(); $evidence.Activity30=@() }
         if ($HardOnly) { $evidence.Scope='HardOnly'; $evidence.Tweaks=@(); $evidence.Activity30=@(); $evidence.PowerCuts=0 }
         if ($CutsOnly) { $evidence.Scope='CutsOnly'; $evidence.Tweaks=@(); $evidence.Activity30=@(); $evidence.Repeats=@() }
-        if ($SetupOnly) { $evidence.Scope='SetupOnly'; $evidence.InstallerSHA256=$SetupSha256; $evidence.Setup=@(); $evidence.Tweaks=@(); $evidence.Activity30=@(); $evidence.UpdateCode=$null }
+        if ($LevelsOnly) { $evidence.Scope='LevelsOnly'; $evidence.Tweaks=@(); $evidence.Activity30=@() }
+        if ($ChaosOnly) { $evidence.Scope=$(if ($ChaosAllOnly) {'ChaosAllOnly'} else {'ChaosOnly'}); $evidence.Tweaks=@(); $evidence.Activity30=@(); $evidence.PowerCuts=0 }
+        if ($fourOnly) { $evidence.Scope=$rounds[0]; $evidence.Looks=@(); $evidence.Tweaks=@(); $evidence.Activity30=@(); $evidence.PowerCuts=0; $evidence.Steps=@() }
+        if ($SetupOnly) { $evidence.Scope='SetupOnly'; $evidence.PowerCuts=0; $evidence.InstallerSHA256=$SetupSha256; $evidence.Setup=@(); $evidence.Tweaks=@(); $evidence.Activity30=@(); $evidence.UpdateCode=$null }
         if ($BatchOnly) { $evidence.Scope='BatchOnly'; $evidence.Batch='Pending'; $evidence.Disconnected=$false }
     }
 }
 function Open-GuestSession([switch]$AfterRestore) {
     $deadline = [datetime]::UtcNow.AddMinutes(3)
+    $again = 0
     do {
         try { return New-PSSession -VMId $VMId -Credential $GuestCredential -ErrorAction Stop }
-        catch { if (!$AfterRestore -or [datetime]::UtcNow -ge $deadline) { throw }; Start-Sleep -Seconds 5 }
+        catch {
+            # A wrong password stays wrong.
+            if ("$_" -match 'credential is invalid|user name or password') { throw }
+            if (!$AfterRestore -and !$ownRun) { throw }
+            if ([datetime]::UtcNow -ge $deadline) {
+                # Several hard stops in a row can bring up the repair screen, which waits for a person. Keep a picture, then start the guest again.
+                $again++
+                if (!$ownRun -or $again -gt 3) { throw }
+                Write-LabStage "  no answer from the guest, start $again. Taking a picture of the screen"
+                try { Save-LabScreen "$report-open$again.bmp" } catch { Write-LabStage "  no picture: $($_.Exception.Message)" }
+                $stuck = Get-VM -Id $VMId
+                if ($stuck.Name -cne $vmName) { throw 'Unexpected power target' }
+                if ($stuck.State -ne 'Off') { Stop-VM -VM $stuck -TurnOff -Force -Confirm:$false }
+                Start-LabPower
+                $deadline = [datetime]::UtcNow.AddMinutes(4)
+            }
+            Start-Sleep -Seconds 5
+        }
     } while ($true)
 }
 function Test-GuestBaseline {
@@ -200,11 +253,11 @@ function Test-GuestBaseline {
     }
     Invoke-Command -Session $session -ScriptBlock $guestCheck -ArgumentList $signer.Thumbprint,$tag,([bool]$VerifyExport)
 }
-if($Verify030 -and $signer.Version -notin '0.31.0.0','0.32.0.0','0.33.0.0','0.34.0.0','0.39.0.0','0.40.0.0'){throw 'Unexpected lab package version'}
-if ($OnlineDrivers -and $signer.Version -notin '0.34.0.0','0.39.0.0','0.40.0.0') {throw 'Unexpected driver probe version'}
-if ($BatchOnly -and $signer.Version -notin '0.39.0.0','0.40.0.0') {throw 'Expected 0.39 batch probe'}
-if (($TweaksOnly -or $BulkOnly -or $HardOnly -or $CutsOnly -or $SetupOnly) -and $signer.Version -cne '0.40.0.0') {throw 'Expected 0.40 tweak probe'}
-if ($OnlineCatalog -and $signer.Version -notin '0.39.0.0','0.40.0.0') {throw 'Expected 0.39 catalog probe'}
+if($Verify030 -and $signer.Version -notin '0.31.0.0','0.32.0.0','0.33.0.0','0.34.0.0','0.39.0.0','0.40.0.0','1.0.0.0'){throw 'Unexpected lab package version'}
+if ($OnlineDrivers -and $signer.Version -notin '0.34.0.0','0.39.0.0','0.40.0.0','1.0.0.0') {throw 'Unexpected driver probe version'}
+if ($BatchOnly -and $signer.Version -notin '0.39.0.0','0.40.0.0','1.0.0.0') {throw 'Expected 0.39 batch probe'}
+if (($TweaksOnly -or $BulkOnly -or $HardOnly -or $CutsOnly -or $LevelsOnly -or $ownRun -or $SetupOnly) -and $signer.Version -cnotin '0.40.0.0','1.0.0.0') {throw 'Expected 0.40 or 1.0 tweak probe'}
+if ($OnlineCatalog -and $signer.Version -notin '0.39.0.0','0.40.0.0','1.0.0.0') {throw 'Expected 0.39 catalog probe'}
 $steps = if ($interactive) { 'interactive launch, upgrade, removal and recovery' } else { 'removal and reinstall' }
 if ($automated) { $steps += ' using temporary limited interactive guest tasks' }
 if ($VerifyExport) { $steps += ' with one 10-second guest sample and local JSON export' }
@@ -221,7 +274,12 @@ if ($TweaksOnly) { $steps += ', then EVERY compiled tweak including Defender, Sm
 if ($BulkOnly) { $steps += ', then twelve tweaks, each preset and every compatible tweak including Defender, updates, boot and service changes applied and undone in single steps inside this isolated guest, with one restart' }
 if ($CutsOnly) { $steps += ', then twenty-four power cuts, half during administrator changes and half while idle, inside this isolated guest' }
 if ($HardOnly) { $steps += ', then each preset kept through its own restart and undone in random order, the change killed eight times per side and two power cuts during it, inside this isolated guest' }
-if ($SetupOnly) { $steps += ', then the public installer: an older test copy, its buttons on Tools, Home, Basic settings, startup and Restore, every level through its administrator starter, an update while the app is open, one restart, a refused downgrade and uninstall. A PERSON answers seven Windows permission questions in the guest' }
+if ($LevelsOnly) { $steps += ', then idle samples before and after Light, Medium and Heavy, each applied and followed by a restart, and once more after Undo, inside this isolated guest' }
+if ($ChaosAllOnly) { $steps += ', then every option in any order, HIGH-RISK ones included (updates, Defender, start options and services off), through a restart and two power cuts inside this isolated guest' }
+elseif ($ChaosOnly) { $steps += ', then random levels, settings and tweaks in any order through a restart and two power cuts, and DELIBERATE DAMAGE: broken Undo records, deleted keys, one deleted service and task, denied access and a full disk, inside this isolated guest' }
+if ($fourOnly) { $steps += ', then levels, random selections of every option (HIGH-RISK ones included), restarts, checkpoints of this guest and, depending on the round, power cuts, deliberate damage, Safe Mode, a moved clock, a full disk or a temporary second account, inside this isolated guest' }
+if ($ownRun) { $steps += '. The guest signs in by itself during the round' }
+if ($SetupOnly) { $steps += ', then the public installer: an older test copy, its buttons on Tools, Home, Basic settings, startup and Restore, every level through its administrator starter, an update while the app is open, drive optimization, removal of up to two reviewed apps, one restart, a removal killed eight times and ONE HARD POWER CUT during it, a fake update server inside the guest that the published 0.39 asks, a refused downgrade and uninstall. A PERSON answers eight Windows permission questions in the guest' }
 if ($BatchOnly) { $steps += ', then a live WinGet install and user-scope uninstall of VS Code and Telegram over a temporary Default Switch, then disconnect' }
 if (!$PSCmdlet.ShouldProcess("$vmName ($VMId)",
     "Checkpoint, install lab signer and desktop inside the guest, exercise $steps, then revert ALL guest changes since checkpoint")) { return }
@@ -232,6 +290,16 @@ function Write-LabStage([string]$stage) {
     Add-Content -LiteralPath "$report.progress" -Value "$([datetime]::UtcNow.ToString('o')) $stage"
 }
 try {
+    # Idle samples need the memory of an ordinary PC. The usual size comes back with the checkpoint below.
+    if ($LevelsOnly -and $MemoryGB -and $MemoryGB -lt 8) {
+        $current = Get-VM -Id $VMId
+        if ($current.Name -cne $vmName) { throw 'Unexpected power target' }
+        if ($current.State -ne 'Off') { Stop-VM -VM $current -TurnOff -Force -Confirm:$false }
+        Set-VMMemory -VM (Get-VM -Id $VMId) -DynamicMemoryEnabled $false -StartupBytes 8GB
+        Start-LabPower
+        Write-LabStage 'Fixed memory of 8 GB for the samples'
+        Start-Sleep -Seconds 60
+    }
     Invoke-LabCycle $evidence {
         # Right after a restore the guest needs a moment. A few tries only, so a wrong password cannot lock the account.
         $session = $null
@@ -240,7 +308,8 @@ try {
         }
         try {
             if ($interactive) {
-                if($Verify030 -or $BatchOnly -or $TweaksOnly -or $BulkOnly -or $HardOnly -or $CutsOnly -or $SetupOnly){
+                if($Verify030 -or $BatchOnly -or $TweaksOnly -or $BulkOnly -or $HardOnly -or $CutsOnly -or $LevelsOnly -or $ownRun -or $SetupOnly){
+                    $session=Enable-LabSignIn $session
                     $loginDeadline=[datetime]::UtcNow.AddMinutes(6)
                     while(!(Invoke-Command -Session $session -ScriptBlock $desktopReady30)){
                         if([datetime]::UtcNow -gt $loginDeadline){throw "Sign in to guest first"}
@@ -285,11 +354,13 @@ try {
             if ($automated) {
                 Copy-Item -LiteralPath $probePath -Destination "$folder\LabProbe.zip" -ToSession $session
             }
-            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences),([bool]$VerifyGaming),([bool]($Verify030 -or $BatchOnly -or $TweaksOnly -or $BulkOnly -or $CutsOnly -or $HardOnly -or $SetupOnly)) |
+            Invoke-Command -Session $session -ScriptBlock $guestExercise -ArgumentList $signer.Thumbprint,$tag,$Sha256,$signer.Version,$UpgradeSha256,$ProbeSha256,([bool]$VerifyExport),([bool]$VerifyPreferences),([bool]$VerifyGaming),([bool]($Verify030 -or $BatchOnly -or $TweaksOnly -or $BulkOnly -or $CutsOnly -or $HardOnly -or $LevelsOnly -or $ownRun -or $SetupOnly)) |
                 ForEach-Object {
                     if ($automated -and $_ -cin 'Initial','Upgrade','Recovery') {
                         $evidence.VerifiedLaunches += [string]$_
                         Write-LabStage "Verified guest UI and clean exit for $_"
+                    } elseif ($automated -and $_ -cmatch '^Slow:(Initial|Upgrade|Recovery) ([0-9]{2,3}) s$') {
+                        Write-LabStage "  slow · a page of $($Matches[1]) needed $($Matches[2]) seconds"
                     } elseif ($VerifyGaming -and $_ -ceq 'ProfilesRestoredAndSamplesVerified') {
                         $evidence.Gaming = [string]$_
                         Write-LabStage 'Both gaming profiles restored and samples verified'
@@ -308,17 +379,21 @@ try {
                 Invoke-Activity30 $session 'After30'
                 # Sign out the lab user, not the guest, to prove the Start switches survive a fresh sign-in.
                 Write-LabStage 'Signing out the guest user. Sign back in to the guest desktop.'
-                Invoke-Command -Session $session -ScriptBlock {
+                $desktops=@(Invoke-Command -Session $session -ScriptBlock {
                     $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
                     $shell=@(Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" | Where-Object {
                         $_.SessionId -gt 0 -and (Invoke-CimMethod -InputObject $_ -MethodName GetOwnerSid).Sid -eq $sid })
+                    $shell | ForEach-Object { "$($_.ProcessId) $($_.CreationDate.Ticks)" }
                     $ids=@($shell.SessionId | Sort-Object -Unique)
                     if($ids.Count -ne 1){ throw 'Expected one interactive lab session' }
+                    # Windows signs the same account in again by itself. If it does not, the runner waits for a person as before.
+                    Set-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name ForceAutoLogon -Value '1' -Type String
                     & "$env:SystemRoot\System32\logoff.exe" $ids[0]
                     if($LASTEXITCODE){ throw 'Guest sign-out failed' }
-                }
+                })
+                # The next desktop can be there within seconds, so the old one has to be gone, not every one.
                 $limit=[datetime]::UtcNow.AddMinutes(2)
-                while(Invoke-Command -Session $session -ScriptBlock $desktopReady30){
+                while(Invoke-Command -Session $session -ArgumentList (,$desktops) -ScriptBlock { param($desktops) [bool]@(Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" | Where-Object { $desktops -ccontains "$($_.ProcessId) $($_.CreationDate.Ticks)" }).Count }){
                     if([datetime]::UtcNow -gt $limit){throw 'Sign-out unverified'}
                     Start-Sleep -Seconds 2
                 }
@@ -341,7 +416,7 @@ try {
                     if ((Get-VM -Id $VMId).State -ne 'Off') { throw 'Power cut unverified' }
                     Remove-PSSession -Session $session -ErrorAction SilentlyContinue
                     Write-LabStage "Power cut $cut of 2 done. Starting the guest. Sign back in to the guest desktop."
-                    Start-VM -VM (Get-VM -Id $VMId) -Confirm:$false
+                    Start-LabPower
                     $session = Open-GuestSession -AfterRestore
                     $limit=[datetime]::UtcNow.AddMinutes(12)
                     while(!(Invoke-Command -Session $session -ScriptBlock $desktopReady30)){
@@ -375,6 +450,8 @@ try {
                 Invoke-TweakStage $session 'AdminFeatures'
                 $session = Restart-LabGuest $session
                 Invoke-TweakStage $session 'AdminCheck'
+                # Windows refuses its component cleanup until the features that were just turned back are finished.
+                $session = Restart-LabGuest $session
                 Invoke-TweakStage $session 'TweakOnce'
                 Invoke-TweakStage $session 'AdminOnce'
                 $session = Restart-LabGuest $session
@@ -390,6 +467,40 @@ try {
             }
             if ($SetupOnly) { $session = Invoke-SetupRun $session $setup }
             if ($CutsOnly) { $session = Invoke-RepeatedCuts $session }
+            if ($LevelsOnly) {
+                # Every sample follows a restart and a fresh sign-in, so the states compare fairly.
+                $session = Restart-LabGuest $session
+                Invoke-TweakStage $session 'TweakIdle'
+                foreach ($round in 1..4) {
+                    Invoke-TweakStage $session 'TweakLevel'
+                    Invoke-TweakStage $session 'AdminLevel'
+                    $session = Restart-LabGuest $session
+                    Invoke-TweakStage $session 'TweakIdle'
+                }
+            }
+            if ($ChaosOnly) {
+                Enable-LabBootLog $session
+                $first = if ($ChaosAllOnly) { 'Wide' } else { '' }
+                Invoke-TweakStage $session "TweakChaos$first"; Invoke-TweakStage $session "AdminChaos$first"
+                foreach ($round in 2..4) { Invoke-TweakStage $session 'TweakChaos'; Invoke-TweakStage $session 'AdminChaos' }
+                $session = Restart-LabGuest $session
+                foreach ($round in 1..2) { Invoke-TweakStage $session 'TweakChaos'; Invoke-TweakStage $session 'AdminChaos' }
+                foreach ($loop in 'TweakLoop','AdminLoop') {
+                    $session = Stop-LabPower $session $loop
+                    $evidence.PowerCuts++
+                    Invoke-TweakStage $session 'TweakChaos'
+                    Invoke-TweakStage $session 'AdminChaos'
+                }
+                foreach ($stage in 'TweakChaosEnd','AdminChaosEnd') { Invoke-TweakStage $session $stage }
+                foreach ($stage in 'TweakHarm','AdminHarm') { Invoke-TweakStage $session $stage }
+                # The deleted service and task stay deleted. Windows has to start without them.
+                $session = Restart-LabGuest $session
+                Invoke-TweakStage $session 'TweakChaosDone'
+            }
+            if ($fourOnly) {
+                Enable-LabBootLog $session
+                foreach ($step in Get-LabRound $evidence.Scope) { $session = Invoke-LabStep $session $step | Select-Object -Last 1 }
+            }
             if ($HardOnly) {
                 Enable-LabBootLog $session
                 foreach ($round in 1..3) {
@@ -435,7 +546,13 @@ try {
             try { Restore-VMSnapshot -VMSnapshot $target -Confirm:$false -ErrorAction Stop; break } catch { if ($try -ge 6) { throw }; Start-Sleep -Seconds 10 }
         }
         $current = Get-VM -Id $VMId
-        if ($current.State -eq 'Off') { Start-VM -VM $current -Confirm:$false }
+        Remove-LabSteps $current
+        if ($MemoryGB) {
+            if ($current.State -ne 'Off') { Stop-VM -VM $current -TurnOff -Force -Confirm:$false }
+            Set-VMMemory -VM $current -DynamicMemoryEnabled $false -StartupBytes ($MemoryGB*1GB)
+            $current = Get-VM -Id $VMId
+        }
+        if ($current.State -eq 'Off') { Start-LabPower }
         $session = Open-GuestSession -AfterRestore
         try { Test-GuestBaseline }
         finally { Remove-PSSession -Session $session -ErrorAction SilentlyContinue }

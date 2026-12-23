@@ -154,6 +154,24 @@ internal sealed partial class WindowsTweakHost
         string[] arguments=value=="s:On" ? ["/English","/Online","/Enable-Feature","/All","/NoRestart","/FeatureName:"+name] : ["/English","/Online","/Disable-Feature","/NoRestart","/FeatureName:"+name];
         if(Run("dism.exe",1200,arguments).Exit is not (0 or 3010)) throw new IOException("Windows could not change this feature.");
     }
+    // DISM keeps working when only this app is ended. Until it is done Windows still reports the old state, and Undo would
+    // forget the original while the feature is on its way out. Waiting too long keeps the record, so Undo can be tried again.
+    internal static void Settle(Tweak tweak)
+    {
+        if(tweak.Edits.Any(e=>e.Kind==EditKind.Feature) && !Settled(Servicing,()=>Thread.Sleep(1000),600))
+            throw new IOException("Windows is still finishing an earlier change. Try again in a few minutes.");
+    }
+    internal static bool Settled(Func<bool> busy,Action pause,int tries)
+    {
+        for(;busy();pause()) if(tries--<=0) return false;
+        return true;
+    }
+    internal static bool Servicing()
+    {
+        Process[] found=[..Process.GetProcessesByName("dism"),..Process.GetProcessesByName("dismhost")];
+        foreach(var process in found) process.Dispose();
+        return found.Length>0;
+    }
     internal static (int Exit,string Output) Run(string file,int seconds,params string[] arguments)
     {
         var info=new ProcessStartInfo(Path.IsPathFullyQualified(file) ? file : Path.Combine(Environment.SystemDirectory,file)) { UseShellExecute=false,CreateNoWindow=true,

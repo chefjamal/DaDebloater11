@@ -103,7 +103,7 @@ public partial class MainWindow
             var button=new Button { Content="Review…",Tag=id,Margin=new Thickness(12,0,0,0) }.With(Icons.View);
             AutomationProperties.SetName(button,"Review "+option.Title);
             button.Click+=AllUsersReview;
-            Line(option.Title,detail,scene,MachineReviewLauncher.Enrolled ? "For everyone on this PC" : "For everyone. Locked in this preview.",true,button);
+            Line(option.Title,detail,scene,MachineReviewLauncher.Enrolled ? "For everyone on this PC" : "For everyone. Locked in this version.",true,button);
         }
 
         Section("Theme",Icons.Colors,"Violet");

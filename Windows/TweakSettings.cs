@@ -205,6 +205,14 @@ internal sealed partial class WindowsTweakHost(bool admin) : ITweakHost
         }
     }
 
+    public void SaveToDisk(IEnumerable<EditKind> kinds)
+    {
+        // Plain registry values are saved where they are written.
+        var others=kinds.Where(k=>k is EditKind.Task or EditKind.Boot or EditKind.Hibernate or EditKind.Power or EditKind.KeyOff or EditKind.Folder or
+            EditKind.Tcp or EditKind.Feature or EditKind.Nvidia or EditKind.Amd).ToArray();
+        if(others.Length>0) RegistryDisk.SaveSystem(others.Contains(EditKind.Boot));
+    }
+
     public byte[]? Receipt(string key)
     {
         if(!admin && !TweakCatalog.Items.Single(t=>t.Key==key).Admin) return PersonalSettings.TweakReceipt(key);
@@ -244,7 +252,12 @@ public static partial class PersonalSettings
     // Null when only an administrator can read the current value.
     public static TweakPlan? InspectTweak(Tweak tweak)
     {
-        try { return TweakEngine.Inspect(new WindowsTweakHost(false),tweak); }
+        try
+        {
+            var plan=TweakEngine.Inspect(new WindowsTweakHost(false),tweak);
+            SharedValues.Check(plan,id=>new LocalStore().Backup(id)!=null);
+            return plan;
+        }
         catch(UnauthorizedAccessException) when(tweak.Admin) { return null; }
     }
 
@@ -252,9 +265,12 @@ public static partial class PersonalSettings
     {
         if(plan.Tweak.Admin) throw new SecurityException();
         int left=0;
-        Locked(_=>
+        Locked(store=>
         {
-            left=TweakEngine.Commit(new WindowsTweakHost(false),plan);
+            SharedValues.Check(plan,id=>store.Backup(id)!=null);
+            var host=new WindowsTweakHost(false);
+            left=TweakEngine.Commit(host,plan);
+            LiveDesktop.Follow(host,plan.Rows);
             RecordChanges([new(DateTimeOffset.UtcNow,ChangeArea.Tweak,plan.Tweak.Key,plan.Undo)]);
         });
         return left;
@@ -326,6 +342,7 @@ public static class AdminTweaks
             foreach(var tweak in items)
                 try
                 {
+                    WindowsTweakHost.Settle(tweak);
                     var plan=TweakEngine.Inspect(host,tweak);
                     if(plan.Undo!=undo) throw new InvalidOperationException(undo ? "Nothing to undo." : "Already applied by this app.");
                     results.Add(new(tweak.Key,true,TweakEngine.Commit(host,plan),null));

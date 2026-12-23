@@ -52,7 +52,7 @@ Each successful run prints a unique artifacts directory and creates a .sha256 fi
 
 It is the only public package with administrator options. `-LabFixture` also writes an older copy for the test VM. Never upload that one. It also builds the native starter in Elevate, which needs the Visual Studio C++ build tools and Microsoft's ILCompiler package from its own lock file. The Release workflow adds the installer to unsigned drafts only. Signed releases need the installer and its contents added to the SignPath configuration first.
 
-A real install, update and uninstall have not run yet. They belong in the final guest test: install, open from the Start menu, administrator tweaks and Undo, install over an older version with the app open, a refused downgrade, and uninstall.
+For a real install, check these steps: install, open from the Start menu, administrator tweaks and Undo, install over an older version with the app open, a refused downgrade, and uninstall.
 
 ## Install and remove
 

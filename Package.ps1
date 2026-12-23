@@ -17,7 +17,7 @@ try {
     . ./Release/Tools.ps1
     $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
     $manifest = [xml](Get-Content Release/AppxManifest.xml -Raw)
-    if ($version -notmatch '^\d+\.\d+\.\d+-preview$' -or
+    if ($version -notmatch '^\d+\.\d+\.\d+(-preview)?$' -or
         $manifest.Package.Identity.Version -ne ($version.Split('-')[0]+'.0')) { throw 'Version disagreement' }
     if ($Mode -eq 'Production') {
         if ($Thumbprint -notmatch '^[a-fA-F0-9]{40}$' -or !$TimestampUrl -or $TimestampUrl.Scheme -ne 'https' -or $TimestampUrl.UserInfo) {
