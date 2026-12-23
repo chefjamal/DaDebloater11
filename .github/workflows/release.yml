@@ -105,7 +105,7 @@ jobs:
           # The installer joins signed releases once SignPath signs its contents too.
           if (!$signed) {
             ./Release/Build-Installer.ps1
-            $msi = @(Get-ChildItem artifacts -Recurse -Filter "DaDebloater11-$env:VERSION-x64-Setup-Unsigned.msi")
+            $msi = @(Get-ChildItem artifacts -Recurse -Filter "DaDebloater11-$env:VERSION-x64-Setup-Unsigned.msi" | Where-Object { $_.Directory.Name -like "Installer-*" })
             if ($msi.Count -ne 1) { throw 'Expected one installer' }
             Copy-Item $msi[0].FullName out/
             $outputs += "out/$($msi[0].Name)"
