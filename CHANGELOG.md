@@ -1,4 +1,4 @@
-# 1.0.0
+# [Release 13 · 1.0.0](https://github.com/chefjamal/DaDebloater11/releases/tag/v1.0.0)
 
 - Turn off Game Bar recording and Turn off background capture are one option now. With only the second one on, recording could stay off after Undo.
 - Tweaks for animations, the mouse, window dragging and snapping now take effect at once, and so does their Undo. Before, only the saved value changed until the next sign-in, and a basic animation switch used in between could take the tweak back.

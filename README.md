@@ -18,7 +18,7 @@ The first thing to run on a fresh Windows 11 install. Turn off ads, tips and tra
 
 </div>
 
-![Home with the Light, Medium and Heavy levels and the plan for Light](docs/home-040.png)
+![Home with the Light, Medium and Heavy levels and the plan for Light](docs/home.png)
 
 *Screenshots use example data.*
 
@@ -77,11 +77,11 @@ Next to its own tweaks, Heavy lists up to 67 more under **Your choice**. Each on
 
 | All tweaks · every option with its risk | Basic settings · one switch each |
 |:--:|:--:|
-| [![All tweaks with three levels, search, filters and groups of options](docs/tweaks-040.png)](docs/tweaks-040.png) | [![Basic settings with topics and switches for ads and tips](docs/settings-040.png)](docs/settings-040.png) |
+| [![All tweaks with three levels, search, filters and groups of options](docs/tweaks.png)](docs/tweaks.png) | [![Basic settings with topics and switches for ads and tips](docs/settings.png)](docs/settings.png) |
 
 | Restore · undo changes and get apps back | Install apps · choose one or many |
 |:--:|:--:|
-| [![Restore page listing Windows apps that can be installed again](docs/restore-040.png)](docs/restore-040.png) | [![Install apps list with Steam, VLC, Discord and more](docs/install-040.png)](docs/install-040.png) |
+| [![Restore page listing Windows apps that can be installed again](docs/restore.png)](docs/restore.png) | [![Install apps list with Steam, VLC, Discord and more](docs/install.png)](docs/install.png) |
 
 [How it compares with Win11Debloat, WinUtil, Winhance, O&O ShutUp10++ and Sparkle](docs/debloat-comparison.md)
 

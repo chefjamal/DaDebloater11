@@ -17,7 +17,7 @@ Run with **sign** unchecked to create an unsigned draft with `-Unsigned` file na
 
 # Building and validating
 
-Before distributing a build with Optimize enabled, require the [preference and gaming round trips](Lab/README.md) in addition to the non-destructive tests. Distribute only the verified portable ZIP and matching checksum as public preview assets. Distinguish catalog lookup, installed-file verification and checkpoint recovery.
+Before distributing a build with Optimize enabled, require the [preference and gaming round trips](Lab/README.md) in addition to the non-destructive tests. Distribute only the verified portable ZIP and matching checksum as public release assets. Distinguish catalog lookup, installed-file verification and checkpoint recovery.
 
 Use a clean, trusted Windows x64 checkout, PowerShell 7.2 or newer and the .NET 10 SDK. The tested SDK was 10.0.405. The desktop requires the .NET 10 Desktop Runtime x64. Keep credentials, guest reports, local paths and lab packages out of public releases. Use [Build and test](BUILD.md) for locked restore, builds and tests. Run Package.ps1 only after the Release tests pass. It consumes the existing Release build. Discard the entire run if any command fails.
 
@@ -58,6 +58,6 @@ For a real install, check these steps: install, open from the Start menu, admini
 
 For the installer, verify the MSI and open it. Uninstall it under Settings → Apps → Installed apps, after undoing changes in the app.
 
-For the portable preview, verify and extract the ZIP, run DaDebloater11.exe as a regular user and remove the extracted directory after closing. User-exported reports are separate.
+For the portable ZIP, verify and extract the ZIP, run DaDebloater11.exe as a regular user and remove the extracted directory after closing. User-exported reports are separate.
 
 For a future trusted MSIX, verify the expected publisher and checksum, confirm the x64 desktop runtime is present, then open the package with Windows App Installer and review its permissions. Uninstall through Settings → Apps → Installed apps. The desktop application declares runFullTrust for classic desktop APIs and requests no administrator elevation. No service, scheduled task, update agent or maintenance provisioning is included. Check the QA.md installation matrix before distribution. Keep the same publisher and identity across upgrades and increment the package version. Never bypass Windows trust warnings.

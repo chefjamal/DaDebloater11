@@ -1,6 +1,6 @@
 # Install apps
 
-## 0.40
+## 1.0.0
 
 The 800 install entries are unchanged. The list is more compact, and Search everything finds apps from every page.
 

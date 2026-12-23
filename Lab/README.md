@@ -1,6 +1,6 @@
 # Windows 11 isolated validation
 
-## 0.40 public installer
+## 1.0.0 public installer
 
 `-SetupOnly` tests the public installer on DaDebloater11-Disposable, offline, on the reused checkpoint. Build the pair with `Release/Build-Installer.ps1 -LabFixture`. It writes the public installer and an older copy, version 0.0.1, of the same files. The older copy is for this guest only and is never published. Also save the published 0.39 EXE in `artifacts/published`. The run refuses any other file. Pass the build folder as `-SetupFolder` and both digests as `-SetupSha256` and `-SetupOlderSha256`.
 
@@ -18,7 +18,7 @@ A person signs in again twice and answers eight Windows permission questions. A 
 
 If a guest does not start, `Lab/BootEvidence.ps1` saves its screen, the crash codes that Hyper-V noted, the boot and driver logs, crash dumps, the boot configuration and the state of every registry file. The runs with power cuts turn on the Windows boot log first. All of this stays in the private artifacts folder.
 
-## 0.40 second guest and bulk run
+## 1.0.0 second guest and bulk run
 
 The owner authorized a second offline guest on 22 December 2026, named exactly DaDebloater11-Second. It is a copy of the clean, verified checkpoint of DaDebloater11-Disposable with its own machine id, one private disk, no network adapter and no checkpoints. `-SecondGuest` selects it. Its first run needs no parent and takes its own checkpoint. Later runs use `-Reuse030` with that one checkpoint. It accepts one offline cycle at a time, `-BulkOnly`, `-HardOnly` or `-Verify030`, and no online switches.
 

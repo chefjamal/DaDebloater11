@@ -1,6 +1,6 @@
 # Compared with other debloat tools
 
-Reviewed on 22 December 2026 for version 0.40. For Win11Debloat, WinUtil, Winhance and Sparkle we read the public source code. O&O ShutUp10++ is closed source, so that column rests on its published feature list. No code was copied and none of the tools was run.
+Reviewed on 22 December 2026 for version 1.0.0. For Win11Debloat, WinUtil, Winhance and Sparkle we read the public source code. O&O ShutUp10++ is closed source, so that column rests on its published feature list. No code was copied and none of the tools was run.
 
 Risk describes what you could lose, not how likely an error is.
 
@@ -9,7 +9,7 @@ Risk describes what you could lose, not how likely an error is.
 - **Higher** · may remove something you use every day.
 - **High** · can weaken security, break Windows features or be hard to reverse. Never ticked by a preset, and confirmed separately.
 
-## Added in 0.40
+## Added in 1.0.0
 
 Every setting is for the current user only, saves the original value and has Undo.
 
