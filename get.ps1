@@ -1,4 +1,4 @@
-# Installs and opens DaDebloater11:  irm https://github.com/chefjamal/DaDebloater11/raw/main/get.ps1 | iex
+# Installs and opens DaDebloater11:  irm https://raw.githubusercontent.com/chefjamal/DaDebloater11/main/get.ps1 | iex
 # It downloads one fixed installer from this repository, checks its SHA-256 and starts Windows Installer. Nothing else is downloaded or changed.
 & {
     $ErrorActionPreference = 'Stop'

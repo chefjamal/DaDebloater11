@@ -9,7 +9,7 @@ The first thing to run on a fresh Windows 11 install. Turn off ads, tips and tra
 **Run one line in PowerShell** (all features. It downloads, checks and installs the app, then opens it)
 
 ```powershell
-irm https://github.com/chefjamal/DaDebloater11/raw/main/get.ps1 | iex
+irm https://raw.githubusercontent.com/chefjamal/DaDebloater11/main/get.ps1 | iex
 ```
 
 **Or [download the installer](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Setup-Unsigned.msi)** (53 MB, all features)
