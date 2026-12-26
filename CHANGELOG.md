@@ -1,3 +1,8 @@
+# Next version
+
+- One PowerShell line downloads, checks, installs and opens the app. It works with 1.0.0 already.
+- **OpenPeripherals** is on the Our other apps page.
+
 # [Release 13 · 1.0.0](https://github.com/chefjamal/DaDebloater11/releases/tag/v1.0.0)
 
 - Turn off Game Bar recording and Turn off background capture are one option now. With only the second one on, recording could stay off after Undo.

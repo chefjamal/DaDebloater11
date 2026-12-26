@@ -4,6 +4,8 @@ The version is 1.0.0. It was published on 23 December 2026 from tag v1.0.0. Part
 
 `ITweakHost.SaveToDisk` runs before a saved original is removed. `RegistryDisk.SaveSystem` flushes SYSTEM, SOFTWARE, the boot store and the system drive for kinds that are changed through Windows tools. Game recording and background capture are one option now, and Windows/LiveDesktop.cs tells the running desktop about changed animation, mouse and window values.
 
+Start command: get.ps1 in the root installs the published MSI with `irm | iex`. After every release, set its version, address and SHA-256 to the new installer. Release/Test-Get.ps1 checks it offline with stand-ins and runs in Test-Release.
+
 ## 0.40 local handoff
 
 Unlocked local build: the owner runs `dotnet build Desktop -c Release --no-restore -p:LabAdmin=true`, so administrator options work there. The public ZIP, MSIX and EXE stay locked and Package.ps1 refuses that flag. The installer carries administrator options by owner decision. Build Release again without it before packaging. TweakCatalog.Optional holds 67 administrator options that Heavy lists unticked. Another 117 are in no level: opposites, one-of-many choices such as DNS, extras such as Hyper-V, and options that take away protection.
@@ -36,7 +38,7 @@ The new BatchOnly switch runs just the live VS Code and Telegram install and uni
 
 ## Our other apps handoff
 
-Core/OurApps.cs holds the three entries. Update the version, address, size and SHA-256 together when an app releases. ClearScan has no GitHub release, so its link is pinned to the commit that added the EXE. The usage widget has no build and links to its install guide. If it gets a release, add a version and digest. The page opens the browser only. See SECURITY.md before adding any in-app download.
+Core/OurApps.cs holds the four entries. Update the version, address, size and SHA-256 together when an app releases. ClearScan has no GitHub release, so its link is pinned to the commit that added the EXE. The usage widget has no build and links to its install guide. If it gets a release, add a version and digest. The page opens the browser only. See SECURITY.md before adding any in-app download.
 
 ## 0.39 release handoff
 

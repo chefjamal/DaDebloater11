@@ -24,7 +24,9 @@ The administrator review handoff stays locked without both compiled pins, a prot
 
 The [WinGet removal allowlist](Core/RemovalCatalog.cs) is independent of installation eligibility. Removal requires an exact catalog record, user or portable format, allowlisted ID, dedicated approval and a successful current-user lookup. A recent detection result can filter the list but never grants permission. Never approve elevation for removal. A vendor uninstaller may remove local data and leave remnants.
 
-**Our other apps** has three compiled entries. A click opens one fixed GitHub address in the default browser, and the handler rechecks the compiled list. The desktop does not download, verify, extract or run these files. The browser download keeps the Windows origin mark, so SmartScreen still applies. Versions are pinned to a release tag or commit, with the SHA-256 the publisher lists shown for comparison. One entry has no build and opens its install guide. All three are unsigned and were not reviewed or tested as part of this project.
+get.ps1 is the one-line start for new PCs. It is separate from the app. The address and the SHA-256 of the installer are fixed in it, the file stays locked from the check until Windows Installer is done, and the app opens with normal rights. Whoever can change the main branch can change this script.
+
+**Our other apps** has four compiled entries. A click opens one fixed GitHub address in the default browser, and the handler rechecks the compiled list. The desktop does not download, verify, extract or run these files. The browser download keeps the Windows origin mark, so SmartScreen still applies. Versions are pinned to a release tag or commit, with the SHA-256 the publisher lists shown for comparison. One entry has no build and opens its install guide. All three are unsigned and were not reviewed or tested as part of this project.
 
 ## 0.38 local preview
 

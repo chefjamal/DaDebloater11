@@ -12,7 +12,7 @@ public partial class MainWindow
 
     static (string Glyph,string Tone) OurAppLook(string id) => id switch
     {
-        "ClearScan"=>(Icons.Shield,"Info"), "UsageWidget"=>(Icons.Speed,"Orange"), "FocusDimmer"=>(Icons.Display,"Violet"), _=>(Icons.Apps,"Rose")
+        "ClearScan"=>(Icons.Shield,"Info"), "UsageWidget"=>(Icons.Speed,"Orange"), "FocusDimmer"=>(Icons.Display,"Violet"), "OpenPeripherals"=>(Icons.Sound,"Rose"), _=>(Icons.Apps,"Rose")
     };
 
     void BuildOurApps()

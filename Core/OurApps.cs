@@ -29,7 +29,13 @@ public static class OurApps
             "Download ZIP ↗",
             "https://github.com/chefjamal/game-focus-dimmer/releases/download/v0.3.2/GameFocusDimmer-Full-0.3.2-win-x64.zip",
             "https://github.com/chefjamal/game-focus-dimmer","0.3.2","2.5 MB",
-            "f0d5bb12517503640a2092698264e3b7b9009aa920e96bd3b1975261a627f2a6")
+            "f0d5bb12517503640a2092698264e3b7b9009aa920e96bd3b1975261a627f2a6"),
+        new("OpenPeripherals","OpenPeripherals","idahas","One app for headset, mouse, keyboard and sound",
+            "Equalizer, volume for each app, soundboard, voice effects, shortcuts, lighting and battery levels in one place. Supports several Logitech devices, RGB devices of many brands, monitors, webcams and controllers.",
+            "There is no ready-made download yet. The guide builds it on your PC and needs Rust and the Visual Studio C++ Build Tools. It is a preview. Sound effects use Equalizer APO, which asks for administrator permission.",
+            "Open install guide ↗",
+            "https://github.com/idahas/OpenPeripherals#run-the-native-app",
+            "https://github.com/idahas/OpenPeripherals")
     ];
 
     // Links must be one of the compiled entries. Display text and anything read at run time cannot select one.

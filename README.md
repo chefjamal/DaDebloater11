@@ -6,7 +6,13 @@
 
 The first thing to run on a fresh Windows 11 install. Turn off ads, tips and tracking, remove the apps you don't want, keep startup lean and install your favorites. You review every change first, and settings and tweaks can be undone.
 
-**[Download the installer](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Setup-Unsigned.msi)** (53 MB, all features)
+**Run one line in PowerShell** (all features. It downloads, checks and installs the app, then opens it)
+
+```powershell
+irm https://github.com/chefjamal/DaDebloater11/raw/main/get.ps1 | iex
+```
+
+**Or [download the installer](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Setup-Unsigned.msi)** (53 MB, all features)
 
 **[Download the single EXE](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Standalone-Unsigned.exe)** (nothing to install, without the administrator tweaks)
 
@@ -105,7 +111,9 @@ If something goes wrong, please [report it](https://github.com/chefjamal/DaDeblo
 
 ## Verify the download
 
-Run the line for your file in PowerShell from the download folder. Compare the result with the published checksum for the [EXE](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Standalone-Unsigned.exe.sha256), the [installer](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Setup-Unsigned.msi.sha256) or the [ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Unsigned.zip.sha256). If they differ, delete the file.
+The PowerShell line at the top does this check by itself. [Read the script](get.ps1) before you run it if you like.
+
+For a file you downloaded yourself, run its line in PowerShell from the download folder. Compare the result with the published checksum for the [EXE](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Standalone-Unsigned.exe.sha256), the [installer](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Setup-Unsigned.msi.sha256) or the [ZIP](https://github.com/chefjamal/DaDebloater11/releases/download/v1.0.0/DaDebloater11-1.0.0-x64-Unsigned.zip.sha256). If they differ, delete the file.
 
 ```powershell
 Get-FileHash .\DaDebloater11-1.0.0-x64-Standalone-Unsigned.exe -Algorithm SHA256

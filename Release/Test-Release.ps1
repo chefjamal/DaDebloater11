@@ -49,6 +49,7 @@ Write-Output 'PASS installer database and actions'
 $workflow = Get-Content "$repo/.github/workflows/release.yml" -Raw
 if ((Get-Content "$PSScriptRoot/Build-Standalone.ps1" -Raw).Contains('InstalledAdmin') -or $workflow.Contains('InstalledAdmin') -or $workflow.Contains('LabAdmin')) { throw 'Only the installer may carry administrator options' }
 Write-Output 'PASS administrator options stay in the installer'
+& "$PSScriptRoot/Test-Get.ps1"
 [xml]$manifest=Get-Content "$repo/Desktop/app.manifest" -Raw
 $level = $manifest.assembly.trustInfo.security.requestedPrivileges.requestedExecutionLevel
 if ($level.level -cne 'asInvoker' -or $level.uiAccess -cne 'false') { throw 'Desktop privilege change' }

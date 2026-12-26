@@ -60,8 +60,8 @@ internal static class DriverTests
         check("Unmatched offer still listed",orphan.State==DriverState.UpdateOffered && orphan.Source==null);
         var bios=new HardwareDevice(HardwarePart.Firmware,board,"American Megatrends","","7E26v1A",new(2024,3,1));
         check("BIOS uses the board maker",DriverReview.Build([bios],[],board,today).Single().Source?.Vendor=="MSI");
-        check("Our apps are three fixed GitHub entries",OurApps.Items.Select(a=>a.Page).SequenceEqual(new[]{
-            "https://github.com/idahas/clearscan","https://github.com/idahas/claude-usage-widget","https://github.com/chefjamal/game-focus-dimmer"}));
+        check("Our apps are four fixed GitHub entries",OurApps.Items.Select(a=>a.Page).SequenceEqual(new[]{
+            "https://github.com/idahas/clearscan","https://github.com/idahas/claude-usage-widget","https://github.com/chefjamal/game-focus-dimmer","https://github.com/idahas/OpenPeripherals"}));
         check("Our app links stay inside their own repository",OurApps.Items.All(a=>a.Url.StartsWith(a.Page,StringComparison.Ordinal) &&
             Uri.TryCreate(a.Url,UriKind.Absolute,out var link) && link.Scheme=="https" && link.Host=="github.com" && link.IsDefaultPort &&
             link.UserInfo.Length==0 && link.Query.Length==0 && OurApps.Allows(a.Url) && OurApps.Allows(a.Page)));

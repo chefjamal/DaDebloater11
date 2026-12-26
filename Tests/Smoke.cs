@@ -356,7 +356,7 @@ static class Smoke
                 ((Button)window.FindName("OurAppsLink")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 window.UpdateLayout();
                 var ourRows=((StackPanel)window.FindName("OurAppRows")).Children.OfType<Border>().Select(b=>b.Child).OfType<Expander>().ToArray();
-                bool ourOk=nav.SelectedItem==window.FindName("OurAppsPage") && ourRows.Length==3 && ourRows.All(r=>r.IsVisible && !r.IsExpanded) &&
+                bool ourOk=nav.SelectedItem==window.FindName("OurAppsPage") && ourRows.Length==4 && ourRows.All(r=>r.IsVisible && !r.IsExpanded) &&
                     !((UIElement)window.FindName("OurAppsPage")).IsVisible && !((UIElement)window.FindName("ScanButtons")).IsVisible;
                 foreach(var row in ourRows)
                 {

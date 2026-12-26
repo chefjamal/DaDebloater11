@@ -46,6 +46,8 @@ The build downloads Microsoft.Windows.SDK.BuildTools 10.0.26100.9457 from NuGet 
 
 Each successful run prints a unique artifacts directory and creates a .sha256 file beside each package. Compare Get-FileHash against a separately authenticated release record before use. Publish only verified package files and checksums from a successful run. Keep intermediate folders, test builds and signing logs private. Rebuilt archives may differ due to timestamps and signing.
 
+After publishing, update the version, address and SHA-256 in get.ps1 together with the README links, and run `./Release/Test-Get.ps1`.
+
 ## Installer
 
 `./Release/Build-Installer.ps1` builds the MSI with tools that are part of Windows (makecab and msi.dll). It publishes the app with its own .NET, writes the database, rehearses the installation folder and conditions, unpacks the package and compares every file. Nothing is installed on the build PC. Keep UpgradeCode and the component IDs unchanged, because updates depend on them. The same or an older version is replaced, a newer one stops setup.
